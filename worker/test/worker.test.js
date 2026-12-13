@@ -197,7 +197,10 @@ test('lembrete agendado dispara na hora correta (fuso America/Sao_Paulo)', async
   }), env);
 
   // agendamos para daqui a ~10 segundos no fuso de São Paulo
-  const agora = new Date(Date.now() + 10000);
+  // agendamos para o minuto atual no fuso de São Paulo.
+  // (usar o minuto atual deixa o teste determinístico: com "agora + 10s" o
+  //  teste quebrava justamente quando o minuto virava no meio da execução)
+  const agora = new Date();
   const p = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'America/Sao_Paulo', hourCycle: 'h23',
     year: 'numeric', month: '2-digit', day: '2-digit',
