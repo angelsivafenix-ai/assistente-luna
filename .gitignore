@@ -3,3 +3,5 @@ npm-debug.log*
 .DS_Store
 luna-shell/build/
 server/data/
+worker/.wrangler/
+worker/.dev.vars

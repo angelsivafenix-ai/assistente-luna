@@ -117,7 +117,34 @@ Os lembretes podem chegar no celular **mesmo com o app fechado**. Isso usa o pad
 3. O servidor agenda os lembretes (respeitando o fuso horário do aparelho) e dispara a notificação na hora — mesmo com o app fechado.
 4. Quando o app está aberto e já avisou o lembrete, ele marca o disparo no servidor para não duplicar.
 
-### Rodar o servidor de push
+### Servidor na Cloudflare Workers (produção)
+
+O servidor de push roda como uma **Cloudflare Worker** em `https://luna-push.cleberleonheart.workers.dev`:
+
+- **endereço fixo** — não expira nem muda (os *quick tunnels* mudavam a cada hora);
+- **sem servidor em casa** — os lembretes disparam mesmo com o computador desligado;
+- **assinaturas e lembretes** ficam no KV (`LUNA_DATA`);
+- **agendador** por Cron Trigger, a cada minuto, respeitando o fuso de cada aparelho.
+
+```bash
+cd worker
+npm install
+npx wrangler login          # ou CLOUDFLARE_API_TOKEN
+npx wrangler kv namespace create LUNA_DATA
+npx wrangler secret put VAPID_PUBLIC_KEY
+npx wrangler secret put VAPID_PRIVATE_KEY   # PKCS#8 (scripts/convert-vapid.mjs converte do formato raw)
+npx wrangler secret put VAPID_SUBJECT
+npx wrangler secret put ADMIN_TOKEN
+npm test                    # testes locais
+npx wrangler deploy
+```
+
+A criptografia Web Push (`aes128gcm`, RFC 8188 + RFC 8291) é implementada em `worker/src/crypto.js` usando apenas a Web Crypto API — sem dependências. O payload gerado é validado nos testes decifrando-o com a biblioteca de referência do Node (`http_ece`), a mesma que conversa com o FCM.
+
+### Servidor Node local (alternativa / referência)
+
+A pasta `server/` traz a mesma API em Node, útil para desenvolvimento local:
+
 ```bash
 cd server
 npm install
@@ -128,7 +155,7 @@ O script:
 - sobe o servidor Node na porta `8787`;
 - publica o endereço público via **Cloudflare Tunnel** (temporário `trycloudflare.com`);
 - grava o endereço + a chave VAPID em `push-config.json` e publica no GitHub, para a PWA encontrar o servidor;
-- reinicia o tunnel sozinho se ele cair.
+- reinicia o tunnel sozinho se ele cair, e republica a configuração se a URL mudar.
 
 Para rodar como serviço no boot (systemd):
 ```bash
@@ -151,11 +178,12 @@ sudo systemctl status luna-push.service
 | POST | `/api/mark-fired` | evita notificação duplicada quando o app já avisou |
 | POST | `/api/notify` | envia push para todos (exige `x-luna-token`) |
 
-### Testes do servidor
+### Testes
 ```bash
-cd server && npm test
+cd worker && npm test    # Worker (criptografia, endpoints, agendador)
+cd server && npm test    # servidor Node (fuso horário + fluxo ponta a ponta)
 ```
-Cobre a conversão de horário/fuso e o fluxo ponta a ponta (subscribe → notificação criptografada chegando no endpoint, e lembrete agendado disparando na hora certa).
+O teste do Worker decifra a notificação gerada com a biblioteca de referência (`http_ece`) e confere o conteúdo — é a mesma verificação usada contra o FCM.
 
 ## Estrutura
 - `index.html` — interface
@@ -169,9 +197,10 @@ Cobre a conversão de horário/fuso e o fluxo ponta a ponta (subscribe → notif
 - `icon-192.png` / `icon-512.png` — ícones do app
 - `tests/luna.test.js` — testes automatizados da PWA (rodam no CI)
 - `luna-shell/` — casca WebView do APK oficial + script de build
-- `server/` — servidor de notificações push (Node + web-push)
+- `worker/` — servidor de push na Cloudflare Workers (produção)
+- `server/` — servidor de push em Node (alternativa local / referência)
 
 ## Privacidade
 Todos os dados (conversas, anotações, tarefas, humor, favoritos, lembretes, tags e backups) ficam no `localStorage` do navegador. A única requisição externa é a verificação de atualizações no GitHub (e as fontes do Google, se a internet estiver disponível).
 
-Quando você **ativa o push**, a Luna envia ao servidor apenas o identificador do aparelho, o endereço da subscription (do serviço de push do navegador) e a lista de lembretes — nunca o conteúdo das conversas, notas ou tarefas. O servidor guarda isso em `~/.config/luna-push/`.
+Quando você **ativa o push**, a Luna envia ao servidor apenas o identificador do aparelho, o endereço da subscription (do serviço de push do navegador) e a lista de lembretes — nunca o conteúdo das conversas, notas ou tarefas. O servidor guarda isso no KV da Cloudflare (`LUNA_DATA`).

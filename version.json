@@ -1,6 +1,6 @@
 {
-  "version": "1.6.1",
+  "version": "1.6.2",
   "name": "Luna",
-  "releaseNotes": "Atalhos de música no chat (🎵 Música de alto astral e 🎶 Música do dia) e reconhecimento de pedidos de música em vários formatos. Corrige o teste de data do lembrete para usar a data local.",
+  "releaseNotes": "Notificações push agora funcionam na nuvem: os lembretes chegam no celular mesmo com o computador desligado. O servidor de push ganhou um endereço fixo na Cloudflare, sem túnel temporário.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }
