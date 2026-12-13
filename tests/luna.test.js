@@ -613,3 +613,66 @@ test('aniversário tem lista de anos para escolher direto e exige data completa'
   assert.equal(getState(w).settings.birthday, '1995-08-10');
   assert.equal(getState(w).settings.zodiac, 'leao');
 });
+
+test('atualização: aviso automático, botão de download do APK e ponte nativa', async (t) => {
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', () => {});
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+    virtualConsole
+  });
+  const { window } = dom;
+  t.after(() => window.close());
+
+  const opened = [];
+  window.LunaNative = {
+    setReminders() {},
+    getAppVersion() { return '1.7.2'; },
+    openUrl(url) { opened.push(url); }
+  };
+  window.fetch = (url) => {
+    if (String(url).includes('/releases/latest')) {
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({
+          tag_name: 'v1.7.3',
+          html_url: 'https://github.com/cleberleonheart-maker/luna-assistente-/releases/tag/v1.7.3',
+          assets: [{
+            name: 'luna-1.7.3.apk',
+            browser_download_url: 'https://github.com/cleberleonheart-maker/luna-assistente-/releases/download/v1.7.3/luna-1.7.3.apk'
+          }]
+        })
+      });
+    }
+    return Promise.reject(new Error('offline'));
+  };
+  window.Element.prototype.scrollTo = function() {};
+  window.addEventListener('error', () => {});
+  window.eval(appjs);
+  await sleep(300);
+  const skip = window.document.querySelector('#onboardingSkipBtn');
+  if (skip) skip.click();
+  await sleep(50);
+
+  // aviso automático no começo (sem precisar abrir Configurações)
+  await sleep(1400);
+  assert.match(window.document.querySelector('#toast').textContent, /Nova versão v1\.7\.3/);
+
+  window.document.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(80);
+  assert.equal(window.document.querySelector('#appVersionLabel').textContent, '1.7.2');
+
+  window.document.querySelector('#checkUpdateBtn').click();
+  await sleep(250);
+  const status = window.document.querySelector('#updateStatus');
+  assert.match(status.textContent, /Nova versão disponível: v1\.7\.3/);
+  assert.match(status.textContent, /Baixar APK v1\.7\.3/);
+
+  const btn = window.document.querySelector('#downloadUpdateBtn');
+  assert.equal(btn.style.display, '');
+  btn.click();
+  await sleep(120);
+  assert.ok(opened.some(u => /luna-1\.7\.3\.apk$/.test(u)), 'deve abrir o link direto do APK');
+});

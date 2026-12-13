@@ -1,10 +1,15 @@
 package com.luna.assistente;
 
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -15,6 +20,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 /**
  * Casca (WebView) do app Luna.
@@ -57,6 +63,11 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = request.getUrl() != null ? request.getUrl().toString() : "";
+                if (isApkUrl(url)) {
+                    downloadOrOpen(url);
+                    return true;
+                }
                 return false;
             }
 
@@ -65,6 +76,14 @@ public class MainActivity extends Activity {
                 if (request.isForMainFrame()) {
                     view.loadUrl(OFFLINE_URL);
                 }
+            }
+        });
+
+        // Links de download (APK) dentro do app viram download de verdade.
+        web.setDownloadListener(new android.webkit.DownloadListener() {
+            @Override
+            public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+                downloadOrOpen(url);
             }
         });
 
@@ -118,6 +137,44 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean isApkUrl(String url) {
+        return url != null && url.toLowerCase().endsWith(".apk");
+    }
+
+    /** Baixa o APK pelo DownloadManager (aparece em Downloads) ou abre no navegador. */
+    private void downloadOrOpen(final String url) {
+        if (url == null || url.trim().isEmpty()) return;
+        if (!isApkUrl(url)) {
+            openExternal(url.trim());
+            return;
+        }
+        try {
+            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url.trim()));
+            String fileName = url.trim();
+            int slash = fileName.lastIndexOf('/');
+            if (slash >= 0) fileName = fileName.substring(slash + 1);
+            if (fileName.isEmpty()) fileName = "luna-atualizacao.apk";
+            request.setTitle(fileName);
+            request.setDescription("Atualização da Luna");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            if (dm == null) throw new IllegalStateException("sem DownloadManager");
+            dm.enqueue(request);
+            Toast.makeText(this, "Download da atualização iniciado", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            openExternal(url.trim());
+        }
+    }
+
+    private void openExternal(String url) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception ignored) { }
+    }
+
     /** Ponte JavaScript <-> Android para os lembretes nativos. */
     public class LunaBridge {
         private final Context context;
@@ -129,6 +186,29 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean isNative() {
             return true;
+        }
+
+        /** Versão do APK instalada no aparelho (ex.: 1.7.3). */
+        @JavascriptInterface
+        public String getAppVersion() {
+            try {
+                PackageInfo info = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+                return info.versionName != null ? info.versionName : "";
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        /** Abre um link no navegador/gerenciador de downloads do Android. */
+        @JavascriptInterface
+        public void openUrl(final String url) {
+            if (url == null || url.trim().isEmpty()) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    downloadOrOpen(url.trim());
+                }
+            });
         }
 
         @JavascriptInterface

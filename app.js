@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.7.2';
+  const APP_VERSION = '1.7.3';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -1209,6 +1209,7 @@
   const importDataBtn = $('#importDataBtn');
   const importFileInput = $('#importFileInput');
   const checkUpdateBtn = $('#checkUpdateBtn');
+  const downloadUpdateBtn = $('#downloadUpdateBtn');
   const updateStatus = $('#updateStatus');
   const appVersionLabel = $('#appVersionLabel');
   const accentSelect = $('#accentSelect');
@@ -1253,6 +1254,7 @@
   // ---------- UI helpers ----------
   let toastTimer = null;
   let toastAction = null;
+  let pendingUpdate = null;
   function showToast(msg, action) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
@@ -3234,10 +3236,114 @@
     updateStatus.className = `update-status ${type || ''}`.trim();
   }
 
+  // Versão realmente instalada: no APK é a versão do pacote Android;
+  // na PWA é a versão do app.js.
+  function getNativeAppVersion() {
+    try {
+      if (typeof window === 'undefined') return '';
+      const b = window.LunaNative;
+      if (b && typeof b.getAppVersion === 'function') {
+        return String(b.getAppVersion() || '').trim();
+      }
+    } catch (e) { /* ponte antiga sem getAppVersion */ }
+    return '';
+  }
+
+  function currentAppVersion() {
+    return getNativeAppVersion() || APP_VERSION;
+  }
+
+  // Abre o download da nova versão: no APK usa a ponte nativa (baixa pelo
+  // navegador do Android), na PWA abre o link em uma nova aba.
+  function openUpdateDownload() {
+    if (!pendingUpdate || !pendingUpdate.url) return;
+    const url = pendingUpdate.url;
+    const bridge = nativeBridge();
+    if (bridge && typeof bridge.openUrl === 'function') {
+      try {
+        bridge.openUrl(url);
+        showToast('Abrindo o download da atualização...');
+        return;
+      } catch (e) { /* segue para o fallback */ }
+    }
+    if (bridge) {
+      // APK antigo (sem ponte de download): mostra o link para copiar e abrir no Chrome.
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).catch(() => {});
+        }
+      } catch (e) { /* ignore */ }
+      if (updateStatus) {
+        updateStatus.textContent = `Copie o link e abra no Chrome: ${url}`;
+        updateStatus.className = 'update-status warn';
+      }
+      showToast('Copie o link acima e abra no Chrome para baixar.');
+      return;
+    }
+    try {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('Abrindo a página de download...');
+    } catch (e) {
+      showToast('Não foi possível abrir o download. Copie o link acima.');
+    }
+  }
+
+  function renderUpdateAvailable(latest, url, apkUrl) {
+    if (!updateStatus) return;
+    updateStatus.textContent = `Nova versão disponível: v${latest}. `;
+    updateStatus.className = 'update-status warn';
+    const a = document.createElement('a');
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = apkUrl ? `Baixar APK v${latest}` : `Ver release v${latest}`;
+    a.className = 'update-link';
+    a.addEventListener('click', (e) => {
+      const bridge = nativeBridge();
+      if (bridge && typeof bridge.openUrl === 'function') {
+        e.preventDefault();
+        openUpdateDownload();
+      }
+    });
+    updateStatus.appendChild(a);
+    if (downloadUpdateBtn) {
+      downloadUpdateBtn.style.display = '';
+      downloadUpdateBtn.textContent = apkUrl ? `Baixar APK v${latest}` : `Abrir release v${latest}`;
+    }
+  }
+
+  function hideUpdateAvailable() {
+    if (downloadUpdateBtn) downloadUpdateBtn.style.display = 'none';
+  }
+
+  // Aviso automático (uma vez por versão), com botão para baixar
+  function maybeShowUpdateNotice(latest, url, apkUrl) {
+    const key = `luna_update_notice_${latest}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch (e) { /* sem storage: mostra mesmo assim */ }
+    showToast(`Nova versão v${latest} disponível!`, {
+      label: 'Atualizar',
+      onClick: () => {
+        pendingUpdate = { version: latest, url, apkUrl };
+        openUpdateDownload();
+      }
+    });
+  }
+
   async function checkForUpdates(manual = true) {
-    if (appVersionLabel) appVersionLabel.textContent = APP_VERSION;
+    const current = currentAppVersion();
+    if (appVersionLabel) appVersionLabel.textContent = current;
     if (checkUpdateBtn) checkUpdateBtn.disabled = true;
     setUpdateStatus('Verificando atualizações...', 'muted');
+    hideUpdateAvailable();
 
     // Try remote latest release from GitHub; fall back to local version.json when offline/unavailable
     try {
@@ -3248,25 +3354,29 @@
       if (!res.ok) throw new Error('http ' + res.status);
       const data = await res.json();
       const latest = normalizeVersion(data.tag_name || data.name || '');
-      const url = data.html_url || REPO_RELEASES_URL;
+      const releaseUrl = data.html_url || REPO_RELEASES_URL;
+      let apkUrl = '';
+      if (Array.isArray(data.assets)) {
+        const asset = data.assets.find(a => a && /\.apk$/i.test(a.name || ''));
+        if (asset && asset.browser_download_url) apkUrl = asset.browser_download_url;
+      }
       if (!latest) throw new Error('no version');
 
-      if (compareVersions(latest, APP_VERSION) > 0) {
-        setUpdateStatus(`Nova versão disponível: v${latest}. `, 'warn');
-        if (updateStatus) {
-          const a = document.createElement('a');
-          a.href = url;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.textContent = 'Baixar atualização';
-          a.className = 'update-link';
-          updateStatus.appendChild(a);
-        }
+      if (compareVersions(latest, current) > 0) {
+        pendingUpdate = { version: latest, url: apkUrl || releaseUrl, apkUrl };
+        renderUpdateAvailable(latest, pendingUpdate.url, apkUrl);
         // no celular/PWA: tenta atualizar o app direto, sem download
         checkServiceWorkerUpdate(true);
-        if (manual) showToast(`Atualização disponível: v${latest}`);
+        if (manual) {
+          showToast(`Atualização disponível: v${latest}`, {
+            label: 'Atualizar',
+            onClick: openUpdateDownload
+          });
+        } else {
+          maybeShowUpdateNotice(latest, pendingUpdate.url, apkUrl);
+        }
       } else {
-        setUpdateStatus(`Você está na versão mais recente (v${APP_VERSION}).`, 'ok');
+        setUpdateStatus(`Você está na versão mais recente (v${current}).`, 'ok');
         if (manual) showToast('Você já está na versão mais recente.');
       }
       return;
@@ -3277,16 +3387,18 @@
         if (res2.ok) {
           const local = await res2.json();
           const latestLocal = normalizeVersion(local.version || '');
-          if (latestLocal && compareVersions(latestLocal, APP_VERSION) > 0) {
-            setUpdateStatus(`Nova versão disponível: v${latestLocal}.`, 'warn');
+          if (latestLocal && compareVersions(latestLocal, current) > 0) {
+            const guess = `https://github.com/cleberleonheart-maker/luna-assistente-/releases/download/v${latestLocal}/luna-${latestLocal}.apk`;
+            pendingUpdate = { version: latestLocal, url: guess, apkUrl: guess };
+            renderUpdateAvailable(latestLocal, guess, guess);
           } else {
-            setUpdateStatus(`Versão atual: v${APP_VERSION}. (Sem conexão para verificar online)`, 'muted');
+            setUpdateStatus(`Versão atual: v${current}. (Sem conexão para verificar online)`, 'muted');
           }
           if (manual) showToast('Verificação concluída (modo offline).');
           return;
         }
       } catch (_) { /* ignore */ }
-      setUpdateStatus(`Não foi possível verificar agora. Versão atual: v${APP_VERSION}.`, 'muted');
+      setUpdateStatus(`Não foi possível verificar agora. Versão atual: v${current}.`, 'muted');
       if (manual) showToast('Não foi possível verificar atualizações.');
     } finally {
       if (checkUpdateBtn) checkUpdateBtn.disabled = false;
@@ -3458,6 +3570,7 @@
       });
     }
     if (checkUpdateBtn) checkUpdateBtn.addEventListener('click', () => checkForUpdates(true));
+    if (downloadUpdateBtn) downloadUpdateBtn.addEventListener('click', openUpdateDownload);
     if (addReminderBtn) addReminderBtn.addEventListener('click', addReminderManual);
     if (notifToggle) notifToggle.addEventListener('change', () => { if (notifToggle.checked) ensureNotificationPermission(true); });
     if (pushEnableBtn) pushEnableBtn.addEventListener('click', enablePush);
@@ -3611,7 +3724,7 @@
     setupVoice();
     setupInstallPrompt();
     registerServiceWorker();
-    if (appVersionLabel) appVersionLabel.textContent = APP_VERSION;
+    if (appVersionLabel) appVersionLabel.textContent = currentAppVersion();
     renderHoroscope(state.settings.zodiac);
     setTimeout(() => { checkForUpdates(false); }, 1200);
     setTimeout(() => { checkBackupReminder(); }, 2500);
