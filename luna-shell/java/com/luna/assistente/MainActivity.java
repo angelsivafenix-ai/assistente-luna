@@ -31,7 +31,7 @@ import android.widget.Toast;
  */
 public class MainActivity extends Activity {
 
-    private static final String ONLINE_URL = "https://cleberleonheart-maker.github.io/luna-assistente-/";
+    private static final String ONLINE_URL = "https://angelsivafenix-ai.github.io/assistente-luna/";
     private static final String OFFLINE_URL = "file:///android_asset/index.html";
     private static final int REQ_NOTIFICATIONS = 42;
 

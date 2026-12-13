@@ -6,9 +6,9 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.8.0';
-  const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
-  const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
+  const APP_VERSION = '1.8.1';
+  const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
+  const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
   // ---------- Utilities ----------
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
@@ -3893,7 +3893,7 @@
           const local = await res2.json();
           const latestLocal = normalizeVersion(local.version || '');
           if (latestLocal && compareVersions(latestLocal, current) > 0) {
-            const guess = `https://github.com/cleberleonheart-maker/luna-assistente-/releases/download/v${latestLocal}/luna-${latestLocal}.apk`;
+            const guess = `https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v${latestLocal}/luna-${latestLocal}.apk`;
             pendingUpdate = { version: latestLocal, url: guess, apkUrl: guess };
             renderUpdateAvailable(latestLocal, guess, guess);
           } else {

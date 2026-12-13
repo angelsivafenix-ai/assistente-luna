@@ -1,6 +1,6 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "name": "Luna",
-  "releaseNotes": "Perfil turbinado: a Luna agora usa seu perfil de verdade (apelido, signo, aniversário, interesses e metas) nas respostas, nos conselhos e nas músicas — com um botão para ligar e desligar. Novos interesses com sugestões, metas com progresso, avatar com iniciais, gráfico de 7 dias, sequência de dias e resumo para compartilhar.",
-  "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
+  "releaseNotes": "A Luna mudou para o novo repositório: PWA em angelsivafenix-ai.github.io/assistente-luna e novas releases no GitHub angelsivafenix-ai/assistente-luna. O servidor de push e a assinatura do APK continuam os mesmos.",
+  "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }

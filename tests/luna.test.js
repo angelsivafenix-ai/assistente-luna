@@ -638,10 +638,10 @@ test('atualização: aviso automático, botão de download do APK e ponte nativa
         ok: true,
         json: () => Promise.resolve({
           tag_name: 'v1.7.3',
-          html_url: 'https://github.com/cleberleonheart-maker/luna-assistente-/releases/tag/v1.7.3',
+          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v1.7.3',
           assets: [{
             name: 'luna-1.7.3.apk',
-            browser_download_url: 'https://github.com/cleberleonheart-maker/luna-assistente-/releases/download/v1.7.3/luna-1.7.3.apk'
+            browser_download_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v1.7.3/luna-1.7.3.apk'
           }]
         })
       });

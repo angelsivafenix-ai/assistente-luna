@@ -2,6 +2,9 @@
 
 Assistente virtual completa (em português) com conversa, conselhos, anotações, tarefas, lembretes, humor e horóscopo. Funciona offline e guarda todos os dados localmente no aparelho (localStorage) — nada é enviado para servidores.
 
+- **PWA (GitHub Pages)**: https://angelsivafenix-ai.github.io/assistente-luna/
+- **APK e releases**: https://github.com/angelsivafenix-ai/assistente-luna/releases
+
 ## Recursos
 - **Conversa**: chat com a Luna, que responde perguntas, dá orientações e entende comandos em linguagem natural.
 - **Conselhos**: conselhos por 12 temas (amor, ansiedade, motivação, relacionamentos, família, estudos, trabalho, finanças, saúde, vida, autoestima e organização) + favoritos, cópia e compartilhamento.
