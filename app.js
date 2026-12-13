@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.8.3';
+  const APP_VERSION = '2.0.0';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -106,7 +106,10 @@
     reminders: [],
     reminderLastFired: '',
     customTags: [],
-    autoBackups: []
+    autoBackups: [],
+    checkins: [],
+    habits: [],
+    timer: { endsAt: 0, label: '', notified: false }
   });
 
   let state = loadState();
@@ -116,29 +119,39 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaultState();
       const base = defaultState();
       const merged = { ...base, ...parsed, settings: { ...base.settings, ...(parsed.settings || {}) } };
 
       // Migrate notes
-      merged.notes = Array.isArray(merged.notes) ? merged.notes.map(n => ({
-        id: n.id || uid(),
-        text: n.text || '',
-        time: n.time || nowISO(),
-        pinned: !!n.pinned,
-        color: n.color || 'default',
-        tags: Array.isArray(n.tags) ? n.tags : extractTags(n.text || '')
-      })) : [];
+      merged.notes = Array.isArray(merged.notes) ? merged.notes
+        .filter(n => n && typeof n === 'object')
+        .map(n => ({
+          id: String(n.id || uid()),
+          text: n.text || '',
+          time: n.time || nowISO(),
+          pinned: !!n.pinned,
+          color: n.color || 'default',
+          tags: Array.isArray(n.tags) ? n.tags : extractTags(n.text || '')
+        })) : [];
 
       // Migrate tasks
-      merged.tasks = Array.isArray(merged.tasks) ? merged.tasks.map(t => ({
-        id: t.id || uid(),
-        text: t.text || '',
-        done: !!t.done,
-        time: t.time || nowISO(),
-        priority: t.priority || 'media',
-        due: t.due || '',
-        tags: Array.isArray(t.tags) ? t.tags : []
-      })) : [];
+      merged.tasks = Array.isArray(merged.tasks) ? merged.tasks
+        .filter(t => t && typeof t === 'object')
+        .map(t => ({
+          id: String(t.id || uid()),
+          text: t.text || '',
+          done: !!t.done,
+          time: t.time || nowISO(),
+          completedAt: t.completedAt || '',
+          priority: t.priority || 'media',
+          due: t.due || '',
+          tags: Array.isArray(t.tags) ? t.tags : [],
+          repeatType: ['daily', 'weekdays', 'weekly', 'monthly'].includes(t.repeatType) ? t.repeatType : 'none',
+          repeatDays: Array.isArray(t.repeatDays) ? t.repeatDays.map(d => parseInt(d, 10)).filter(d => d >= 0 && d <= 6) : [],
+          recurrenceFrom: t.recurrenceFrom || '',
+          nextTaskId: t.nextTaskId || ''
+        })) : [];
 
       // Migrate reminders (from legacy single reminder)
       if (!Array.isArray(merged.reminders)) merged.reminders = [];
@@ -151,22 +164,45 @@
           lastFired: merged.reminderLastFired || ''
         });
       }
-      merged.reminders = merged.reminders.map(r => ({
-        id: r.id || uid(),
-        enabled: r.enabled !== false,
-        time: r.time || '09:00',
-        text: r.text || 'Lembrete da Luna',
-        date: r.date || '',
-        createdAt: r.createdAt || '',
-        lastFired: r.lastFired || ''
-      }));
+      merged.reminders = merged.reminders
+        .filter(r => r && typeof r === 'object')
+        .map(r => ({
+          id: String(r.id || uid()),
+          enabled: r.enabled !== false,
+          time: r.time || '09:00',
+          text: r.text || 'Lembrete da Luna',
+          date: r.date || '',
+          createdAt: r.createdAt || '',
+          lastFired: r.lastFired || ''
+        }));
 
       // Migrate moods
-      merged.moods = Array.isArray(merged.moods) ? merged.moods : [];
-      merged.favorites = Array.isArray(merged.favorites) ? merged.favorites : [];
-      merged.messages = Array.isArray(merged.messages) ? merged.messages : [];
+      merged.moods = Array.isArray(merged.moods) ? merged.moods
+        .filter(m => m && typeof m === 'object')
+        .map(m => ({
+          ...m,
+          id: String(m.id || uid()),
+          mood: String(m.mood || '').slice(0, 20),
+          label: String(m.label || m.mood || '').slice(0, 40),
+          emoji: String(m.emoji || '').slice(0, 8),
+          time: m.time || nowISO()
+        })) : [];
+      merged.favorites = Array.isArray(merged.favorites) ? merged.favorites
+        .filter(f => f && typeof f === 'object')
+        .map(f => ({ ...f, id: String(f.id || uid()) })) : [];
+      merged.messages = Array.isArray(merged.messages) ? merged.messages
+        .filter(m => m && typeof m === 'object')
+        .map(m => ({
+          ...m,
+          id: String(m.id || uid()),
+          role: m.role === 'user' ? 'user' : 'assistant',
+          text: String(m.text || '').slice(0, 10000),
+          time: m.time || nowISO()
+        })) : [];
       merged.customTags = Array.isArray(merged.customTags) ? normalizeTagsInput(merged.customTags.join(',')) : [];
-      merged.autoBackups = Array.isArray(merged.autoBackups) ? merged.autoBackups.slice(0, 10) : [];
+      merged.autoBackups = Array.isArray(merged.autoBackups) ? merged.autoBackups
+        .filter(b => b && typeof b === 'object')
+        .slice(0, 10) : [];
 
       // derive custom tags from existing data if empty
       if (!merged.customTags.length) {
@@ -178,6 +214,12 @@
 
       merged.settings.interests = sanitizeInterests(merged.settings.interests);
       merged.settings.goals = sanitizeGoals(merged.settings.goals);
+      merged.checkins = sanitizeCheckins(merged.checkins);
+      merged.habits = sanitizeHabits(merged.habits);
+      if (!merged.timer || typeof merged.timer !== 'object' || Array.isArray(merged.timer)) merged.timer = { endsAt: 0, label: '' };
+      merged.timer.endsAt = Number(merged.timer.endsAt) || 0;
+      merged.timer.label = String(merged.timer.label || '').slice(0, 40);
+      merged.timer.notified = !!merged.timer.notified;
 
       // onboarding: if user already has data/name, don't force
       if (merged.settings.onboarded === false) {
@@ -223,13 +265,58 @@
     return list
       .filter(g => g && typeof g === 'object')
       .map(g => ({
-        id: g.id || uid(),
+        id: String(g.id || uid()),
         title: String(g.title || '').trim().slice(0, 60),
         progress: Math.max(0, Math.min(100, parseInt(g.progress, 10) || 0)),
         createdAt: g.createdAt || nowISO(),
         doneAt: g.doneAt || ''
       }))
       .filter(g => g.title);
+  }
+
+  function sanitizeCheckins(list) {
+    if (!Array.isArray(list)) return [];
+    const seenDates = new Set();
+    return list
+      .filter(c => c && typeof c === 'object')
+      .map(c => {
+        let date = isValidDateStr(c.date) ? c.date : '';
+        if (!date) {
+          const fallback = new Date(c.time || Date.now());
+          if (!Number.isNaN(fallback.getTime())) date = dayKey(fallback);
+        }
+        return {
+          id: String(c.id || uid()),
+          date,
+          mood: String(c.mood || '').slice(0, 20),
+          energy: Math.max(0, Math.min(5, parseInt(c.energy, 10) || 0)),
+          sleep: Math.max(0, Math.min(24, parseFloat(c.sleep) || 0)),
+          gratitude: String(c.gratitude || '').slice(0, 240),
+          time: c.time || nowISO()
+        };
+      })
+      .filter(c => {
+        if (!c.date || seenDates.has(c.date)) return false;
+        seenDates.add(c.date);
+        return true;
+      })
+      .slice(0, 120);
+  }
+
+  function sanitizeHabits(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter(h => h && typeof h === 'object')
+      .map(h => ({
+        id: String(h.id || uid()),
+        title: String(h.title || '').trim().slice(0, 40),
+        icon: String(h.icon || '⭐').slice(0, 4),
+        reminderTime: /^\d{2}:\d{2}$/.test(h.reminderTime || '') ? h.reminderTime : '',
+        lastFired: h.lastFired || '',
+        createdAt: h.createdAt || nowISO(),
+        logs: (h.logs && typeof h.logs === 'object') ? h.logs : {}
+      }))
+      .filter(h => h.title);
   }
   // Remove words like "amanhã"/"hoje" keeping accents intact.
   // Note: \b does not work after accented letters (ã is not a \w char), so we use unicode lookarounds.
@@ -289,6 +376,124 @@
     const hh = String(Math.min(23, parseInt(m[1] || m[3],10))).padStart(2,'0');
     const mm = String(Math.min(59, parseInt(m[2] || '0',10))).padStart(2,'0');
     return `${hh}:${mm}`;
+  }
+
+  const REPEAT_TYPES = ['none', 'daily', 'weekdays', 'weekly', 'monthly'];
+  const WEEKDAY_NAMES = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+
+  function sanitizeRepeatType(value) {
+    const v = String(value || 'none').toLowerCase();
+    return REPEAT_TYPES.includes(v) ? v : 'none';
+  }
+
+  function repeatLabel(task) {
+    const type = sanitizeRepeatType(task && task.repeatType);
+    if (type === 'daily') return 'Todo dia';
+    if (type === 'weekdays') return 'Dias úteis';
+    if (type === 'monthly') return 'Todo mês';
+    if (type === 'weekly') {
+      const days = Array.isArray(task && task.repeatDays) ? task.repeatDays : [];
+      if (!days.length) return 'Toda semana';
+      return days.map(d => WEEKDAY_NAMES[d]).join(', ');
+    }
+    return '';
+  }
+
+  function repeatTypeFromPrompt(value) {
+    const n = normalize(value);
+    if (n.includes('todo dia')) return 'daily';
+    if (n.includes('dias uteis')) return 'weekdays';
+    if (n.includes('toda semana')) return 'weekly';
+    if (n.includes('todo mes')) return 'monthly';
+    if (n.includes('daily')) return 'daily';
+    if (n.includes('weekdays')) return 'weekdays';
+    if (n.includes('weekly')) return 'weekly';
+    if (n.includes('monthly')) return 'monthly';
+    return 'none';
+  }
+
+  function repeatPromptLabel(type) {
+    return ({ none: 'Não repetir', daily: 'Todo dia', weekdays: 'Dias úteis', weekly: 'Toda semana', monthly: 'Todo mês' }[sanitizeRepeatType(type)] || 'Não repetir');
+  }
+
+  function parseRepeatFromText(n) {
+    const days = [];
+    WEEKDAY_NAMES.forEach((name, index) => {
+      const short = name.split('-')[0];
+      const normalizedName = normalize(name);
+      const normalizedShort = normalize(short);
+      if (n.includes(normalizedName) || (normalizedShort.length >= 4 && n.includes(normalizedShort))) days.push(index);
+    });
+    if (days.length) return { repeatType: 'weekly', repeatDays: days };
+    if (n.includes('todo dia') || n.includes('todos os dias') || n.includes('diariamente')) return { repeatType: 'daily', repeatDays: [] };
+    if (n.includes('dias uteis') || n.includes('de segunda a sexta') || n.includes('segunda a sexta')) return { repeatType: 'weekdays', repeatDays: [] };
+    if (n.includes('toda semana') || n.includes('semanalmente') || n.includes('todo sabado') || n.includes('todo domingo')) return { repeatType: 'weekly', repeatDays: [] };
+    if (n.includes('todo mes') || n.includes('mensalmente')) return { repeatType: 'monthly', repeatDays: [] };
+    return { repeatType: 'none', repeatDays: [] };
+  }
+
+  function stripRepeatWords(text) {
+    let out = String(text || '');
+    out = out.replace(/\b(todos os dias|diariamente|dias uteis|de segunda a sexta|segunda a sexta|toda semana|semanalmente|todo mes|mensalmente|todo dia)\b/gi, '');
+    WEEKDAY_NAMES.forEach(name => {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const short = name.split('-')[0];
+      const escapedShort = short.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      out = out.replace(new RegExp(`\\b(toda|todo|às?)\\s+${escaped}\\b`, 'gi'), '');
+      out = out.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), '');
+      out = out.replace(new RegExp(`\\b(toda|todo|às?)\\s+${escapedShort}\\b`, 'gi'), '');
+      out = out.replace(new RegExp(`\\b${escapedShort}\\b`, 'gi'), '');
+    });
+    return out.replace(/\s{2,}/g, ' ').replace(/^[\s,.-]+|[\s,.-]+$/g, '').trim();
+  }
+
+  function nextRecurringDate(task, fromDate) {
+    const type = sanitizeRepeatType(task && task.repeatType);
+    if (type === 'none') return '';
+    const base = isValidDateStr(task && task.due)
+      ? new Date(`${task.due}T12:00:00`)
+      : (fromDate ? new Date(`${fromDate}T12:00:00`) : new Date());
+    if (fromDate && isValidDateStr(fromDate)) {
+      const todayDate = new Date(`${fromDate}T12:00:00`);
+      if (todayDate > base) base.setTime(todayDate.getTime());
+    }
+    const date = new Date(base.getTime());
+    if (Number.isNaN(date.getTime())) return '';
+
+    if (type === 'daily') {
+      date.setDate(date.getDate() + 1);
+      return dayKey(date);
+    }
+    if (type === 'weekdays') {
+      do { date.setDate(date.getDate() + 1); }
+      while (date.getDay() === 0 || date.getDay() === 6);
+      return dayKey(date);
+    }
+    if (type === 'weekly') {
+      const wanted = Array.isArray(task.repeatDays) && task.repeatDays.length ? task.repeatDays : [date.getDay()];
+      for (let i = 1; i <= 14; i++) {
+        const candidate = new Date(base.getTime());
+        candidate.setDate(base.getDate() + i);
+        if (wanted.includes(candidate.getDay())) return dayKey(candidate);
+      }
+      return '';
+    }
+    if (type === 'monthly') {
+      // Preserve o dia original da recorrência. Assim, uma tarefa criada no
+      // dia 31 continua dia 31 nos meses seguintes (em fevereiro, vira 28/29).
+      const anchorValue = isValidDateStr(task && task.recurrenceFrom)
+        ? task.recurrenceFrom
+        : dayKey(base);
+      const anchor = new Date(`${anchorValue}T12:00:00`);
+      const targetYear = date.getFullYear();
+      const targetMonth = date.getMonth() + 1;
+      const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+      const targetDay = Math.min(anchor.getDate(), lastDay);
+      const next = new Date(targetYear, targetMonth, targetDay, 12);
+      if (Number.isNaN(next.getTime())) return '';
+      return dayKey(next);
+    }
+    return '';
   }
 
   const AUTO_BACKUP_LIMIT = 5;
@@ -383,10 +588,13 @@
       autoBackups: keepBackups
     };
     saveState({ skipAutoBackup: true });
+    syncRemindersToServer();
     applyTheme(); applyFontSize(); applyAccent();
-    loadSettingsForm(); setGreeting(); renderMessages(); renderNotes(); renderTasks();
+    loadSettingsForm(); setGreeting(); renderMessages(); renderNotes(); renderTasks(); renderToday();
     renderMoodHistory(); renderFavorites(); renderDailyAdvice(); renderHoroscope(state.settings.zodiac);
     renderCustomTags(); renderAutoBackups();
+    conversationMemory = { topic: '', intent: '', lastUserText: '', lastReply: '' };
+    initTimer();
     showToast('Backup restaurado.');
   }
 
@@ -846,6 +1054,104 @@
   }
 
   let lastAdviceCategory = '';
+  let conversationMemory = { topic: '', intent: '', lastUserText: '', lastReply: '' };
+
+  function inferConversationIntent(text, reply) {
+    const n = normalize(text);
+    const r = String(reply || '');
+    if (n.startsWith('tarefa ') || n.includes('adicionar tarefa') || r.includes('Tarefa adicionada')) return 'task';
+    if (n.startsWith('anotar ') || n.startsWith('anote ') || r.includes('Anotado')) return 'note';
+    if (n.startsWith('lembrar') || n.startsWith('lembrete') || r.includes('Lembrete criado')) return 'reminder';
+    if (r.includes('Música do dia') || r.includes('Que tal esta música')) return 'music';
+    if (r.includes('Horóscopo de')) return 'horoscope';
+    if (r.includes('perfil na Luna') || r.includes('Suas metas:') || r.includes('Seus interesses:')) return 'profile';
+    if (r.includes('Aqui vai um conselho') || r.includes('Dica prática:') || r.includes('"')) return 'advice';
+    if (r.includes('me sinto') || r.includes('sentindo assim') || r.includes('Que bom saber')) return 'mood';
+    return 'chat';
+  }
+
+  function updateConversationMemory(userText, reply) {
+    const text = String(userText || '');
+    const n = normalize(text);
+    const topic = detectCategory(text) || (lastAdviceCategory || '') || detectCategory(reply) || conversationMemory.topic || '';
+    conversationMemory = {
+      topic,
+      intent: inferConversationIntent(text, reply),
+      lastUserText: text,
+      lastReply: String(reply || '')
+    };
+  }
+
+  function isConversationFollowUp(text) {
+    const n = normalize(text);
+    return /^(e eu|eu no meu caso|no meu caso|isso|isso mesmo|sim|continua|continuar|mais|e agora|e depois|por que|porque|como assim|explica melhor|me explica|melhor explica)\b/.test(n);
+  }
+
+  function buildFollowUpResponse(text) {
+    const n = normalize(text);
+    const topic = conversationMemory.topic;
+    const intent = conversationMemory.intent;
+    const name = getDisplayName();
+    const topicLabel = topic ? (CATEGORY_LABELS[topic] || 'vida').toLowerCase() : '';
+
+    if (intent === 'task' || conversationMemory.lastReply.includes('tarefa(s) pendente(s)')) {
+      const pending = state.tasks.filter(t => !t.done).sort((a, b) => {
+        const priority = priorityWeight(b.priority) - priorityWeight(a.priority);
+        if (priority) return priority;
+        const dueA = a.due || '9999-99-99';
+        const dueB = b.due || '9999-99-99';
+        return dueA.localeCompare(dueB) || new Date(b.time) - new Date(a.time);
+      });
+      if (n.startsWith('e eu')) {
+        return pending.length
+          ? `${name ? name + ', ' : ''}no seu caso, eu começaria por **${pending[0].text}**. Depois, revise as outras ${Math.max(0, pending.length - 1)}. Quer que eu transforme a primeira em lembrete?`
+          : `${name ? name + ', ' : ''}você já concluiu todas as tarefas pendentes. Aproveite para escolher a próxima prioridade.`;
+      }
+      return pending.length
+        ? `Você tem ${pending.length} tarefa(s) pendente(s). A mais importante agora é: **${pending[0].text}**.`
+        : 'Sua lista está em dia. Você pode adicionar uma nova tarefa quando quiser.';
+    }
+
+    if (intent === 'note') {
+      return n.startsWith('e eu')
+        ? `${name ? name + ', ' : ''}no seu caso, eu já deixei isso anotado. Posso transformar a anotação em tarefa ou lembrete se for útil.`
+        : 'A anotação continua salva na aba **Anotações**. Quer criar uma tarefa a partir dela?';
+    }
+
+    if (topic) {
+      const picked = getAdviceForCategory(topic);
+      if (n.startsWith('por que') || n.startsWith('porque')) {
+        return `A ideia é ajudar a ${topicLabel} a ficar mais leve e prático, não dar uma fórmula universal. Uma razão possível é que${topicLabel === 'trabalho' ? ' tarefas sem prioridade clara tendem a competir pela mesma atenção' : ' você está tentando resolver o próximo passo com mais clareza'}.`;
+      }
+      if (n.startsWith('e eu') || n.includes('no meu caso')) {
+        const goal = profilePersonalizeOn() ? nextGoal() : null;
+        const goalLine = goal ? `\n\nNo seu caso, isso pode entrar como um passo da meta **${goal.title}** (${goal.progress}%).` : '';
+        return `${name ? name + ', ' : ''}no seu caso, eu sugiro aplicar isto em pequena escala: escolha uma situação recente de ${topicLabel}, observe o que aconteceu e altere apenas uma parte.${goalLine}\n\n"${picked.text}"`;
+      }
+      if (n.startsWith('continua') || n.startsWith('continuar')) {
+        return `Continuando: **${picked.text}**\n\nUm próximo passo concreto:\n1. Escolha a menor parte que dá para fazer em 10 minutos\n2. Faça agora, sem esperar a situação ficar perfeita\n3. Depois me conte como foi — eu ajusto a sugestão.`;
+      }
+      if (n.startsWith('isso mesmo') || n === 'isso' || n === 'sim') {
+        return `Isso. Vamos manter simples: escolha **uma** ação pequena agora e anote o próximo passo. Quando terminar, me diga “próximo” que eu ajudo a continuar.`;
+      }
+    }
+
+    return buildNaturalResponse(text);
+  }
+
+  function buildNaturalResponse(text) {
+    const n = normalize(text);
+    const pending = state.tasks.filter(t => !t.done).length;
+    if (n.endsWith('?')) {
+      const topic = detectCategory(text);
+      if (topic) return buildAdviceResponse(topic, text);
+      return `Entendi a sua pergunta${getDisplayName() ? ', ' + getDisplayName() : ''}. Para eu te dar uma resposta que realmente ajude, me conte um pouco mais do contexto: **o que você já tentou** e **o que você quer que aconteça**?\n\nSe preferir, eu também posso transformar isso em uma tarefa, uma nota ou um lembrete.`;
+    }
+    if (pending > 0) {
+      return `Entendi${getDisplayName() ? ', ' + getDisplayName() : ''}. Você tem ${pending} tarefa(s) em aberto; podemos separar o que é prioridade do que pode esperar. Me diga qual parte dessa ideia é a mais importante agora e eu organizo com você.`;
+    }
+    return `Entendi${getDisplayName() ? ', ' + getDisplayName() : ''}. Podemos transformar isso em um próximo passo claro. O que você quer que a Luna cuide primeiro: registrar uma **nota**, criar uma **tarefa** ou apenas conversar sobre isso?`;
+  }
 
   function buildAdviceResponse(category, userText) {
     const picked = category ? getAdviceForCategory(category) : getRandomAdvice(null);
@@ -870,13 +1176,15 @@
     return `${intro}\n\n"${picked.text}"${extra}${goalLine}${personalLine}\n\n${follow}`;
   }
 
-  function generateResponse(userText) {
+  function generateResponseCore(userText) {
     const text = userText.trim();
     const n = normalize(text);
 
     if (!n) {
       return 'Pode escrever sua mensagem que eu te respondo por aqui. 🙂';
     }
+
+    if (n.startsWith('/')) return handleSlashCommand(text);
 
     if (isGreeting(text)) {
       return toneWrap({
@@ -1057,6 +1365,44 @@
       return `Seus pontos de restauração:\n\n${lines.join('\n')}\n\nRestaure ou exclua em **Configurações → Seus dados e backups**.`;
     }
 
+    // Hoje, check-in, hábitos, timer e busca
+    if (n === 'hoje' || n === 'meu dia' || n === 'abrir meu dia' || n === 'tela hoje') {
+      showView('today');
+      return 'Abri sua tela **Hoje** com tarefas, lembretes, check-in, hábitos, meta e timer.';
+    }
+    if (n.includes('fazer check in') || n.includes('fazer checkin') || n === 'check in' || n === 'checkin') {
+      showView('today');
+      return 'Abri o check-in na tela **Hoje**. Escolha seu humor, energia, sono e uma descoberta do dia.';
+    }
+    if (n === 'meus habitos' || n === 'listar habitos' || n === 'habitos') {
+      const habits = state.habits || [];
+      if (!habits.length) return 'Você ainda não tem hábitos. Adicione na tela **Hoje → Hábitos** (água, caminhada, leitura...).';
+      const lines = habits.map(h => `- ${h.icon || '⭐'} ${h.title} — ${habitStreak(h)} dia(s) de sequência${h.reminderTime ? ` • ${h.reminderTime}` : ''}`);
+      return `Seus hábitos:\n\n${lines.join('\n')}\n\nMarque o dia em **Hoje → Hábitos**.`;
+    }
+    if (n.startsWith('marcar habito ') || n.startsWith('marcar hábito ')) {
+      const q = extractAfter(text, ['marcar habito', 'marcar hábito']);
+      const habit = (state.habits || []).find(h => normalize(h.title).includes(normalize(q)));
+      if (!habit) return `Não encontrei o hábito "${q}".`;
+      const today = dayKey(new Date());
+      if (habit.logs && habit.logs[today]) {
+        return `**${habit.title}** já está marcado para hoje.`;
+      }
+      markTodayHabit(habit.id);
+      return `Marquei **${habit.title}** para hoje.`;
+    }
+    if (n.startsWith('timer ') || n.startsWith('cronometra ') || n.startsWith('cronômetro ') || n.startsWith('cronometro ')) {
+      const q = extractAfter(text, ['timer', 'cronometra', 'cronômetro', 'cronometro']);
+      const minutes = parseInt(q, 10) || 25;
+      startTimer(minutes, 'Foco');
+      return `Timer de **${minutes} minutos** iniciado ⏳`;
+    }
+    if (n.startsWith('buscar ') || n === 'buscar') {
+      const q = extractAfter(text, ['buscar']);
+      openGlobalSearch(q);
+      return q ? `Buscando por **${q}** em tudo.` : 'Abri a **busca global** para encontrar tudo.';
+    }
+
     // Create reminder (supports "amanhã às 8h")
     if (n.startsWith('lembrar') || n.startsWith('lembrete')) {
       const time = parseTimeFromText(n);
@@ -1105,8 +1451,9 @@
       const q = extractAfter(text, ['concluir tarefa','conclui tarefa','marcar tarefa']);
       const t = state.tasks.find(t => normalize(t.text).includes(normalize(q)));
       if (!t) return `Não encontrei uma tarefa com "${q}".`;
-      t.done = true; saveState(); renderTasks();
-      return `Tarefa concluída: "${t.text}". ✅`;
+      setTaskDone(t, true); saveState(); renderTasks(); renderToday();
+      const recurring = sanitizeRepeatType(t.repeatType) !== 'none';
+      return `Tarefa concluída: "${t.text}". ✅${recurring ? ' A próxima ocorrência foi criada automaticamente.' : ''}`;
     }
     if (n.includes('limpar tarefas concluidas') || n.includes('limpar concluidas')) {
       const before = state.tasks.length;
@@ -1123,12 +1470,15 @@
         const priority = n.includes('alta prioridade') ? 'alta' : (n.includes('baixa prioridade') ? 'baixa' : 'media');
         const due = parseDateFromText(n);
         const tags = extractTags(content);
-        const cleanText = stripDateWords(content.replace(/\b(alta|baixa|media)\s+prioridade\b/ig,''));
+        const recurrence = parseRepeatFromText(n);
+        let cleanText = stripDateWords(content.replace(/\b(alta|baixa|media)\s+prioridade\b/ig,''));
+        if (recurrence.repeatType !== 'none') cleanText = stripRepeatWords(cleanText);
         ensureCustomTagsExist(tags);
-        const task = { id: uid(), text: cleanText, done: false, time: nowISO(), priority, due, tags };
+        const task = { id: uid(), text: cleanText, done: false, time: nowISO(), completedAt: '', priority, due, tags, repeatType: recurrence.repeatType, repeatDays: recurrence.repeatDays, nextTaskId: '' };
         state.tasks.unshift(task);
         saveState(); renderTasks();
-        return `Tarefa adicionada: "${task.text}"${due ? ` (prazo ${formatDateShort(due)})` : ''} [${priorityLabel(priority)}]${tags.length ? ` #${tags.join(' #')}` : ''}.`;
+        const repeatText = recurrence.repeatType !== 'none' ? ` 🔁 ${repeatLabel(task)}` : '';
+        return `Tarefa adicionada: "${task.text}"${due ? ` (prazo ${formatDateShort(due)})` : ''} [${priorityLabel(priority)}]${repeatText}${tags.length ? ` #${tags.join(' #')}` : ''}.`;
       }
     }
 
@@ -1176,7 +1526,7 @@
 
     // Quick help
     if (n === 'ajuda' || n === 'comandos' || n.includes('o que voce pode fazer')) {
-      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Música**: "indique uma música de alto astral" / "música do dia"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Tags**: "minhas tags" / "criar tag trabalho" / "excluir tag trabalho"\n- **Backup**: "exportar backup" / "meus backups"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"`;
+      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Música**: "indique uma música de alto astral" / "música do dia"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Tarefa repetida**: "tarefa revisar anotações toda segunda"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Check-in e hábitos**: use a tela **Hoje** para registrar humor, energia, sono e sequências\n- **Busca global**: clique na lupa ou digite "/buscar"\n- **Atalhos**: digite "/" no chat para ver os comandos rápidos\n- **Tags**: "minhas tags" / "criar tag trabalho" / "excluir tag trabalho"\n- **Backup**: "exportar backup" / "meus backups"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"`;
     }
 
     // Save advice
@@ -1207,12 +1557,21 @@
       return buildAdviceResponse(category, text);
     }
 
-    // Generic fallback with suggestions
-    return toneWrap({
-      amigavel: `${namePrefix()}entendi. Posso te ajudar com isso. Quer que eu faça alguma destas opções?\n\n- Te dar um **conselho** sobre isso\n- Criar uma **tarefa** ou **anotação**\n- Criar um **lembrete** (ex.: "lembrar amanhã às 8h...")\n- Mostrar suas **tarefas**`,
-      direta: `${namePrefix()}posso ajudar. Escolha uma opção:\n\n- Conselho sobre o tema\n- Criar tarefa/anotação\n- Criar lembrete com horário\n- Listar tarefas`,
-      motivacional: `${namePrefix()}estou aqui com você. Vamos dar um passo prático:\n\n- Peça um **conselho**\n- Crie uma **tarefa**\n- Defina um **lembrete**\n- Ou diga "mostrar minhas tarefas"`
-    });
+    // Continuação da conversa e resposta mais natural para conversa livre
+    if (isConversationFollowUp(text)) return buildFollowUpResponse(text);
+    return buildNaturalResponse(text);
+  }
+
+  function generateResponse(userText) {
+    let reply;
+    lastAdviceCategory = '';
+    try {
+      reply = generateResponseCore(userText);
+    } catch (e) {
+      reply = 'Desculpe, tive um erro ao responder. Pode tentar de novo?';
+    }
+    updateConversationMemory(userText, reply);
+    return reply;
   }
 
   // ---------- DOM refs ----------
@@ -1347,6 +1706,49 @@
   const profileShareText = $('#profileShareText');
   const profileShareCopyBtn = $('#profileShareCopyBtn');
 
+  // Tela "Hoje"
+  const todayDateLine = $('#todayDateLine');
+  const todayGreeting = $('#todayGreeting');
+  const todaySummaryLine = $('#todaySummaryLine');
+  const todayMusic = $('#todayMusic');
+  const todaySign = $('#todaySign');
+  const todayAdvice = $('#todayAdvice');
+  const todayQuickInput = $('#todayQuickInput');
+  const todayQuickAddBtn = $('#todayQuickAddBtn');
+  const todayQuickChips = $('#todayQuickChips');
+  const todayTasksList = $('#todayTasksList');
+  const todayRemindersList = $('#todayRemindersList');
+  const todayMoodRow = $('#todayMoodRow');
+  const todayEnergy = $('#todayEnergy');
+  const todaySleep = $('#todaySleep');
+  const todayGratitude = $('#todayGratitude');
+  const todayCheckinSaveBtn = $('#todayCheckinSaveBtn');
+  const todayInsights = $('#todayInsights');
+  const todayHabitInput = $('#todayHabitInput');
+  const todayHabitTime = $('#todayHabitTime');
+  const todayHabitAddBtn = $('#todayHabitAddBtn');
+  const todayHabitsList = $('#todayHabitsList');
+  const todayGoal = $('#todayGoal');
+  const todayTimerButtons = $('#todayTimerButtons');
+  const todayTimerInfo = $('#todayTimerInfo');
+  const todayTimerActions = $('#todayTimerActions');
+  const todayTimerCancelBtn = $('#todayTimerCancelBtn');
+  const timerChip = $('#timerChip');
+  const timerChipText = $('#timerChipText');
+  const taskRepeatSelect = $('#taskRepeatSelect');
+
+  // Busca global + comandos "/" + diagnóstico
+  const searchBtn = $('#searchBtn');
+  const searchOverlay = $('#searchOverlay');
+  const globalSearchInput = $('#globalSearchInput');
+  const globalSearchResults = $('#globalSearchResults');
+  const searchCloseBtn = $('#searchCloseBtn');
+  const slashMenu = $('#slashMenu');
+  const diagnosticsList = $('#diagnosticsList');
+  const copyDiagnosticsBtn = $('#copyDiagnosticsBtn');
+  const clearCacheBtn = $('#clearCacheBtn');
+  const reloadAppBtn = $('#reloadAppBtn');
+
   const toastEl = $('#toast');
 
   // ---------- UI helpers ----------
@@ -1439,6 +1841,7 @@
 
   // ---------- Navigation ----------
   const viewTitles = {
+    today: 'Hoje',
     chat: 'Conversa',
     advice: 'Conselhos',
     notes: 'Anotações',
@@ -1455,6 +1858,7 @@
     viewTitle.textContent = viewTitles[viewName] || 'Luna';
     closeSidebar();
     // refresh view content
+    if (viewName === 'today') renderToday();
     if (viewName === 'notes') renderNotes();
     if (viewName === 'tasks') renderTasks();
     if (viewName === 'mood') { renderMoodHistory(); renderMoodChart(); }
@@ -1620,6 +2024,195 @@
     speakText(text);
   }
 
+  const SLASH_COMMANDS = [
+    { command: '/hoje', label: 'Abrir minha tela de hoje', description: 'Resumo do dia, tarefas, hábitos e timer' },
+    { command: '/tarefas', label: 'Mostrar tarefas', description: 'Lista as tarefas pendentes' },
+    { command: '/notas', label: 'Mostrar anotações', description: 'Lista suas anotações recentes' },
+    { command: '/tarefa ', label: 'Criar tarefa', description: 'Ex.: /tarefa estudar 30 minutos' },
+    { command: '/anotar ', label: 'Criar anotação', description: 'Ex.: /anotar comprar leite' },
+    { command: '/lembrar ', label: 'Criar lembrete', description: 'Ex.: /lembrar amanhã às 8h de beber água' },
+    { command: '/conselho', label: 'Pedir um conselho', description: 'Conselho com ou sem tema' },
+    { command: '/musica', label: 'Música do dia', description: 'Sugestão musical do dia' },
+    { command: '/horoscopo', label: 'Meu horóscopo', description: 'Horóscopo do seu signo' },
+    { command: '/checkin', label: 'Fazer check-in', description: 'Registrar humor, energia e sono' },
+    { command: '/habitos', label: 'Ver hábitos', description: 'Marcar hábito e ver sequência' },
+    { command: '/timer', label: 'Iniciar timer de foco', description: 'Ex.: /timer 25' },
+    { command: '/buscar', label: 'Buscar em tudo', description: 'Abrir a busca global' },
+    { command: '/perfil', label: 'Ver meu perfil', description: 'Resumo do seu perfil na Luna' },
+    { command: '/backup', label: 'Exportar backup', description: 'Salvar uma cópia dos dados' },
+    { command: '/diagnostico', label: 'Abrir diagnóstico', description: 'Verificar versão, permissões e estado do app' },
+    { command: '/ajuda', label: 'Mostrar ajuda', description: 'Lista de comandos disponíveis' }
+  ];
+
+  function renderSlashMenu(query = '') {
+    if (!slashMenu) return;
+    const q = normalize(String(query || '').replace(/^\//, ''));
+    const matches = SLASH_COMMANDS.filter(item => !q || normalize(item.command.replace(/^\//, '')).startsWith(q)).slice(0, 9);
+    if (!matches.length || !String(query || '').trim().startsWith('/')) {
+      slashMenu.style.display = 'none';
+      slashMenu.innerHTML = '';
+      return;
+    }
+    slashMenu.innerHTML = matches.map((item, index) => `
+      <button class="slash-command${index === 0 ? ' active' : ''}" type="button" data-slash-command="${escapeHtml(item.command)}">
+        <span><strong>${escapeHtml(item.command)}</strong><small>${escapeHtml(item.description)}</small></span>
+      </button>`).join('');
+    slashMenu.style.display = 'flex';
+    slashMenu.querySelectorAll('[data-slash-command]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chatInput.value = btn.dataset.slashCommand || '';
+        slashMenu.style.display = 'none';
+        autoResizeTextarea();
+        chatInput.focus();
+      });
+    });
+  }
+
+  function updateSlashMenu() {
+    if (!slashMenu || !chatInput) return;
+    renderSlashMenu(chatInput.value.trim().startsWith('/') ? chatInput.value.trim() : '');
+  }
+
+  function handleSlashCommand(text) {
+    const raw = String(text || '').trim();
+    const parts = raw.slice(1).split(/\s+/);
+    const name = (parts.shift() || '').toLowerCase();
+    const rest = parts.join(' ').trim();
+
+    if (name === 'hoje') { showView('today'); return 'Abri sua tela **Hoje** com tarefas, lembretes, check-in, hábitos e timer.'; }
+    if (name === 'tarefas' && /^nova\s+/i.test(rest)) {
+      return generateResponseCore(`tarefa ${rest.replace(/^nova\s+/i, '')}`.trim());
+    }
+    if (name === 'tarefas') { showView('tasks'); return generateResponseCore('mostrar minhas tarefas'); }
+    if (name === 'notas' || name === 'anotacoes') { showView('notes'); return generateResponseCore('mostrar minhas anotacoes'); }
+    if (name === 'tarefa') return generateResponseCore(`tarefa ${rest}`.trim());
+    if (name === 'anotar' || name === 'nota') return generateResponseCore(`anotar ${rest}`.trim());
+    if (name === 'lembrar' || name === 'lembrete') return generateResponseCore(`lembrar ${rest}`.trim());
+    if (name === 'conselho') return generateResponseCore(rest ? `me dê um conselho sobre ${rest}` : 'me dê um conselho');
+    if (name === 'musica') return generateResponseCore('música do dia');
+    if (name === 'horoscopo') return generateResponseCore('meu horóscopo');
+    if (name === 'checkin') { showView('today'); return 'Abri o check-in na tela **Hoje**. Escolha seu humor, energia e sono.'; }
+    if (name === 'habitos' || name === 'habito') { showView('today'); return 'Abri seus hábitos na tela **Hoje**. Marque os que você concluiu.'; }
+    if (name === 'timer') {
+      const minutes = parseInt(rest, 10) || 25;
+      startTimer(minutes, 'Foco');
+      return `Timer de **${minutes} minutos** iniciado. O aviso aparece quando terminar ⏳`;
+    }
+    if (name === 'buscar') {
+      openGlobalSearch(rest);
+      return rest ? `Buscando por **${rest}** em tudo.` : 'Abri a **busca global** para encontrar notas, tarefas, mensagens e mais.';
+    }
+    if (name === 'perfil') return generateResponseCore('meu perfil');
+    if (name === 'backup') return generateResponseCore('exportar backup');
+    if (name === 'diagnostico') { showView('settings'); return 'Abri o **diagnóstico** em Configurações. Ele mostra versão, permissões, push, alarms e dados locais.'; }
+    if (name === 'ajuda') return generateResponseCore('ajuda');
+    if (name === 'limpar') return '__CLEAR_CHAT__';
+    return `Não reconheci o comando **/${name || ''}**. Digite **/ajuda** para ver todos os comandos disponíveis.`;
+  }
+
+  function globalSearchItems(query) {
+    const q = normalize(query);
+    if (!q) return [];
+    const results = [];
+    const add = (type, id, title, detail) => {
+      if (results.length >= 40) return;
+      results.push({ type, id, title, detail });
+    };
+    state.notes.forEach(item => {
+      if (normalize(`${item.text} ${(item.tags || []).join(' ')}`).includes(q)) add('note', item.id, item.text, 'Anotação');
+    });
+    state.tasks.forEach(item => {
+      if (normalize(`${item.text} ${(item.tags || []).join(' ')}`).includes(q)) add('task', item.id, item.text, item.done ? 'Tarefa concluída' : 'Tarefa');
+    });
+    state.messages.forEach(item => {
+      if (normalize(item.text).includes(q)) add('message', item.time, item.text, item.role === 'user' ? 'Sua mensagem' : 'Resposta da Luna');
+    });
+    state.favorites.forEach(item => {
+      if (normalize(item.text).includes(q)) add('favorite', item.id, item.text, 'Conselho salvo');
+    });
+    state.moods.forEach(item => {
+      if (normalize(`${item.label || ''} ${item.mood || ''}`).includes(q)) add('mood', item.id, `${item.emoji || ''} ${item.label || item.mood}`.trim(), 'Humor registrado');
+    });
+    profileGoals().forEach(item => {
+      if (normalize(item.title).includes(q)) add('goal', item.id, item.title, 'Meta');
+    });
+    (state.checkins || []).forEach(item => {
+      const searchable = `${item.gratitude || ''} ${item.mood || ''} ${item.energy || 0} energia ${item.sleep || 0} sono ${item.date || ''}`;
+      if (normalize(searchable).includes(q)) add('checkin', item.id, item.gratitude || `Humor ${item.mood}`, `Check-in de ${item.date}`);
+    });
+    (state.habits || []).forEach(item => {
+      if (normalize(item.title).includes(q)) add('habit', item.id, item.title, 'Hábito');
+    });
+    (state.reminders || []).forEach(item => {
+      if (normalize(item.text).includes(q)) add('reminder', item.id, item.text, `Lembrete às ${item.time}`);
+    });
+    return results;
+  }
+
+  function renderGlobalSearch() {
+    if (!globalSearchResults || !globalSearchInput) return;
+    const query = globalSearchInput.value.trim();
+    const results = globalSearchItems(query);
+    if (!query) {
+      globalSearchResults.innerHTML = '<p class="empty-state">Digite para buscar em notas, tarefas, mensagens, conselhos, metas, check-ins e hábitos.</p>';
+      return;
+    }
+    if (!results.length) {
+      globalSearchResults.innerHTML = `<p class="empty-state">Nada encontrado por “${escapeHtml(query)}”.</p>`;
+      return;
+    }
+    globalSearchResults.innerHTML = results.map(item => `
+      <button class="search-result" type="button" data-search-type="${escapeHtml(item.type)}" data-search-id="${escapeHtml(item.id)}">
+        <span class="search-result-kind">${escapeHtml(item.detail)}</span>
+        <strong>${escapeHtml(item.title)}</strong>
+      </button>`).join('');
+    globalSearchResults.querySelectorAll('[data-search-type]').forEach(btn => {
+      btn.addEventListener('click', () => jumpToSearchResult(btn.dataset.searchType, btn.dataset.searchId));
+    });
+  }
+
+  function openGlobalSearch(query = '') {
+    if (!searchOverlay) return;
+    searchOverlay.style.display = 'flex';
+    if (globalSearchInput) {
+      globalSearchInput.value = String(query || '');
+      renderGlobalSearch();
+      setTimeout(() => globalSearchInput.focus(), 0);
+    }
+  }
+
+  function closeGlobalSearch() {
+    if (searchOverlay) searchOverlay.style.display = 'none';
+  }
+
+  function jumpToSearchResult(type, id) {
+    closeGlobalSearch();
+    if (type === 'note') {
+      const note = state.notes.find(n => n.id === id);
+      if (noteSearchInput) noteSearchInput.value = note ? note.text : '';
+      showView('notes');
+      if (note) showToast(`Abri a anotação: ${note.text.slice(0, 60)}`);
+    } else if (type === 'task') {
+      const task = state.tasks.find(t => t.id === id);
+      if (taskSearchInput) taskSearchInput.value = task ? task.text : '';
+      showView('tasks');
+      if (task) showToast(`Abri a tarefa: ${task.text}`);
+    } else if (type === 'message') {
+      showView('chat');
+      showToast('A mensagem está no histórico da conversa.');
+    } else if (type === 'favorite') {
+      showView('advice');
+    } else if (type === 'mood') {
+      showView('mood');
+    } else if (type === 'goal') {
+      showView('profile');
+    } else if (type === 'checkin' || type === 'habit') {
+      showView('today');
+    } else if (type === 'reminder') {
+      showView('settings');
+    }
+  }
+
   let pendingResponse = false;
   function handleSend() {
     const text = chatInput.value.trim();
@@ -1631,6 +2224,7 @@
     pendingResponse = true;
     chatInput.value = '';
     autoResizeTextarea();
+    updateSlashMenu();
     addUserMessage(text, true);
     sendBtn.disabled = true;
 
@@ -1647,6 +2241,7 @@
       }
       if (reply === '__CLEAR_CHAT__') {
         state.messages = [];
+        conversationMemory = { topic: '', intent: '', lastUserText: '', lastReply: '' };
         saveState();
         renderMessages();
         addBotMessage('Pronto! Limpei a conversa. Como posso te ajudar agora?', true);
@@ -1672,6 +2267,7 @@
     }
     if (shouldConfirm && !confirm('Limpar toda a conversa? Isso não apaga suas anotações e tarefas.')) return;
     state.messages = [];
+    conversationMemory = { topic: '', intent: '', lastUserText: '', lastReply: '' };
     saveState();
     renderMessages();
     showToast('Conversa limpa.');
@@ -2055,6 +2651,44 @@
   }
 
   // ---------- Tasks ----------
+  function setTaskDone(task, done) {
+    if (!task) return false;
+    task.done = !!done;
+    task.completedAt = done ? nowISO() : '';
+
+    if (done && sanitizeRepeatType(task.repeatType) !== 'none') {
+      const alreadyCreated = task.nextTaskId && state.tasks.some(t => t.id === task.nextTaskId);
+      if (!alreadyCreated) {
+        const completedOn = dayKey(new Date());
+        const nextDate = nextRecurringDate(task, completedOn);
+        if (nextDate) {
+          // `recurrenceFrom` guarda o dia-âncora original (por exemplo, dia 31)
+          // para que as próximas ocorrências mensais não derivem para dia 28.
+          const recurrenceFrom = isValidDateStr(task.recurrenceFrom)
+            ? task.recurrenceFrom
+            : (isValidDateStr(task.due) ? task.due : completedOn);
+          const nextTask = {
+            id: uid(),
+            text: task.text,
+            done: false,
+            time: nowISO(),
+            completedAt: '',
+            priority: task.priority || 'media',
+            due: nextDate,
+            tags: Array.isArray(task.tags) ? task.tags.slice() : [],
+            repeatType: task.repeatType,
+            repeatDays: Array.isArray(task.repeatDays) ? task.repeatDays.slice() : [],
+            recurrenceFrom,
+            nextTaskId: ''
+          };
+          task.nextTaskId = nextTask.id;
+          state.tasks.unshift(nextTask);
+        }
+      }
+    }
+    return true;
+  }
+
   function renderTasks() {
     tasksList.innerHTML = '';
     const total = state.tasks.length;
@@ -2095,6 +2729,8 @@
       item.className = `task-item ${task.done ? 'done' : ''}`;
       const prio = task.priority || 'media';
       const dueBadge = task.due ? `<span class="badge ${isOverdue(task.due, task.done) ? 'overdue' : (isDueSoon(task.due, task.done) ? 'due-soon' : '')}">📅 ${escapeHtml(formatDateShort(task.due))}${isOverdue(task.due, task.done) ? ' (atrasada)' : ''}</span>` : '';
+      const repeat = repeatLabel(task);
+      const repeatBadge = repeat ? `<span class="badge repeat-badge" title="Repetição">🔁 ${escapeHtml(repeat)}</span>` : '';
       const tags = Array.isArray(task.tags) ? task.tags : [];
       const tagsHtml = tags.length ? `<div class="task-tags">${tags.map(t => `<button class="note-tag task-tag" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</button>`).join('')}</div>` : '';
       item.innerHTML = `
@@ -2104,6 +2740,7 @@
           <div class="task-meta">
             <span class="badge priority-${escapeHtml(prio)}">${priorityLabel(prio)}</span>
             ${dueBadge}
+            ${repeatBadge}
           </div>
           ${tagsHtml}
         </div>
@@ -2117,8 +2754,11 @@
         </div>
       `;
       item.querySelector('.task-check').addEventListener('change', (e) => {
-        task.done = e.target.checked;
+        setTaskDone(task, e.target.checked);
         saveState(); renderTasks();
+        if (task.done && sanitizeRepeatType(task.repeatType) !== 'none') {
+          showToast(`Tarefa concluída. A próxima ocorrência foi criada para ${formatDateShort(nextRecurringDate(task, dayKey(new Date())))}.`);
+        }
       });
       item.querySelector('[data-action="edit"]').addEventListener('click', () => {
         const next = prompt('Editar tarefa:', task.text);
@@ -2135,12 +2775,14 @@
         const d = prompt('Prazo (AAAA-MM-DD) ou vazio para remover:', task.due || '');
         if (d !== null) {
           const nd = d.trim();
-          if (!nd) task.due = '';
-          else if (isValidDateStr(nd)) task.due = nd;
+          if (!nd) { task.due = ''; task.recurrenceFrom = ''; }
+          else if (isValidDateStr(nd)) { task.due = nd; task.recurrenceFrom = nd; }
           else showToast('Prazo inválido. Use o formato AAAA-MM-DD.');
         }
         const tg = prompt('Tags (separadas por vírgula):', (task.tags||[]).join(', '));
         if (tg !== null) { task.tags = normalizeTagsInput(tg); ensureCustomTagsExist(task.tags); }
+        const rp = prompt('Repetição (Não repetir, Todo dia, Dias úteis, Toda semana, Todo mês):', repeatPromptLabel(task.repeatType));
+        if (rp !== null) task.repeatType = repeatTypeFromPrompt(rp);
         saveState(); renderTasks(); showToast('Tarefa atualizada.');
       });
       item.querySelector('.task-delete').addEventListener('click', () => {
@@ -2168,15 +2810,458 @@
     const priority = taskPrioritySelect ? taskPrioritySelect.value : 'media';
     const due = taskDueInput ? taskDueInput.value : '';
     const tags = normalizeTagsInput(taskTagsInput ? taskTagsInput.value : '');
+    const repeatType = sanitizeRepeatType(taskRepeatSelect ? taskRepeatSelect.value : 'none');
     ensureCustomTagsExist(tags);
-    state.tasks.unshift({ id: uid(), text, done: false, time: nowISO(), priority: priority || 'media', due: due || '', tags });
+    state.tasks.unshift({ id: uid(), text, done: false, time: nowISO(), completedAt: '', priority: priority || 'media', due: due || '', tags, repeatType, repeatDays: [], nextTaskId: '' });
     saveState();
     taskInput.value = '';
     if (taskDueInput) taskDueInput.value = '';
     if (taskPrioritySelect) taskPrioritySelect.value = 'media';
     if (taskTagsInput) taskTagsInput.value = '';
+    if (taskRepeatSelect) taskRepeatSelect.value = 'none';
     renderTasks();
     showToast('Tarefa adicionada.');
+  }
+
+  // ---------- Tela "Hoje", check-in e hábitos ----------
+  const TODAY_MOOD_OPTIONS = [
+    { mood: 'otimo', label: 'Ótimo', emoji: '😄' },
+    { mood: 'bem', label: 'Bem', emoji: '🙂' },
+    { mood: 'ok', label: 'Mais ou menos', emoji: '😐' },
+    { mood: 'triste', label: 'Triste', emoji: '😔' },
+    { mood: 'ansioso', label: 'Ansioso(a)', emoji: '😰' },
+    { mood: 'cansado', label: 'Cansado(a)', emoji: '😴' }
+  ];
+
+  let todaySelectedMood = '';
+
+  function getTodayCheckin() {
+    const today = dayKey(new Date());
+    return (state.checkins || []).find(c => c.date === today) || null;
+  }
+
+  function checkinMoodScore(mood) {
+    return ({ otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 }[mood] || 0);
+  }
+
+  function renderTodayCheckin() {
+    if (!todayMoodRow) return;
+    const checkin = getTodayCheckin();
+    todaySelectedMood = checkin ? checkin.mood : '';
+    todayMoodRow.innerHTML = TODAY_MOOD_OPTIONS.map(option => `
+      <button class="today-mood-option${todaySelectedMood === option.mood ? ' selected' : ''}" type="button" data-mood="${option.mood}">
+        <span>${option.emoji}</span><small>${option.label}</small>
+      </button>`).join('');
+    todayMoodRow.querySelectorAll('[data-mood]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        todaySelectedMood = btn.dataset.mood || '';
+        todayMoodRow.querySelectorAll('[data-mood]').forEach(item => item.classList.toggle('selected', item.dataset.mood === todaySelectedMood));
+      });
+    });
+    if (todayEnergy) todayEnergy.value = checkin ? checkin.energy : '';
+    if (todaySleep) todaySleep.value = checkin && checkin.sleep ? checkin.sleep : '';
+    if (todayGratitude) todayGratitude.value = checkin ? checkin.gratitude : '';
+    renderCheckinInsights();
+  }
+
+  function renderCheckinInsights() {
+    if (!todayInsights) return;
+    const list = (state.checkins || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    if (list.length < 2) {
+      todayInsights.textContent = 'Registre mais alguns dias para eu encontrar padrões de energia, sono e humor.';
+      return;
+    }
+    const average = (items, getter) => items.length ? items.reduce((sum, item) => sum + getter(item), 0) / items.length : 0;
+    const latest = list.slice(0, 7);
+    const previous = list.slice(7, 14);
+    const energyNow = average(latest, c => c.energy || 0);
+    const energyBefore = average(previous, c => c.energy || 0);
+    const moodNow = average(latest, c => checkinMoodScore(c.mood));
+    const moodBefore = average(previous, c => checkinMoodScore(c.mood));
+    const sleepAvg = average(latest.filter(c => c.sleep > 0), c => c.sleep);
+    const parts = [];
+
+    if (previous.length) {
+      const energyDelta = energyNow - energyBefore;
+      const moodDelta = moodNow - moodBefore;
+      if (Math.abs(energyDelta) >= 0.4 || Math.abs(moodDelta) >= 0.4) {
+        const direction = energyDelta + moodDelta >= 0 ? 'tá um pouco melhor' : 'pode estar mais pesado';
+        parts.push(`Sua energia e seu humor ${direction} nesta semana.`);
+      }
+    }
+    if (sleepAvg) parts.push(`Você tem dormido ${sleepAvg.toFixed(1).replace('.', ',')} h por dia, em média.`);
+
+    const byWeekday = {};
+    list.forEach(c => {
+      const date = new Date(`${c.date}T12:00:00`);
+      if (Number.isNaN(date.getTime())) return;
+      const day = date.getDay();
+      if (!byWeekday[day]) byWeekday[day] = [];
+      byWeekday[day].push(c);
+    });
+    const patterns = Object.keys(byWeekday)
+      .map(day => ({ day: Number(day), items: byWeekday[day] }))
+      .filter(entry => entry.items.length >= 2)
+      .map(entry => ({
+        ...entry,
+        score: average(entry.items, c => (c.energy || 0) + checkinMoodScore(c.mood))
+      }))
+      .sort((a, b) => a.score - b.score);
+    if (patterns.length) {
+      const pattern = patterns[0];
+      parts.push(`Seus dias de ${WEEKDAY_NAMES[pattern.day]} tendem a ser os mais pesados — talvez valha reduzir a carga nesse dia.`);
+    }
+
+    todayInsights.textContent = parts.length ? parts.join(' ') : 'Continue registrando: com alguns dias, os padrões ficam mais claros.';
+  }
+
+  function saveTodayCheckin() {
+    if (!todaySelectedMood) {
+      showToast('Escolha como você está se sentindo.');
+      return;
+    }
+    const energy = Math.max(1, Math.min(5, parseInt(todayEnergy && todayEnergy.value, 10) || 3));
+    const sleep = Math.max(0, Math.min(24, parseFloat(todaySleep && todaySleep.value) || 0));
+    const gratitude = String(todayGratitude && todayGratitude.value || '').trim().slice(0, 240);
+    const today = dayKey(new Date());
+    const entry = { id: uid(), date: today, mood: todaySelectedMood, energy, sleep, gratitude, time: nowISO() };
+    const existing = (state.checkins || []).findIndex(c => c.date === today);
+    if (existing >= 0) state.checkins[existing] = entry;
+    else state.checkins.unshift(entry);
+    state.checkins = sanitizeCheckins(state.checkins);
+    saveState();
+    renderTodayCheckin();
+    renderToday();
+    showToast('Check-in salvo. Obrigada por cuidar de você 🌙');
+  }
+
+  function habitIconForTitle(title) {
+    const n = normalize(title);
+    if (n.includes('agua') || n.includes('beber')) return '💧';
+    if (n.includes('leitura') || n.includes('ler') || n.includes('estudar') || n.includes('estudo')) return '📚';
+    if (n.includes('caminhada') || n.includes('caminhar') || n.includes('exercicio')) return '🚶';
+    if (n.includes('meditar') || n.includes('meditacao') || n.includes('yoga')) return '🧘';
+    if (n.includes('sono') || n.includes('dormir')) return '🌙';
+    if (n.includes('comida') || n.includes('alimentacao') || n.includes('almocar')) return '🥗';
+    return '⭐';
+  }
+
+  function habitStreak(habit) {
+    if (!habit || !habit.logs) return 0;
+    const cursor = new Date();
+    const today = dayKey(cursor);
+    if (!habit.logs[today]) cursor.setDate(cursor.getDate() - 1);
+    let streak = 0;
+    while (habit.logs[dayKey(cursor)]) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function renderTodayHabits() {
+    if (!todayHabitsList) return;
+    const habits = state.habits || [];
+    if (!habits.length) {
+      todayHabitsList.innerHTML = '<p class="empty-state">Nenhum hábito ainda. Comece com algo pequeno e fácil de repetir.</p>';
+      return;
+    }
+    const today = dayKey(new Date());
+    todayHabitsList.innerHTML = habits.map(habit => {
+      const done = !!habit.logs[today];
+      const streak = habitStreak(habit);
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const key = dayKey(date);
+        days.push(`<span class="habit-day${habit.logs[key] ? ' done' : ''}" title="${key}"></span>`);
+      }
+      return `
+        <div class="habit-item${done ? ' done' : ''}">
+          <div class="habit-icon">${escapeHtml(habit.icon || '⭐')}</div>
+          <div class="habit-main">
+            <div class="habit-title">${escapeHtml(habit.title)}</div>
+            <div class="habit-meta">${streak} dia(s) de sequência${habit.reminderTime ? ` • lembrete às ${escapeHtml(habit.reminderTime)}` : ''}</div>
+            <div class="habit-week">${days.join('')}</div>
+          </div>
+          <button class="btn ${done ? 'ghost' : 'primary'} small" type="button" data-habit-toggle="${escapeHtml(habit.id)}">${done ? 'Feito ✓' : 'Marcar'}</button>
+          <button class="small-icon-btn danger" type="button" data-habit-delete="${escapeHtml(habit.id)}" aria-label="Excluir hábito" title="Excluir">×</button>
+        </div>`;
+    }).join('');
+
+    todayHabitsList.querySelectorAll('[data-habit-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => toggleTodayHabit(btn.dataset.habitToggle));
+    });
+    todayHabitsList.querySelectorAll('[data-habit-delete]').forEach(btn => {
+      btn.addEventListener('click', () => deleteTodayHabit(btn.dataset.habitDelete));
+    });
+  }
+
+  function addTodayHabit() {
+    if (!todayHabitInput) return;
+    const title = todayHabitInput.value.trim().slice(0, 40);
+    if (!title) { showToast('Escreva o nome do hábito.'); return; }
+    if ((state.habits || []).some(h => normalize(h.title) === normalize(title))) {
+      showToast('Esse hábito já está na lista.');
+      return;
+    }
+    const reminderTime = normalizeTimeStr(todayHabitTime ? todayHabitTime.value : '');
+    state.habits.push({
+      id: uid(),
+      title,
+      icon: habitIconForTitle(title),
+      reminderTime,
+      createdAt: nowISO(),
+      logs: {}
+    });
+    state.habits = sanitizeHabits(state.habits);
+    saveState();
+    todayHabitInput.value = '';
+    if (todayHabitTime) todayHabitTime.value = '';
+    renderTodayHabits();
+    renderToday();
+    syncRemindersToServer();
+    showToast('Hábito adicionado.');
+  }
+
+  function markTodayHabit(id) {
+    const habit = (state.habits || []).find(h => h.id === id);
+    if (!habit) return false;
+    if (!habit.logs) habit.logs = {};
+    const today = dayKey(new Date());
+    if (habit.logs[today]) return true;
+    habit.logs[today] = true;
+    saveState();
+    renderTodayHabits();
+    renderToday();
+    syncRemindersToServer();
+    return true;
+  }
+
+  function toggleTodayHabit(id) {
+    const habit = (state.habits || []).find(h => h.id === id);
+    if (!habit) return;
+    const today = dayKey(new Date());
+    if (!habit.logs) habit.logs = {};
+    if (habit.logs[today]) delete habit.logs[today];
+    else habit.logs[today] = true;
+    saveState();
+    renderTodayHabits();
+    renderToday();
+    syncRemindersToServer();
+  }
+
+  function deleteTodayHabit(id) {
+    const habit = (state.habits || []).find(h => h.id === id);
+    if (!habit) return;
+    if (!confirm(`Excluir o hábito "${habit.title}"?`)) return;
+    state.habits = state.habits.filter(h => h.id !== id);
+    saveState();
+    renderTodayHabits();
+    renderToday();
+    syncRemindersToServer();
+  }
+
+  function renderTodayGoal() {
+    if (!todayGoal) return;
+    const goal = nextGoal();
+    if (!goal) {
+      todayGoal.innerHTML = '<p class="empty-state">Nenhuma meta em andamento. Crie uma em <strong>Perfil → Metas</strong>.</p>';
+      return;
+    }
+    todayGoal.innerHTML = `
+      <div class="today-goal">
+        <div class="today-goal-head"><strong>${escapeHtml(goal.title)}</strong><span>${goal.progress}%</span></div>
+        <div class="profile-goal-bar"><span style="width:${goal.progress}%"></span></div>
+        <div class="profile-goal-actions">
+          <button class="btn ghost small" type="button" data-today-goal="-10">−10%</button>
+          <button class="btn ghost small" type="button" data-today-goal="10">+10%</button>
+          <button class="btn ghost small" type="button" data-today-goal="done">Concluir</button>
+        </div>
+      </div>`;
+    todayGoal.querySelectorAll('[data-today-goal]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.todayGoal;
+        if (action === 'done') toggleGoalDone(goal.id);
+        else updateGoalProgress(goal.id, parseInt(action, 10) || 0);
+        renderTodayGoal();
+        renderToday();
+      });
+    });
+  }
+
+  function addTodayQuickTask(text) {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    state.tasks.unshift({
+      id: uid(),
+      text: clean,
+      done: false,
+      time: nowISO(),
+      completedAt: '',
+      priority: 'media',
+      due: normalize(clean).includes('amanha') ? dayKey(tomorrow) : dayKey(new Date()),
+      tags: [],
+      repeatType: 'none',
+      repeatDays: [],
+      nextTaskId: ''
+    });
+    saveState();
+    renderTasks();
+    renderToday();
+    showToast('Tarefa adicionada para hoje.');
+  }
+
+  function renderToday() {
+    if (!todayDateLine) return;
+    const today = dayKey(new Date());
+    const dateText = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+    todayDateLine.textContent = dateText.charAt(0).toUpperCase() + dateText.slice(1);
+    if (todayGreeting) {
+      const hour = new Date().getHours();
+      const hello = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
+      const name = getDisplayName();
+      todayGreeting.textContent = name ? `${hello}, ${name}!` : `${hello}!`;
+    }
+
+    const dueTasks = state.tasks.filter(t => !t.done && t.due && t.due <= today);
+    const reminders = (state.reminders || []).filter(r => r.enabled && (!r.date || r.date === today));
+    const pendingHabits = (state.habits || []).filter(h => !(h.logs && h.logs[today])).length;
+    if (todaySummaryLine) {
+      const bits = [];
+      if (dueTasks.length) bits.push(`${dueTasks.length} tarefa(s)`);
+      if (reminders.length) bits.push(`${reminders.length} lembrete(s)`);
+      if (pendingHabits) bits.push(`${pendingHabits} hábito(s)`);
+      todaySummaryLine.textContent = bits.length ? `Hoje: ${bits.join(' • ')}.` : 'Nada pendente por aqui. Aproveite o dia 🌙';
+    }
+    if (todayMusic) {
+      const music = getMusicOfTheDay();
+      todayMusic.textContent = `${music.title} — ${music.artist}`;
+    }
+    if (todaySign) {
+      const sign = state.settings.zodiac && ZODIAC[state.settings.zodiac];
+      todaySign.textContent = sign ? `${sign.emoji} ${sign.name}` : 'Escolha no Perfil';
+    }
+    if (todayAdvice) {
+      const advice = getDailyAdvice();
+      todayAdvice.textContent = advice && advice.text ? advice.text : 'Peça um conselho para começar.';
+    }
+
+    if (todayQuickChips) {
+      const chips = ['Revisar anotações', 'Beber água', 'Ler 10 minutos', 'Planejar amanhã'];
+      todayQuickChips.innerHTML = chips.map(text => `<button class="profile-chip" type="button" data-quick-task="${escapeHtml(text)}">+ ${escapeHtml(text)}</button>`).join('');
+      todayQuickChips.querySelectorAll('[data-quick-task]').forEach(btn => {
+        btn.addEventListener('click', () => addTodayQuickTask(btn.dataset.quickTask));
+      });
+    }
+
+    if (todayTasksList) {
+      todayTasksList.innerHTML = dueTasks.length ? dueTasks.map(task => `
+        <label class="today-task-row${isOverdue(task.due, false) ? ' overdue' : ''}">
+          <input class="task-check" type="checkbox" data-today-task="${escapeHtml(task.id)}" />
+          <span><strong>${escapeHtml(task.text)}</strong><small>${escapeHtml(formatDateShort(task.due))}${isOverdue(task.due, false) ? ' • atrasada' : ''} • ${priorityLabel(task.priority)}</small></span>
+        </label>`).join('') : '<p class="empty-state">Nenhuma tarefa com prazo para hoje.</p>';
+      todayTasksList.querySelectorAll('[data-today-task]').forEach(input => {
+        input.addEventListener('change', () => {
+          const task = state.tasks.find(t => t.id === input.dataset.todayTask);
+          if (!task) return;
+          setTaskDone(task, input.checked);
+          saveState();
+          renderTasks();
+          renderToday();
+        });
+      });
+    }
+
+    if (todayRemindersList) {
+      todayRemindersList.innerHTML = reminders.length ? reminders.map(rem => `
+        <div class="today-reminder-row"><span>⏰ ${escapeHtml(rem.time)}</span><strong>${escapeHtml(rem.text)}</strong></div>`).join('') : '<p class="empty-state">Nenhum lembrete para hoje.</p>';
+    }
+
+    renderTodayCheckin();
+    renderTodayHabits();
+    renderTodayGoal();
+    updateTimerUI();
+  }
+
+  // ---------- Timer de foco ----------
+  let timerIntervalId = null;
+  let timerTimeoutId = null;
+
+  function timerRemaining() {
+    const endsAt = Number(state.timer && state.timer.endsAt) || 0;
+    return Math.max(0, endsAt - Date.now());
+  }
+
+  function formatTimer(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  }
+
+  function updateTimerUI() {
+    const remaining = timerRemaining();
+    const running = remaining > 0;
+    if (timerChip) {
+      timerChip.style.display = running ? '' : 'none';
+      if (timerChipText) timerChipText.textContent = formatTimer(remaining);
+    }
+    if (todayTimerInfo) {
+      if (running) {
+        const label = state.timer.label || 'Foco';
+        todayTimerInfo.textContent = `${label}: ${formatTimer(remaining)} restantes.`;
+      } else {
+        todayTimerInfo.textContent = 'Nenhum timer rodando.';
+      }
+    }
+    if (todayTimerActions) todayTimerActions.style.display = running ? '' : 'none';
+  }
+
+  function scheduleTimerCompletion() {
+    if (timerTimeoutId) clearTimeout(timerTimeoutId);
+    timerTimeoutId = null;
+    const remaining = timerRemaining();
+    if (remaining <= 0) return;
+    timerTimeoutId = setTimeout(finishTimer, Math.min(remaining, 2147483647));
+  }
+
+  function startTimer(minutes, label) {
+    const mins = Math.max(1, Math.min(180, parseInt(minutes, 10) || 25));
+    state.timer = { endsAt: Date.now() + mins * 60000, label: String(label || 'Foco').slice(0, 40), notified: false };
+    saveState();
+    scheduleTimerCompletion();
+    updateTimerUI();
+    showToast(`Timer de ${mins} minutos iniciado.`);
+  }
+
+  function stopTimer() {
+    state.timer = { endsAt: 0, label: '', notified: false };
+    if (timerTimeoutId) clearTimeout(timerTimeoutId);
+    timerTimeoutId = null;
+    saveState();
+    updateTimerUI();
+    showToast('Timer parado.');
+  }
+
+  function finishTimer() {
+    if (!state.timer || !state.timer.endsAt || state.timer.notified) return;
+    state.timer.notified = true;
+    state.timer.endsAt = 0;
+    const label = state.timer.label || 'Foco';
+    saveState();
+    updateTimerUI();
+    notifyReminder(`⏰ ${label} concluído! Você fez uma pausa para recuperar o foco.`);
+  }
+
+  function initTimer() {
+    if (timerIntervalId) clearInterval(timerIntervalId);
+    timerIntervalId = setInterval(updateTimerUI, 1000);
+    if (timerRemaining() > 0) scheduleTimerCompletion();
+    else if (state.timer && state.timer.endsAt && !state.timer.notified) finishTimer();
   }
 
   // ---------- Mood ----------
@@ -2413,12 +3498,21 @@
 
   function notifyReminder(text) {
     showToast(text);
-    if (!state.settings.notificationsEnabled) return;
     // No APK a notificação é entregue por um alarme nativo do Android,
     // que dispara mesmo com o app fechado — evita notificação duplicada.
     if (nativeBridge()) return;
-    if (!('Notification' in window)) return;
-    if (Notification.permission !== 'granted') return;
+    if (!state.settings.notificationsEnabled) {
+      if (state.settings.pushEnabled) markFiredRemotely(text);
+      return;
+    }
+    if (!('Notification' in window)) {
+      if (state.settings.pushEnabled) markFiredRemotely(text);
+      return;
+    }
+    if (Notification.permission !== 'granted') {
+      if (state.settings.pushEnabled) markFiredRemotely(text);
+      return;
+    }
     try {
       new Notification('Luna', { body: text, icon: 'icon-192.png' });
     } catch (e) { /* ignore */ }
@@ -2465,6 +3559,18 @@
           push(rem.id, rem.text, new Date(`${key}T${rem.time}:00`).getTime());
         }
       }
+    }
+    // hábitos com horário opcional também viram alarmes nativos
+    for (const habit of (state.habits || [])) {
+      if (!habit || !habit.reminderTime) continue;
+      for (const key of days) {
+        push(`habit-${habit.id}`, `Hábito: ${habit.title}`, new Date(`${key}T${habit.reminderTime}:00`).getTime());
+      }
+    }
+    // Timer de foco: no APK ele também vira um alarme nativo de uso único.
+    const timerEnd = Number(state.timer && state.timer.endsAt) || 0;
+    if (timerEnd > now) {
+      push('timer-foco', `Timer de foco concluído: ${state.timer.label || 'Foco'}`, timerEnd);
     }
     // lembrete antigo (formato legado), ainda suportado
     if (state.settings.reminderEnabled && state.settings.reminderTime) {
@@ -2613,7 +3719,7 @@
   }
 
   function reminderItemsForServer() {
-    return (state.reminders || []).map((rem) => ({
+    const reminders = (state.reminders || []).map((rem) => ({
       id: rem.id,
       time: rem.time || '09:00',
       date: rem.date || '',
@@ -2621,6 +3727,17 @@
       enabled: !!rem.enabled,
       lastFired: rem.lastFired || ''
     }));
+    const habits = (state.habits || [])
+      .filter(habit => habit && habit.reminderTime)
+      .map(habit => ({
+        id: `habit-${habit.id}`,
+        time: habit.reminderTime,
+        date: '',
+        text: `Hábito do dia: ${habit.title}`,
+        enabled: true,
+        lastFired: habit.lastFired || ''
+      }));
+    return reminders.concat(habits);
   }
 
   async function syncRemindersToServer() {
@@ -2641,13 +3758,14 @@
   async function markFiredRemotely(text) {
     if (!state.settings.pushEnabled) return;
     const rem = (state.reminders || []).find((r) => (r.text || '') === text);
-    if (!rem) return;
+    const habit = !rem && (state.habits || []).find((h) => `Hábito do dia: ${h.title}` === text);
+    if (!rem && !habit) return;
     try {
       await postToPushServer('/api/mark-fired', {
         deviceId: getPushDeviceId(),
-        id: rem.id,
-        date: rem.date || '',
-        time: rem.time || ''
+        id: rem ? rem.id : `habit-${habit.id}`,
+        date: rem ? (rem.date || '') : dayKey(new Date()),
+        time: rem ? (rem.time || '') : (habit.reminderTime || '')
       });
     } catch (e) { /* ignore */ }
   }
@@ -3161,6 +4279,8 @@
     state.tasks.forEach(t => add(t.time));
     state.moods.forEach(m => add(m.time));
     state.favorites.forEach(f => add(f.time));
+    (state.checkins || []).forEach(c => add(c.time));
+    (state.habits || []).forEach(h => Object.keys(h.logs || {}).forEach(key => add(`${key}T12:00:00`)));
     return map;
   }
 
@@ -3463,6 +4583,7 @@
     renderRemindersSettings();
     renderCustomTags();
     renderAutoBackups();
+    renderDiagnostics();
   }
 
   function saveSettings() {
@@ -3618,6 +4739,7 @@
   function handleReset() {
     if (!confirm('Tem certeza que deseja apagar TODOS os dados da Luna (conversas, anotações, tarefas, humor e configurações)? Essa ação não pode ser desfeita.')) return;
     resetState();
+    syncRemindersToServer();
     applyTheme();
     applyFontSize();
     applyAccent();
@@ -3626,6 +4748,7 @@
     renderMessages();
     renderNotes();
     renderTasks();
+    renderToday();
     renderMoodHistory();
     renderFavorites();
     renderDailyAdvice();
@@ -3634,6 +4757,8 @@
     renderCustomTags();
     renderAutoBackups();
     renderProfile();
+    conversationMemory = { topic: '', intent: '', lastUserText: '', lastReply: '' };
+    initTimer();
     maybeShowOnboarding(true);
     showToast('Todos os dados foram apagados.');
   }
@@ -3675,6 +4800,61 @@
     }
   }
 
+  function sanitizeImportedNotes(list) {
+    return (Array.isArray(list) ? list : [])
+      .filter(n => n && typeof n === 'object')
+      .map(n => ({
+        ...n,
+        id: String(n.id || uid()),
+        text: String(n.text || '').slice(0, 10000),
+        time: n.time || nowISO(),
+        pinned: !!n.pinned,
+        color: n.color || 'default',
+        tags: (Array.isArray(n.tags) ? n.tags : extractTags(String(n.text || '')))
+          .map(t => String(t).trim().toLowerCase())
+          .filter(Boolean)
+          .slice(0, 8)
+      }));
+  }
+
+  function sanitizeImportedTasks(list) {
+    return (Array.isArray(list) ? list : [])
+      .filter(t => t && typeof t === 'object')
+      .map(t => ({
+        ...t,
+        id: String(t.id || uid()),
+        text: String(t.text || '').slice(0, 10000),
+        done: !!t.done,
+        time: t.time || nowISO(),
+        completedAt: t.completedAt || '',
+        priority: ['alta', 'media', 'baixa'].includes(t.priority) ? t.priority : 'media',
+        due: isValidDateStr(t.due) ? t.due : '',
+        tags: (Array.isArray(t.tags) ? t.tags : [])
+          .map(tag => String(tag).trim().toLowerCase())
+          .filter(Boolean)
+          .slice(0, 8),
+        repeatType: ['daily', 'weekdays', 'weekly', 'monthly'].includes(t.repeatType) ? t.repeatType : 'none',
+        repeatDays: Array.isArray(t.repeatDays) ? t.repeatDays.map(d => parseInt(d, 10)).filter(d => d >= 0 && d <= 6) : [],
+        recurrenceFrom: isValidDateStr(t.recurrenceFrom) ? t.recurrenceFrom : '',
+        nextTaskId: String(t.nextTaskId || '')
+      }));
+  }
+
+  function sanitizeImportedReminders(list) {
+    return (Array.isArray(list) ? list : [])
+      .filter(r => r && typeof r === 'object')
+      .map(r => ({
+        ...r,
+        id: String(r.id || uid()),
+        enabled: r.enabled !== false,
+        time: normalizeTimeStr(r.time) || '09:00',
+        text: String(r.text || 'Lembrete da Luna').slice(0, 140),
+        date: isValidDateStr(r.date) ? r.date : '',
+        createdAt: r.createdAt || nowISO(),
+        lastFired: r.lastFired || ''
+      }));
+  }
+
   function importData(file) {
     if (!file) {
       showToast('Nenhum arquivo escolhido.');
@@ -3684,7 +4864,7 @@
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || ''));
-        if (!parsed || typeof parsed !== 'object') throw new Error('invalid');
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid');
         // merge safely with defaults
         const base = defaultState();
         const cleanItems = (arr) => (Array.isArray(arr) ? arr : [])
@@ -3694,19 +4874,47 @@
           ...base,
           ...parsed,
           settings: { ...base.settings, ...(parsed.settings || {}) },
-          messages: cleanItems(parsed.messages),
-          notes: cleanItems(parsed.notes),
-          tasks: cleanItems(parsed.tasks).map(t => ({ ...t, tags: Array.isArray(t.tags) ? t.tags : [], priority: t.priority || 'media', due: t.due || '', done: !!t.done })),
-          moods: cleanItems(parsed.moods),
-          favorites: cleanItems(parsed.favorites),
-          reminders: Array.isArray(parsed.reminders) ? parsed.reminders : base.reminders,
+          messages: cleanItems(parsed.messages).map(m => ({
+            ...m,
+            id: String(m.id || uid()),
+            role: m.role === 'user' ? 'user' : 'assistant',
+            text: String(m.text || '').slice(0, 10000),
+            time: m.time || nowISO()
+          })),
+          notes: sanitizeImportedNotes(parsed.notes),
+          tasks: sanitizeImportedTasks(parsed.tasks),
+          moods: cleanItems(parsed.moods).map(m => ({
+            ...m,
+            id: String(m.id || uid()),
+            mood: String(m.mood || '').slice(0, 20),
+            label: String(m.label || m.mood || '').slice(0, 40),
+            emoji: String(m.emoji || '').slice(0, 8),
+            time: m.time || nowISO()
+          })),
+          favorites: cleanItems(parsed.favorites).map(f => ({
+            ...f,
+            id: String(f.id || uid()),
+            text: String(f.text || '').slice(0, 10000),
+            category: String(f.category || 'vida').slice(0, 40),
+            time: f.time || nowISO()
+          })),
+          reminders: sanitizeImportedReminders(parsed.reminders),
           customTags: Array.isArray(parsed.customTags) ? normalizeTagsInput(parsed.customTags.join(',')) : base.customTags,
           autoBackups: Array.isArray(parsed.autoBackups) ? parsed.autoBackups.slice(0, 10) : base.autoBackups,
+          checkins: Array.isArray(parsed.checkins) ? parsed.checkins : base.checkins,
+          habits: Array.isArray(parsed.habits) ? parsed.habits : base.habits,
+          timer: (parsed.timer && typeof parsed.timer === 'object' && !Array.isArray(parsed.timer)) ? parsed.timer : base.timer,
           dailyAdvice: (parsed.dailyAdvice && typeof parsed.dailyAdvice === 'object') ? parsed.dailyAdvice : base.dailyAdvice
         };
         state.settings.interests = sanitizeInterests(state.settings.interests);
         state.settings.goals = sanitizeGoals(state.settings.goals);
+        state.checkins = sanitizeCheckins(state.checkins);
+        state.habits = sanitizeHabits(state.habits);
+        state.timer.endsAt = Number(state.timer.endsAt) || 0;
+        state.timer.label = String(state.timer.label || '').slice(0, 40);
+        state.timer.notified = !!state.timer.notified;
         saveState();
+        syncRemindersToServer();
         applyTheme();
         applyFontSize();
         applyAccent();
@@ -3715,6 +4923,7 @@
         renderMessages();
         renderNotes();
         renderTasks();
+        renderToday();
         renderMoodHistory();
         renderFavorites();
         renderDailyAdvice();
@@ -3722,6 +4931,8 @@
         renderCustomTags();
         renderAutoBackups();
         renderProfile();
+        conversationMemory = { topic: '', intent: '', lastUserText: '', lastReply: '' };
+        initTimer();
         const total = state.messages.length + state.notes.length + state.tasks.length
           + state.moods.length + state.favorites.length + state.reminders.length;
         showToast(`Backup importado (${total} itens).`);
@@ -4015,10 +5226,78 @@
       btn.addEventListener('click', () => showView(btn.dataset.view));
     });
 
+    // Tela "Hoje"
+    if (todayQuickAddBtn) todayQuickAddBtn.addEventListener('click', () => {
+      if (!todayQuickInput) return;
+      const text = todayQuickInput.value.trim();
+      if (!text) { showToast('Escreva a tarefa.'); return; }
+      addTodayQuickTask(text);
+      todayQuickInput.value = '';
+    });
+    if (todayQuickInput) todayQuickInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (todayQuickAddBtn) todayQuickAddBtn.click();
+      }
+    });
+    if (todayCheckinSaveBtn) todayCheckinSaveBtn.addEventListener('click', saveTodayCheckin);
+    if (todayHabitAddBtn) todayHabitAddBtn.addEventListener('click', addTodayHabit);
+    if (todayHabitInput) todayHabitInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addTodayHabit();
+      }
+    });
+    if (todayTimerButtons) todayTimerButtons.querySelectorAll('[data-minutes]').forEach(btn => {
+      btn.addEventListener('click', () => startTimer(btn.dataset.minutes, 'Foco'));
+    });
+    if (todayTimerCancelBtn) todayTimerCancelBtn.addEventListener('click', stopTimer);
+    if (timerChip) timerChip.addEventListener('click', () => showView('today'));
+
     // Chat
     sendBtn.addEventListener('click', handleSend);
-    chatInput.addEventListener('input', autoResizeTextarea);
+    chatInput.addEventListener('input', () => {
+      autoResizeTextarea();
+      updateSlashMenu();
+    });
     chatInput.addEventListener('keydown', (e) => {
+      const commands = slashMenu && slashMenu.style.display !== 'none' ? $$('.slash-command', slashMenu) : [];
+      if (commands.length) {
+        let activeIndex = commands.findIndex(btn => btn.classList.contains('active'));
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeIndex = (activeIndex + 1) % commands.length;
+          commands.forEach((btn, i) => btn.classList.toggle('active', i === activeIndex));
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeIndex = activeIndex <= 0 ? commands.length - 1 : activeIndex - 1;
+          commands.forEach((btn, i) => btn.classList.toggle('active', i === activeIndex));
+          return;
+        }
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const active = commands[Math.max(0, activeIndex)] || commands[0];
+          chatInput.value = active.dataset.slashCommand || '';
+          autoResizeTextarea();
+          updateSlashMenu();
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const active = commands[Math.max(0, activeIndex)] || commands[0];
+          chatInput.value = active.dataset.slashCommand || '';
+          slashMenu.style.display = 'none';
+          autoResizeTextarea();
+          chatInput.focus();
+          return;
+        }
+        if (e.key === 'Escape') {
+          slashMenu.style.display = 'none';
+          return;
+        }
+      }
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         handleSend();
@@ -4038,6 +5317,14 @@
           handleSend();
         }
       });
+    });
+
+    // Busca global
+    if (searchBtn) searchBtn.addEventListener('click', () => openGlobalSearch());
+    if (searchCloseBtn) searchCloseBtn.addEventListener('click', closeGlobalSearch);
+    if (globalSearchInput) globalSearchInput.addEventListener('input', renderGlobalSearch);
+    if (searchOverlay) searchOverlay.addEventListener('click', (e) => {
+      if (e.target === searchOverlay) closeGlobalSearch();
     });
 
     // Advice
@@ -4155,11 +5442,106 @@
     if (addCustomTagBtn) addCustomTagBtn.addEventListener('click', addCustomTagFromInput);
     if (newTagInput) newTagInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomTagFromInput(); } });
     if (createSnapshotBtn) createSnapshotBtn.addEventListener('click', createManualSnapshot);
+    if (copyDiagnosticsBtn) copyDiagnosticsBtn.addEventListener('click', copyDiagnostics);
+    if (clearCacheBtn) clearCacheBtn.addEventListener('click', clearAppCache);
+    if (reloadAppBtn) reloadAppBtn.addEventListener('click', reloadApp);
 
     // Close sidebar on ESC
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeSidebar();
+      if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
+        e.preventDefault();
+        openGlobalSearch();
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeSidebar();
+        closeGlobalSearch();
+        if (slashMenu) slashMenu.style.display = 'none';
+      }
     });
+  }
+
+  // ---------- Diagnóstico e ajuda ----------
+  function diagnosticsReport() {
+    const bridge = nativeBridge();
+    const notificationPermission = ('Notification' in window) ? Notification.permission : 'indisponível';
+    const lines = [
+      `Luna web: v${APP_VERSION}`,
+      `APK instalado: ${getNativeAppVersion() || 'não instalado (PWA)'}`,
+      `Instalação: ${bridge ? 'APK Android' : 'PWA / navegador'}`,
+      `Conexão: ${navigator.onLine ? 'online' : 'offline'}`,
+      `Service Worker: ${('serviceWorker' in navigator) ? (navigator.serviceWorker.controller ? 'ativo' : 'disponível') : 'indisponível'}`,
+      `Notificações: ${notificationPermission}`,
+      `Push configurado: ${state.settings.pushEnabled ? 'sim' : 'não'}`,
+      `Alarmes nativos: ${bridge ? 'disponíveis' : 'não aplicáveis fora do APK'}`,
+      `Mensagens: ${state.messages.length}`,
+      `Notas: ${state.notes.length}`,
+      `Tarefas: ${state.tasks.length}`,
+      `Lembretes: ${state.reminders.length}`,
+      `Check-ins: ${state.checkins.length}`,
+      `Hábitos: ${state.habits.length}`,
+      `Timer: ${timerRemaining() > 0 ? `${state.timer.label || 'Foco'} — ${formatTimer(timerRemaining())}` : 'parado'}`,
+      `Último backup exportado: ${state.settings.lastExportAt ? formatDateTime(state.settings.lastExportAt) : 'nunca'}`
+    ];
+    return lines.join('\n');
+  }
+
+  function renderDiagnostics() {
+    if (!diagnosticsList) return;
+    const items = [
+      ['Versão da interface', `v${currentAppVersion()}`],
+      ['Instalação', nativeBridge() ? 'APK Android' : 'PWA / navegador'],
+      ['APK', getNativeAppVersion() ? `v${getNativeAppVersion()}` : 'Não instalado'],
+      ['Internet', navigator.onLine ? 'Conectado' : 'Sem conexão'],
+      ['Service Worker', ('serviceWorker' in navigator) ? (navigator.serviceWorker.controller ? 'Ativo' : 'Disponível') : 'Indisponível'],
+      ['Notificações', ('Notification' in window) ? Notification.permission : 'Indisponíveis'],
+      ['Alarmes nativos', nativeBridge() ? 'Disponíveis' : 'Somente no APK'],
+      ['Push', state.settings.pushEnabled ? 'Ativado' : 'Desativado'],
+      ['Dados locais', `${state.messages.length + state.notes.length + state.tasks.length + state.reminders.length + state.moods.length + state.favorites.length + state.checkins.length + state.habits.length} itens`],
+      ['Timer', timerRemaining() > 0 ? formatTimer(timerRemaining()) : 'Parado'],
+      ['Último export', state.settings.lastExportAt ? formatDateTime(state.settings.lastExportAt) : 'Nunca exportado']
+    ];
+    diagnosticsList.innerHTML = items.map(([label, value]) => `
+      <div class="diag-row"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('');
+  }
+
+  async function copyDiagnostics() {
+    const text = diagnosticsReport();
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        showToast('Diagnóstico copiado.');
+        return;
+      }
+    } catch (e) { /* fallback abaixo */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showToast('Diagnóstico copiado.'); }
+    catch (e) { showToast('Não foi possível copiar o diagnóstico.'); }
+    document.body.removeChild(ta);
+  }
+
+  async function clearAppCache() {
+    if (!confirm('Limpar o cache do app? Seus dados, notas e configurações serão preservados.')) return;
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        const lunaKeys = keys.filter(key => key.startsWith('luna-v'));
+        await Promise.all(lunaKeys.map(key => caches.delete(key)));
+      }
+      showToast('Cache do app limpo. Os dados locais foram preservados.');
+    } catch (e) {
+      showToast('Não foi possível limpar o cache agora.');
+    }
+  }
+
+  function reloadApp() {
+    try { window.location.reload(); }
+    catch (e) { showToast('Não foi possível recarregar o app.'); }
   }
 
   // ---------- Service worker (PWA/offline) ----------
@@ -4262,6 +5644,17 @@
         if (rem.date && rem.date === today) rem.enabled = false; // one-off
       }
 
+      // Hábitos com lembrete diário (no APK, o alarme nativo entrega; aqui,
+      // notificamos enquanto o app/PWA estiver aberto).
+      for (const habit of (state.habits || [])) {
+        if (!habit || !habit.reminderTime || habit.reminderTime !== current) continue;
+        const fireKey = `${today} ${habit.reminderTime}`;
+        if (habit.lastFired === fireKey) continue;
+        habit.lastFired = fireKey;
+        changed = true;
+        notifyReminder(`Hábito do dia: ${habit.title}`);
+      }
+
       // Legacy fallback
       if (state.settings.reminderEnabled && state.settings.reminderTime === current && state.reminderLastFired !== today) {
         state.reminderLastFired = today;
@@ -4279,6 +5672,16 @@
   }
 
   function init() {
+    let lastRenderedDay = dayKey();
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      const currentDay = dayKey();
+      if (currentDay !== lastRenderedDay) {
+        lastRenderedDay = currentDay;
+        renderToday();
+        setGreeting();
+      }
+    });
     applyTheme();
     applyFontSize();
     applyAccent();
@@ -4286,6 +5689,7 @@
     loadSettingsForm();
     renderProfile();
     renderDailyAdvice();
+    renderToday();
     renderMessages();
     renderNotes();
     renderTasks();
@@ -4305,6 +5709,7 @@
     setTimeout(() => { checkBackupReminder(); }, 2500);
     setTimeout(() => { initPush(); }, 1800);
     startReminderLoop();
+    initTimer();
     syncNativeReminders();
     watchNativeReminders();
     maybeShowOnboarding(false);

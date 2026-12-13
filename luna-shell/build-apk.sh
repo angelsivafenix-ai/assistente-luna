@@ -25,15 +25,14 @@ JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
 BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
 PLATFORM="$ANDROID_HOME/platforms/android-34/android.jar"
 
-VERSION_CODE="${1:-150}"
-VERSION_NAME="${2:-1.5.0}"
+VERSION_CODE="${1:-200}"
+VERSION_NAME="${2:-2.0.0}"
 KEYSTORE="${LUNA_KEYSTORE:-$HOME/.config/.android/luna-debug.keystore}"
 KEY_ALIAS="androiddebugkey"
 STORE_PASS="android"
 KEY_PASS="android"
 
 OUT_DIR="$HERE/build"
-APK_OUT="${1:-}" # placeholder overwritten below
 APK_OUT="/home/terrinhavilson01/luna-debug.apk"
 
 echo "==> Limpando"
@@ -107,6 +106,8 @@ fi
 
 cp signed.apk "$APK_OUT"
 echo "==> APK pronto: $APK_OUT"
-"$BUILD_TOOLS/apksigner" verify --print-certs "$APK_OUT" | head -5
-"$BUILD_TOOLS/aapt2" dump badging "$APK_OUT" | head -2
+# Não usar `head` aqui: com `set -o pipefail`, o SIGPIPE do head pode fazer
+# o build terminar com status 141 mesmo depois de o APK ter sido assinado.
+"$BUILD_TOOLS/apksigner" verify --print-certs "$APK_OUT" | sed -n '1,5p'
+"$BUILD_TOOLS/aapt2" dump badging "$APK_OUT" | sed -n '1,2p'
 ls -lh "$APK_OUT"

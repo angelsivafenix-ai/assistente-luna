@@ -1,12 +1,19 @@
 # Luna — Assistente Virtual
 
-Assistente virtual completa (em português) com conversa, conselhos, anotações, tarefas, lembretes, humor e horóscopo. Funciona offline e guarda todos os dados localmente no aparelho (localStorage) — nada é enviado para servidores.
+Assistente virtual completa (em português) com painel do dia, conversa contextual, conselhos, check-in, hábitos, tarefas recorrentes, anotações, lembretes, humor e horóscopo. Funciona offline e guarda todos os dados localmente no aparelho (localStorage). Por padrão, nada dos seus dados é enviado para servidores; somente a lista de lembretes é enviada quando você ativa o push.
 
 - **PWA (GitHub Pages)**: https://angelsivafenix-ai.github.io/assistente-luna/
 - **APK e releases**: https://github.com/angelsivafenix-ai/assistente-luna/releases
 
 ## Recursos
-- **Conversa**: chat com a Luna, que responde perguntas, dá orientações e entende comandos em linguagem natural.
+- **Hoje**: painel inicial com tarefas de hoje, lembretes, música, horóscopo, conselho, meta do dia, adicionar rápido, check-in, hábitos e timer de foco.
+- **Conversa contextual**: a Luna entende comandos em linguagem natural, continua o assunto ("e eu?", "continua"), usa o contexto anterior e oferece passos práticos.
+- **Busca global e comandos `/`**: lupa para encontrar tudo e menu de atalhos (`/hoje`, `/tarefas`, `/conselho`, `/timer`, `/buscar`...) dentro do chat.
+- **Check-in e insights**: humor, energia, sono e gratidão por dia, com histórico e padrões detectados automaticamente.
+- **Hábitos**: sequência de dias, calendário de 7 dias, lembrete opcional por horário e integração com alarmes nativos no APK.
+- **Tarefas recorrentes**: todo dia, dias úteis, toda semana, todo mês ou dia da semana; a próxima ocorrência nasce ao concluir a atual.
+- **Timer de foco (Pomodoro)**: 5, 10, 25 ou 45 minutos, contador no topo e alarme nativo no APK.
+- **Diagnóstico e ajuda**: versão, tipo de instalação, permissões, estado do push, dados locais, cópia do diagnóstico, limpeza de cache e FAQ.
 - **Conselhos**: conselhos por 12 temas (amor, ansiedade, motivação, relacionamentos, família, estudos, trabalho, finanças, saúde, vida, autoestima e organização) + favoritos, cópia e compartilhamento.
 - **Anotações**: fixar, tags (`#tag`), cores, busca, filtro por tag e por fixadas, editar, copiar e excluir.
 - **Tarefas**: prioridade (alta/média/baixa), prazo, tags, busca, filtros (status, prioridade e tag), ordenação (recentes, prazo, prioridade) e limpeza das concluídas.
@@ -22,6 +29,7 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 - **Backup automático local**: pontos de restauração automáticos (até 5) que você pode criar na hora, restaurar ou excluir; a Luna também lembra de exportar uma cópia.
 - **Notificações push (reais)**: os lembretes chegam no celular **mesmo com o app fechado**, via Web Push (VAPID). Ative em *Configurações > Notificações push*.
 - **Seus dados**: exportar/importar backup em JSON, verificar atualizações e apagar tudo.
+- **Ícone novo**: lua crescent dourada sobre fundo roxo na PWA e no Android, mantendo o avatar ilustrado atual no chat, menu e perfil.
 - **PWA**: instalável, funciona offline (service worker) e com avatar próprio em SVG.
 
 ## Comandos do chat
@@ -30,6 +38,7 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 | Conselho | "me dê um conselho sobre amor" |
 | Anotar | "anotar comprar leite #casa" |
 | Tarefa | "tarefa pagar conta amanhã alta prioridade" |
+| Tarefa recorrente | "tarefa revisar anotações toda segunda" |
 | Lembrete | "lembrar amanhã às 8h de beber água" |
 | Listar | "mostrar minhas tarefas" / "mostrar minhas anotações" |
 | Tags | "minhas tags" / "criar tag trabalho" / "excluir tag trabalho" |
@@ -45,7 +54,7 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 | Conversa | "limpar conversa" |
 | Hora/data | "que horas são?" / "que dia é hoje?" |
 
-Digite **"ajuda"** no chat para ver a lista atualizada.
+Digite **"ajuda"** no chat para ver a lista atualizada ou **"/"** para abrir os atalhos rápidos.
 
 ## Como executar localmente
 Dentro da pasta do projeto:
@@ -66,7 +75,7 @@ Depois abra no navegador: `http://localhost:8765`
 5. Daqui em diante as atualizações chegam sozinhas: ao abrir o app aparece **"Nova versão disponível — toque aqui para atualizar"** e basta tocar no aviso.
 
 ## APK oficial (GitHub Releases)
-O arquivo `luna-debug.apk` está anexado a cada release. Ele é uma casca simples (WebView) que carrega a PWA publicada, então:
+O arquivo `luna-<versão>.apk` (por exemplo, `luna-2.0.0.apk`) está anexado a cada release. Ele é uma casca simples (WebView) que carrega a PWA publicada, então:
 - **Atualiza junto com a PWA**: não precisa baixar APK a cada versão nova.
 - **Offline**: usa a cópia embutida no APK quando não há internet.
 - Assinatura: chave de debug mantida em `~/.config/.android/luna-debug.keystore` (fora do repositório) — **todas** as versões do APK usam a mesma chave, então atualizam por cima sem conflito.
@@ -88,7 +97,7 @@ O projeto `luna-shell/` (nesta pasta) contém a casca WebView e o script de buil
 
 ```bash
 cd luna-shell
-./build-apk.sh 150 1.5.0   # versionCode, versionName
+./build-apk.sh 200 2.0.0   # versionCode, versionName
 ```
 
 O script:
@@ -211,13 +220,13 @@ O teste do Worker decifra a notificação gerada com a biblioteca de referência
 - `version.json` — versão publicada e notas de release
 - `push-config.json` — endereço do servidor de push + chave VAPID pública
 - `avatar-luna.svg` — avatar da Luna
-- `icon-192.png` / `icon-512.png` — ícones do app
+- `icon-192.png` / `icon-512.png` — ícones do app (gerados por `tools/gerar-icone.py`)
 - `tests/luna.test.js` — testes automatizados da PWA (rodam no CI)
 - `luna-shell/` — casca WebView do APK oficial + script de build
 - `worker/` — servidor de push na Cloudflare Workers (produção)
 - `server/` — servidor de push em Node (alternativa local / referência)
 
 ## Privacidade
-Todos os dados (conversas, anotações, tarefas, humor, favoritos, lembretes, tags e backups) ficam no `localStorage` do navegador. A única requisição externa é a verificação de atualizações no GitHub (e as fontes do Google, se a internet estiver disponível).
+Todos os dados (conversas, anotações, tarefas, humor, check-ins, hábitos, favoritos, lembretes, tags e backups) ficam no `localStorage` do navegador. Sem push, a única requisição externa é a verificação de atualizações no GitHub (e as fontes do Google, se a internet estiver disponível).
 
 Quando você **ativa o push**, a Luna envia ao servidor apenas o identificador do aparelho, o endereço da subscription (do serviço de push do navegador) e a lista de lembretes — nunca o conteúdo das conversas, notas ou tarefas. O servidor guarda isso no KV da Cloudflare (`LUNA_DATA`).

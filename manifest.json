@@ -1,7 +1,7 @@
 {
   "name": "Luna - Assistente Virtual",
   "short_name": "Luna",
-  "description": "Assistente virtual completa com conselhos, notas e ajuda no dia a dia.",
+  "description": "Assistente virtual completa com painel do dia, conselhos, hábitos, notas e ajuda no dia a dia.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#1a1035",
@@ -12,13 +12,13 @@
       "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }

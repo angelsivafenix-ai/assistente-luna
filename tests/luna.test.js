@@ -175,6 +175,35 @@ test('backup importado não injeta HTML em ids, prazos ou textos', async (t) => 
   assert.equal(favBtn.getAttribute('onmouseover'), null);
 });
 
+test('importação de backup preserva check-ins, hábitos e recorrência com dados seguros', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  const input = doc.querySelector('#importFileInput');
+  const backup = {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [],
+    notes: [{ id: 1, text: 'nota importada', tags: 'tags-antigas' }],
+    tasks: [{ id: 2, text: 'tarefa recorrente', due: '', repeatType: 'weekly', repeatDays: [1, 3] }],
+    moods: [],
+    favorites: [],
+    reminders: [{ id: 3, enabled: true, time: 'inválido', text: 'lembrete importado' }],
+    checkins: [{ id: 4, date: '2026-12-12', mood: 'bem', energy: 4, sleep: 7, gratitude: 'um dia bom' }],
+    habits: [{ id: 5, title: 'beber água', reminderTime: '08:00', logs: {} }]
+  };
+  const file = new w.File([JSON.stringify(backup)], 'luna-backup.json', { type: 'application/json' });
+  Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+  input.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await sleep(400);
+  const state = getState(w);
+  assert.deepEqual(state.notes[0].tags, []);
+  assert.equal(state.tasks[0].id, '2');
+  assert.deepEqual(state.tasks[0].repeatDays, [1, 3]);
+  assert.equal(state.reminders[0].time, '09:00');
+  assert.equal(state.checkins[0].date, '2026-12-12');
+  assert.equal(state.habits[0].id, '5');
+  assert.equal(state.habits[0].reminderTime, '08:00');
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {
@@ -807,4 +836,161 @@ test('perfil: compartilhar mostra o resumo com nome, signo e interesses', async 
   assert.match(text, /Aninha/);
   assert.match(text, /Câncer/);
   assert.match(text, /leitura/);
+});
+
+test('tela Hoje: tarefas rápidas, check-in, hábitos e timer', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="today"]').click();
+  await sleep(80);
+  assert.equal(doc.querySelector('.view.active').id, 'view-today');
+  assert.ok(doc.querySelectorAll('#todayQuickChips .profile-chip').length >= 4);
+
+  doc.querySelector('#todayQuickInput').value = 'revisar anotações';
+  doc.querySelector('#todayQuickAddBtn').click();
+  await sleep(80);
+  assert.ok(getState(w).tasks.some(t => t.text === 'revisar anotações'));
+
+  doc.querySelector('#todayMoodRow [data-mood="bem"]').click();
+  doc.querySelector('#todayEnergy').value = '4';
+  doc.querySelector('#todaySleep').value = '7.5';
+  doc.querySelector('#todayCheckinSaveBtn').click();
+  await sleep(100);
+  let state = getState(w);
+  assert.equal(state.checkins.length, 1);
+  assert.equal(state.checkins[0].mood, 'bem');
+  assert.equal(state.checkins[0].energy, 4);
+  assert.equal(state.checkins[0].sleep, 7.5);
+
+  doc.querySelector('#todayHabitInput').value = 'beber água';
+  doc.querySelector('#todayHabitTime').value = '08:00';
+  doc.querySelector('#todayHabitAddBtn').click();
+  await sleep(80);
+  state = getState(w);
+  assert.equal(state.habits.length, 1);
+  assert.equal(state.habits[0].reminderTime, '08:00');
+  doc.querySelector('#todayHabitsList [data-habit-toggle]').click();
+  await sleep(80);
+  state = getState(w);
+  const today = new Date();
+  const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  assert.equal(state.habits[0].logs[key], true);
+
+  doc.querySelector('#todayTimerButtons [data-minutes="5"]').click();
+  await sleep(50);
+  assert.ok(getState(w).timer.endsAt > Date.now());
+  doc.querySelector('#todayTimerCancelBtn').click();
+  await sleep(50);
+  assert.equal(getState(w).timer.endsAt, 0);
+});
+
+test('tarefas recorrentes criam a próxima ocorrência ao concluir', async (t) => {
+  const w = await ready(t);
+  const r = await ask(w, 'tarefa revisar anotações toda segunda');
+  assert.match(r, /Tarefa adicionada/);
+  let task = getState(w).tasks.find(t => t.text === 'revisar anotações');
+  assert.ok(task);
+  assert.equal(task.repeatType, 'weekly');
+  assert.deepEqual(task.repeatDays, [1]);
+
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="tasks"]').click();
+  await sleep(80);
+  const checkbox = [...doc.querySelectorAll('#tasksList .task-item')].find(item => item.textContent.includes('revisar anotações')).querySelector('.task-check');
+  checkbox.click();
+  await sleep(100);
+  const tasks = getState(w).tasks.filter(t => t.text === 'revisar anotações');
+  assert.equal(tasks.length, 2);
+  assert.equal(tasks.filter(t => t.done).length, 1);
+  assert.equal(tasks.filter(t => !t.done).length, 1);
+  assert.ok(tasks.find(t => !t.done).due > tasks.find(t => t.done).due);
+});
+
+test('tarefa mensal preserva o dia-âncora entre meses', async (t) => {
+  const now = new Date();
+  let anchor = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  while (new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0).getDate() < 31) {
+    anchor.setMonth(anchor.getMonth() + 1);
+  }
+  const key = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const due = key(new Date(anchor.getFullYear(), anchor.getMonth(), 31));
+  const nextMonth = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1);
+  const nextDue = key(new Date(nextMonth.getFullYear(), nextMonth.getMonth(), new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate()));
+  const followingMonth = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 1);
+  const followingLastDay = new Date(followingMonth.getFullYear(), followingMonth.getMonth() + 1, 0).getDate();
+  const followingDue = key(new Date(followingMonth.getFullYear(), followingMonth.getMonth(), Math.min(31, followingLastDay)));
+
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    tasks: [{ id: 'monthly-1', text: 'pagar aluguel', done: false, time: new Date().toISOString(), priority: 'media', due, repeatType: 'monthly', repeatDays: [], recurrenceFrom: due, nextTaskId: '' }],
+    messages: [], notes: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="tasks"]').click();
+  await sleep(80);
+  const clickPending = () => {
+    const item = [...doc.querySelectorAll('#tasksList .task-item')].find(el => !el.querySelector('.task-check').checked);
+    assert.ok(item);
+    item.querySelector('.task-check').click();
+  };
+  clickPending();
+  await sleep(100);
+  let pending = getState(w).tasks.find(task => !task.done && task.text === 'pagar aluguel');
+  assert.equal(pending.due, nextDue);
+  assert.equal(pending.recurrenceFrom, due);
+  clickPending();
+  await sleep(100);
+  pending = getState(w).tasks.find(task => !task.done && task.text === 'pagar aluguel');
+  assert.equal(pending.due, followingDue);
+});
+
+test('conversa inteligente entende continuação e usa o contexto anterior', async (t) => {
+  const w = await ready(t);
+  let r = await ask(w, 'me dê um conselho sobre ansiedade');
+  assert.match(r, /ansiedade/i);
+  r = await ask(w, 'e eu?');
+  assert.match(r, /no seu caso/i);
+  assert.doesNotMatch(r, /Quer que eu faça alguma destas opções/);
+  r = await ask(w, 'continua');
+  assert.match(r, /próximo passo|passo concreto/i);
+});
+
+test('comandos / e busca global funcionam', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [{ id: 'n1', text: 'comprar leite', time: new Date().toISOString() }],
+    tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  const input = doc.querySelector('#chatInput');
+  input.value = '/';
+  input.dispatchEvent(new w.Event('input'));
+  await sleep(40);
+  assert.notEqual(doc.querySelector('#slashMenu').style.display, 'none');
+  assert.ok(doc.querySelectorAll('#slashMenu .slash-command').length > 3);
+
+  doc.querySelector('#searchBtn').click();
+  await sleep(40);
+  assert.equal(doc.querySelector('#searchOverlay').style.display, 'flex');
+  const search = doc.querySelector('#globalSearchInput');
+  search.value = 'leite';
+  search.dispatchEvent(new w.Event('input'));
+  await sleep(40);
+  assert.ok(doc.querySelectorAll('#globalSearchResults .search-result').length >= 1);
+  doc.querySelector('#globalSearchResults .search-result').click();
+  await sleep(60);
+  assert.equal(doc.querySelector('.view.active').id, 'view-notes');
+});
+
+test('diagnóstico mostra versão, instalação e dados locais', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(80);
+  const rows = doc.querySelectorAll('#diagnosticsList .diag-row');
+  assert.ok(rows.length >= 6);
+  assert.match(doc.querySelector('#diagnosticsList').textContent, /Versão da interface/);
+  assert.match(doc.querySelector('#diagnosticsList').textContent, /PWA/);
 });
