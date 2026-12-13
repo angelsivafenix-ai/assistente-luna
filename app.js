@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.8.1';
+  const APP_VERSION = '1.8.2';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -3660,7 +3660,10 @@
   }
 
   function importData(file) {
-    if (!file) return;
+    if (!file) {
+      showToast('Nenhum arquivo escolhido.');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       try {
@@ -3703,11 +3706,14 @@
         renderCustomTags();
         renderAutoBackups();
         renderProfile();
-        showToast('Backup importado com sucesso.');
+        const total = state.messages.length + state.notes.length + state.tasks.length
+          + state.moods.length + state.favorites.length + state.reminders.length;
+        showToast(`Backup importado (${total} itens).`);
       } catch (e) {
         showToast('Arquivo de backup inválido.');
       }
     };
+    reader.onerror = () => showToast('Não consegui ler o arquivo.');
     reader.readAsText(file);
   }
 

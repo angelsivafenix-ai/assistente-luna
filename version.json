@@ -1,6 +1,6 @@
 {
-  "version": "1.8.1",
+  "version": "1.8.2",
   "name": "Luna",
-  "releaseNotes": "A Luna mudou para o novo repositório: PWA em angelsivafenix-ai.github.io/assistente-luna e novas releases no GitHub angelsivafenix-ai/assistente-luna. O servidor de push e a assinatura do APK continuam os mesmos.",
+  "releaseNotes": "Corrigido no app Android: o seletor de arquivos finalmente abre. Agora dá para importar o backup JSON e trocar a foto do perfil de dentro do app (antes o seletor nem aparecia). A importação mostra quantos itens foram importados.",
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
