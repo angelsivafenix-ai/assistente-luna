@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.7.0';
+  const APP_VERSION = '1.7.1';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -67,6 +67,11 @@
   const defaultState = () => ({
     settings: {
       userName: '',
+      nickname: '',
+      birthday: '',
+      bio: '',
+      avatar: '',
+      profileSince: new Date().toISOString(),
       tone: 'amigavel', // amigavel | direta | motivacional
       theme: 'dark',
       tts: false,
@@ -701,8 +706,12 @@
     return (state.settings.userName || '').trim();
   }
 
+  function getDisplayName() {
+    return (state.settings.nickname || '').trim() || getUserName();
+  }
+
   function namePrefix() {
-    const n = getUserName();
+    const n = getDisplayName();
     return n ? `${n}, ` : '';
   }
 
@@ -1223,6 +1232,20 @@
   const backupReminderToggle = $('#backupReminderToggle');
   const backupReminderIntervalSelect = $('#backupReminderIntervalSelect');
 
+  const profileAvatarImg = $('#profileAvatarImg');
+  const profileAvatarInput = $('#profileAvatarInput');
+  const profileHeroName = $('#profileHeroName');
+  const profileHeroMeta = $('#profileHeroMeta');
+  const profileBadges = $('#profileBadges');
+  const profileNameInput = $('#profileNameInput');
+  const profileNicknameInput = $('#profileNicknameInput');
+  const profileBirthdayInput = $('#profileBirthdayInput');
+  const profileSignSelect = $('#profileSignSelect');
+  const profileBioInput = $('#profileBioInput');
+  const profileStats = $('#profileStats');
+  const profileSaveBtn = $('#profileSaveBtn');
+  const profileRemoveAvatarBtn = $('#profileRemoveAvatarBtn');
+
   const toastEl = $('#toast');
 
   // ---------- UI helpers ----------
@@ -1276,7 +1299,7 @@
     if (h >= 5 && h < 12) g = 'Bom dia';
     else if (h >= 12 && h < 18) g = 'Boa tarde';
     else g = 'Boa noite';
-    const name = getUserName();
+    const name = getDisplayName();
     greetingText.textContent = name ? `${g}, ${name}!` : `${g}! Como posso ajudar?`;
     // Keep Luna avatar image in topbar
     if (topbarAvatar && !topbarAvatar.querySelector('img')) {
@@ -1320,6 +1343,7 @@
     tasks: 'Tarefas',
     mood: 'Meu humor',
     horoscope: 'Horóscopo',
+    profile: 'Perfil',
     settings: 'Configurações'
   };
 
@@ -1334,6 +1358,7 @@
     if (viewName === 'mood') { renderMoodHistory(); renderMoodChart(); }
     if (viewName === 'advice') renderFavorites();
     if (viewName === 'horoscope') renderHoroscope(state.settings.zodiac);
+    if (viewName === 'profile') renderProfile();
     if (viewName === 'settings') loadSettingsForm();
   }
 
@@ -1395,7 +1420,7 @@
     const avatar = document.createElement('div');
     avatar.className = 'msg-avatar';
     if (role === 'user') {
-      avatar.textContent = getUserName() ? getUserName().charAt(0).toUpperCase() : 'V';
+      avatar.textContent = getDisplayName() ? getDisplayName().charAt(0).toUpperCase() : 'V';
     } else {
       avatar.innerHTML = '<img src="avatar-luna.svg" alt="Luna" class="avatar-img" />';
     }
@@ -2618,6 +2643,7 @@
     saveState();
     setGreeting();
     renderHoroscope(state.settings.zodiac);
+    renderProfile();
     closeOnboarding(true);
     showToast(name ? `Prazer, ${name}!` : 'Personalização salva.');
   }
@@ -2651,6 +2677,199 @@
   }
 
 
+
+  // ---------- Profile ----------
+  function zodiacFromBirthday(value) {
+    const m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    const month = parseInt(m[2], 10);
+    const day = parseInt(m[3], 10);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+    const starts = [
+      [1, 20, 'aquario'], [2, 19, 'peixes'], [3, 21, 'aries'], [4, 20, 'touro'],
+      [5, 21, 'gemeos'], [6, 21, 'cancer'], [7, 23, 'leao'], [8, 23, 'virgem'],
+      [9, 23, 'libra'], [10, 23, 'escorpiao'], [11, 22, 'sagitario'], [12, 22, 'capricornio']
+    ];
+    let sign = 'capricornio';
+    starts.forEach(([mm, dd, key]) => {
+      if (month > mm || (month === mm && day >= dd)) sign = key;
+    });
+    return sign;
+  }
+
+  function formatBirthday(value) {
+    if (!isValidDateStr(value)) return '';
+    const d = new Date(value + 'T00:00:00');
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
+  }
+
+  function profileDaysWithLuna() {
+    const times = [];
+    const push = (v) => { const t = Date.parse(v || ''); if (!Number.isNaN(t)) times.push(t); };
+    push(state.settings.profileSince);
+    push(state.settings.lastExportAt);
+    state.messages.forEach(m => push(m.time));
+    state.notes.forEach(n => push(n.time));
+    state.tasks.forEach(t => push(t.time));
+    state.moods.forEach(m => push(m.time));
+    state.favorites.forEach(f => push(f.time));
+    state.reminders.forEach(r => { push(r.createdAt); push(r.lastFired); });
+    if (!times.length) return 1;
+    const first = Math.min(...times);
+    const days = Math.floor((Date.now() - first) / 86400000) + 1;
+    return Math.max(1, days);
+  }
+
+  function renderProfileBadges() {
+    if (!profileBadges) return;
+    const badges = [];
+    const sign = state.settings.zodiac ? ZODIAC[state.settings.zodiac] : null;
+    if (sign) badges.push(`${sign.emoji} ${sign.name}`);
+    const days = profileDaysWithLuna();
+    badges.push(`🌙 ${days} ${days === 1 ? 'dia' : 'dias'} com a Luna`);
+    if (state.settings.nickname || state.settings.bio) badges.push('✨ Personalizado');
+    profileBadges.innerHTML = badges.map(b => `<span class="profile-badge">${escapeHtml(b)}</span>`).join('');
+  }
+
+  function renderProfileStats() {
+    if (!profileStats) return;
+    const userMsgs = state.messages.filter(m => m.role === 'user').length;
+    const doneTasks = state.tasks.filter(t => t.done).length;
+    const openTasks = state.tasks.filter(t => !t.done).length;
+    const activeReminders = state.reminders.filter(r => r.enabled).length;
+    const items = [
+      { value: userMsgs, label: 'mensagens suas' },
+      { value: state.notes.length, label: 'anotações' },
+      { value: openTasks, label: 'tarefas abertas' },
+      { value: doneTasks, label: 'tarefas concluídas' },
+      { value: state.moods.length, label: 'registros de humor' },
+      { value: activeReminders, label: 'lembretes ativos' },
+      { value: state.favorites.length, label: 'conselhos salvos' },
+      { value: profileDaysWithLuna(), label: 'dias com a Luna' }
+    ];
+    profileStats.innerHTML = items.map(item => `
+      <div class="profile-stat">
+        <span class="profile-stat-value">${item.value}</span>
+        <span class="profile-stat-label">${escapeHtml(item.label)}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderProfile() {
+    if (!profileNameInput) return;
+    profileNameInput.value = state.settings.userName || '';
+    profileNicknameInput.value = state.settings.nickname || '';
+    profileBirthdayInput.value = state.settings.birthday || '';
+    profileSignSelect.value = ZODIAC[state.settings.zodiac] ? state.settings.zodiac : '';
+    profileBioInput.value = state.settings.bio || '';
+    if (profileAvatarImg) profileAvatarImg.src = state.settings.avatar || 'avatar-luna.svg';
+    const display = getDisplayName();
+    profileHeroName.textContent = display || 'Seu perfil';
+    const sign = state.settings.zodiac ? ZODIAC[state.settings.zodiac] : null;
+    const meta = [];
+    if (sign) meta.push(`${sign.emoji} ${sign.name}`);
+    const birthday = formatBirthday(state.settings.birthday);
+    if (birthday) meta.push(`🎂 ${birthday}`);
+    profileHeroMeta.textContent = meta.join(' • ') || 'Preencha seus dados abaixo.';
+    renderProfileBadges();
+    renderProfileStats();
+  }
+
+  function saveProfile() {
+    if (!profileNameInput) return;
+    state.settings.userName = profileNameInput.value.trim().slice(0, 40);
+    state.settings.nickname = profileNicknameInput.value.trim().slice(0, 30);
+    state.settings.bio = profileBioInput.value.trim().slice(0, 400);
+    const birthday = profileBirthdayInput.value;
+    state.settings.birthday = isValidDateStr(birthday) ? birthday : '';
+    let sign = profileSignSelect.value || '';
+    if (!ZODIAC[sign]) sign = '';
+    if (!sign && state.settings.birthday) sign = zodiacFromBirthday(state.settings.birthday);
+    state.settings.zodiac = sign;
+    saveState();
+    if (userNameInput) userNameInput.value = state.settings.userName;
+    renderProfile();
+    setGreeting();
+    renderHoroscope(state.settings.zodiac);
+    showToast('Perfil salvo.');
+  }
+
+  function autoFillZodiacFromBirthday() {
+    if (!profileBirthdayInput || !profileSignSelect) return;
+    if (profileSignSelect.value) return;
+    const derived = zodiacFromBirthday(profileBirthdayInput.value);
+    if (derived) profileSignSelect.value = derived;
+  }
+
+  function resizeAvatarFile(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const raw = String(reader.result || '');
+        if (!raw) { resolve(''); return; }
+        try {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const size = 256;
+              const canvas = document.createElement('canvas');
+              canvas.width = size;
+              canvas.height = size;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) { resolve(raw); return; }
+              const side = Math.min(img.width || size, img.height || size);
+              const sx = ((img.width || size) - side) / 2;
+              const sy = ((img.height || size) - side) / 2;
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+              resolve(canvas.toDataURL('image/jpeg', 0.82));
+            } catch (e) {
+              resolve(raw);
+            }
+          };
+          img.onerror = () => resolve('');
+          img.src = raw;
+        } catch (e) {
+          resolve(raw);
+        }
+      };
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleProfileAvatarChange(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!/^image\//.test(file.type || '')) {
+      showToast('Escolha um arquivo de imagem.');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      showToast('Imagem muito grande (máx. 8 MB).');
+      return;
+    }
+    const dataUrl = await resizeAvatarFile(file);
+    if (!dataUrl) {
+      showToast('Não foi possível carregar a imagem.');
+      return;
+    }
+    if (dataUrl.length > 500000) {
+      showToast('Imagem muito grande. Tente outra.');
+      return;
+    }
+    state.settings.avatar = dataUrl;
+    saveState();
+    renderProfile();
+    showToast('Foto atualizada.');
+  }
+
+  function removeProfileAvatar() {
+    state.settings.avatar = '';
+    saveState();
+    renderProfile();
+    showToast('Foto removida.');
+  }
 
   function loadSettingsForm() {
     userNameInput.value = state.settings.userName || '';
@@ -2841,6 +3060,7 @@
     renderRemindersSettings();
     renderCustomTags();
     renderAutoBackups();
+    renderProfile();
     maybeShowOnboarding(true);
     showToast('Todos os dados foram apagados.');
   }
@@ -2907,6 +3127,7 @@
         renderHoroscope(state.settings.zodiac);
         renderCustomTags();
         renderAutoBackups();
+        renderProfile();
         showToast('Backup importado com sucesso.');
       } catch (e) {
         showToast('Arquivo de backup inválido.');
@@ -3151,6 +3372,12 @@
     // Settings
     saveSettingsBtn.addEventListener('click', saveSettings);
     resetDataBtn.addEventListener('click', handleReset);
+
+    // Profile
+    if (profileSaveBtn) profileSaveBtn.addEventListener('click', saveProfile);
+    if (profileAvatarInput) profileAvatarInput.addEventListener('change', handleProfileAvatarChange);
+    if (profileRemoveAvatarBtn) profileRemoveAvatarBtn.addEventListener('click', removeProfileAvatar);
+    if (profileBirthdayInput) profileBirthdayInput.addEventListener('change', autoFillZodiacFromBirthday);
     if (exportDataBtn) exportDataBtn.addEventListener('click', exportData);
     if (importDataBtn && importFileInput) {
       importDataBtn.addEventListener('click', () => importFileInput.click());
@@ -3300,6 +3527,7 @@
     applyAccent();
     setGreeting();
     loadSettingsForm();
+    renderProfile();
     renderDailyAdvice();
     renderMessages();
     renderNotes();

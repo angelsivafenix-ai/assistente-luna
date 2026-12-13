@@ -11,7 +11,8 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 - **Meu humor**: registro do dia, mensagem de apoio, gráfico dos últimos 7 dias e histórico recente.
 - **Horóscopo**: mensagem do dia por signo, cor/número/clima do dia e compatibilidade entre dois signos.
 - **Música do dia e alto astral**: a Luna indica músicas alegres e de alto astral (MPB, soul, pagode, bossa nova, pop, forró...) e tem uma "música do dia" que muda todo dia.
-- **Personalização**: nome, tom da assistente (amigável/direta/motivacional), tema claro/escuro, tamanho do texto, cor de destaque e voz (TTS).
+- **Personalização**: nome, apelido, foto de perfil, aniversário (com descoberta automática do signo), bio, tom da assistente (amigável/direta/motivacional), tema claro/escuro, tamanho do texto, cor de destaque e voz (TTS).
+- **Perfil e jornada**: aba *Perfil* com seus dados, estatísticas de uso (mensagens, notas, tarefas, humor, lembretes, conselhos salvos e dias com a Luna) e uma seção "Sobre a Luna".
 - **Onboarding**: primeiro uso com nome e signo, editável depois em Configurações.
 - **Tags personalizadas**: crie, renome e exclua tags; elas valem para notas e tarefas e alimentam os filtros e as sugestões.
 - **Backup automático local**: pontos de restauração automáticos (até 5) que você pode criar na hora, restaurar ou excluir; a Luna também lembra de exportar uma cópia.

@@ -1,6 +1,6 @@
 {
-  "version": "1.7.0",
+  "version": "1.7.1",
   "name": "Luna",
-  "releaseNotes": "No APK, os lembretes agora são alarmes nativos do Android: chegam com o app fechado, sem internet e continuam funcionando depois de reiniciar o celular. Na PWA (Chrome), o push na nuvem continua igual.",
+  "releaseNotes": "Novo perfil: foto, nome, apelido, aniversário com descoberta do signo, bio e estatísticas da sua jornada com a Luna. Também há uma seção \"Sobre a Luna\" explicando o que ela faz e como cuida dos seus dados.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }

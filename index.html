@@ -59,6 +59,10 @@
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M6.5 6.5l1.4 1.4M16.1 16.1l1.4 1.4M17.5 6.5l-1.4 1.4M7.9 16.1l-1.4 1.4"/><circle cx="12" cy="12" r="3"/></svg>
           <span>Horóscopo</span>
         </button>
+        <button class="nav-item" data-view="profile">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+          <span>Perfil</span>
+        </button>
         <button class="nav-item" data-view="settings">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.5.2z"/></svg>
           <span>Configurações</span>
@@ -398,6 +402,106 @@
           </div>
 
           <p class="about-text muted" style="margin-top:16px;">O horóscopo é apenas para entretenimento e reflexão leve.</p>
+        </div>
+      </section>
+
+      <!-- PROFILE VIEW -->
+      <section class="view" id="view-profile">
+        <div class="page">
+          <div class="page-header">
+            <h2>Meu perfil</h2>
+            <p>Conte um pouco sobre você — a Luna adapta as conversas e os conselhos.</p>
+          </div>
+
+          <div class="card profile-hero">
+            <div class="profile-avatar-wrap">
+              <img id="profileAvatarImg" class="profile-avatar" src="avatar-luna.svg" alt="Avatar do perfil" />
+              <label class="profile-avatar-edit" for="profileAvatarInput" title="Trocar foto" aria-label="Trocar foto">📷</label>
+              <input id="profileAvatarInput" type="file" accept="image/*" style="display:none" />
+            </div>
+            <div class="profile-hero-info">
+              <h3 id="profileHeroName">Seu perfil</h3>
+              <p id="profileHeroMeta" class="field-hint">Preencha seus dados abaixo.</p>
+              <div class="profile-badges" id="profileBadges"></div>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3 class="card-title">Seus dados</h3>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="profileNameInput">Nome</label>
+                <p class="field-hint">Como a Luna deve te chamar.</p>
+              </div>
+              <input id="profileNameInput" class="input input-compact" type="text" maxlength="40" placeholder="Seu nome" />
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="profileNicknameInput">Apelido (opcional)</label>
+                <p class="field-hint">Um carinho a mais nas respostas. Se vazio, usamos o nome.</p>
+              </div>
+              <input id="profileNicknameInput" class="input input-compact" type="text" maxlength="30" placeholder="Ex.: Lu, Bia..." />
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="profileBirthdayInput">Aniversário (opcional)</label>
+                <p class="field-hint">Para lembrar do seu dia e descobrir o signo.</p>
+              </div>
+              <input id="profileBirthdayInput" class="input input-compact" type="date" />
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="profileSignSelect">Signo</label>
+                <p class="field-hint">Escolha ou deixe a Luna descobrir pelo aniversário.</p>
+              </div>
+              <select id="profileSignSelect" class="input input-compact">
+                <option value="">Prefiro não informar</option>
+                <option value="aries">Áries</option>
+                <option value="touro">Touro</option>
+                <option value="gemeos">Gêmeos</option>
+                <option value="cancer">Câncer</option>
+                <option value="leao">Leão</option>
+                <option value="virgem">Virgem</option>
+                <option value="libra">Libra</option>
+                <option value="escorpiao">Escorpião</option>
+                <option value="sagitario">Sagitário</option>
+                <option value="capricornio">Capricórnio</option>
+                <option value="aquario">Aquário</option>
+                <option value="peixes">Peixes</option>
+              </select>
+            </div>
+
+            <label class="field-label" for="profileBioInput" style="margin-top:6px;">Sobre você</label>
+            <p class="field-hint">Gostos, momento de vida, o que te faz bem...</p>
+            <textarea id="profileBioInput" class="input" rows="4" maxlength="400" placeholder="Ex.: amo música, estou aprendendo a cozinhar, procuro mais calma no dia a dia..."></textarea>
+
+            <div class="form-actions">
+              <button class="btn primary" id="profileSaveBtn" type="button">Salvar perfil</button>
+              <button class="btn ghost" id="profileRemoveAvatarBtn" type="button">Remover foto</button>
+            </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3 class="card-title">Sua jornada com a Luna</h3>
+            <div class="profile-stats" id="profileStats"></div>
+          </div>
+
+          <div class="card settings-card">
+            <h3 class="card-title">Sobre a Luna 🌙</h3>
+            <p class="about-text">A Luna é sua assistente virtual: um espaço para conversar, organizar o dia e cuidar de você. Ela guarda tudo neste aparelho e funciona offline.</p>
+            <ul class="profile-list">
+              <li><strong>Conversa</strong> — conselhos, desabafos e companhia no dia a dia.</li>
+              <li><strong>Organização</strong> — anotações, tarefas e lembretes.</li>
+              <li><strong>Bem-estar</strong> — humor, música do dia e mensagens de alto astral.</li>
+              <li><strong>Horóscopo</strong> — mensagens leves para refletir.</li>
+              <li><strong>Privacidade</strong> — seus dados ficam no seu aparelho; nada de conversas é enviado.</li>
+            </ul>
+            <p class="about-text muted">A Luna não substitui ajuda profissional. Em momentos difíceis, procure apoio de alguém de confiança ou um profissional de saúde.</p>
+          </div>
         </div>
       </section>
 

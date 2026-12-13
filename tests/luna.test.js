@@ -259,7 +259,7 @@ test('service worker: avisa nova versão e aplica atualização ao tocar', async
 test('interface: notas, tarefas, humor, horóscopo e configurações', async (t) => {
   const w = await ready(t);
   const doc = w.document;
-  for (const view of ['advice', 'notes', 'tasks', 'mood', 'horoscope', 'settings', 'chat']) {
+  for (const view of ['advice', 'notes', 'tasks', 'mood', 'horoscope', 'profile', 'settings', 'chat']) {
     doc.querySelector(`.nav-item[data-view="${view}"]`).click();
     await sleep(50);
     assert.equal(doc.querySelector('.view.active').id, `view-${view}`);
@@ -492,4 +492,86 @@ test('a ajuda do chat lista o comando de música', async (t) => {
   const r = await ask(w, 'ajuda');
   assert.match(r, /música/i);
   assert.match(r, /música do dia/i);
+});
+
+test('perfil salva dados, descobre o signo pelo aniversário e atualiza a jornada', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [{ id: 'n1', text: 'uma nota', time: new Date().toISOString() }],
+    tasks: [{ id: 't1', text: 'tarefa feita', done: true, time: new Date().toISOString() }],
+    moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(80);
+  assert.equal(doc.querySelector('.view.active').id, 'view-profile');
+
+  doc.querySelector('#profileNameInput').value = 'Marina';
+  doc.querySelector('#profileNicknameInput').value = 'Mari';
+  doc.querySelector('#profileBirthdayInput').value = '1995-08-10';
+  doc.querySelector('#profileSignSelect').value = '';
+  doc.querySelector('#profileBioInput').value = 'Amo música e natureza.';
+  doc.querySelector('#profileSaveBtn').click();
+  await sleep(120);
+
+  const settings = getState(w).settings;
+  assert.equal(settings.userName, 'Marina');
+  assert.equal(settings.nickname, 'Mari');
+  assert.equal(settings.birthday, '1995-08-10');
+  assert.equal(settings.zodiac, 'leao');
+  assert.equal(settings.bio, 'Amo música e natureza.');
+  assert.match(doc.querySelector('#profileHeroName').textContent, /Mari/);
+  assert.match(doc.querySelector('#profileHeroMeta').textContent, /Leão/);
+  assert.match(doc.querySelector('#greetingText').textContent, /Mari/);
+  assert.ok(doc.querySelectorAll('#profileStats .profile-stat').length >= 6);
+  assert.match(doc.querySelector('#profileStats').textContent, /anotações/);
+});
+
+test('signo do perfil respeita as datas de transição e a escolha manual', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(60);
+  const cases = [
+    ['1990-01-19', 'capricornio'],
+    ['1990-01-20', 'aquario'],
+    ['1990-02-18', 'aquario'],
+    ['1990-02-19', 'peixes'],
+    ['1990-03-20', 'peixes'],
+    ['1990-03-21', 'aries'],
+    ['1990-07-22', 'cancer'],
+    ['1990-07-23', 'leao'],
+    ['1990-12-21', 'sagitario'],
+    ['1990-12-22', 'capricornio']
+  ];
+  for (const [birthday, expected] of cases) {
+    doc.querySelector('#profileBirthdayInput').value = birthday;
+    doc.querySelector('#profileSignSelect').value = '';
+    doc.querySelector('#profileSaveBtn').click();
+    await sleep(30);
+    assert.equal(getState(w).settings.zodiac, expected, `signo de ${birthday}`);
+  }
+
+  doc.querySelector('#profileBirthdayInput').value = '1995-08-10';
+  doc.querySelector('#profileSignSelect').value = 'aries';
+  doc.querySelector('#profileSaveBtn').click();
+  await sleep(60);
+  assert.equal(getState(w).settings.zodiac, 'aries', 'escolha manual deve prevalecer');
+});
+
+test('perfil permite remover a foto salva', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true, avatar: 'data:image/png;base64,AAA' },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(80);
+  assert.equal(doc.querySelector('#profileAvatarImg').getAttribute('src'), 'data:image/png;base64,AAA');
+  doc.querySelector('#profileRemoveAvatarBtn').click();
+  await sleep(80);
+  assert.equal(getState(w).settings.avatar, '');
+  assert.equal(doc.querySelector('#profileAvatarImg').getAttribute('src'), 'avatar-luna.svg');
 });
