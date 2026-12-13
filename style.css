@@ -1107,6 +1107,27 @@ body.light .message.user .msg-avatar {
   resize: vertical;
   min-height: 90px;
 }
+.birthday-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 280px;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+.birthday-fields .input-compact {
+  width: auto;
+  min-width: 0;
+}
+#profileBirthDay {
+  flex: 0 0 68px;
+}
+#profileBirthMonth {
+  flex: 1 1 110px;
+}
+#profileBirthYear {
+  flex: 0 0 88px;
+}
 @media (max-width: 700px) {
   .profile-hero {
     align-items: flex-start;

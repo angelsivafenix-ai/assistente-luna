@@ -447,10 +447,14 @@
 
             <div class="setting-row">
               <div>
-                <label class="field-label" for="profileBirthdayInput">Aniversário (opcional)</label>
-                <p class="field-hint">Para lembrar do seu dia e descobrir o signo.</p>
+                <label class="field-label" for="profileBirthDay">Aniversário (opcional)</label>
+                <p class="field-hint">Escolha o ano direto na lista, sem voltar mês a mês.</p>
               </div>
-              <input id="profileBirthdayInput" class="input input-compact" type="date" />
+              <div class="birthday-fields">
+                <select id="profileBirthDay" class="input input-compact" aria-label="Dia do nascimento"></select>
+                <select id="profileBirthMonth" class="input input-compact" aria-label="Mês do nascimento"></select>
+                <select id="profileBirthYear" class="input input-compact" aria-label="Ano do nascimento"></select>
+              </div>
             </div>
 
             <div class="setting-row">

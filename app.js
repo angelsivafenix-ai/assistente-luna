@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.7.1';
+  const APP_VERSION = '1.7.2';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -1239,7 +1239,9 @@
   const profileBadges = $('#profileBadges');
   const profileNameInput = $('#profileNameInput');
   const profileNicknameInput = $('#profileNicknameInput');
-  const profileBirthdayInput = $('#profileBirthdayInput');
+  const profileBirthDay = $('#profileBirthDay');
+  const profileBirthMonth = $('#profileBirthMonth');
+  const profileBirthYear = $('#profileBirthYear');
   const profileSignSelect = $('#profileSignSelect');
   const profileBioInput = $('#profileBioInput');
   const profileStats = $('#profileStats');
@@ -2679,6 +2681,62 @@
 
 
   // ---------- Profile ----------
+  const BIRTH_MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+  function populateBirthdaySelects() {
+    if (!profileBirthDay || !profileBirthMonth || !profileBirthYear) return;
+    if (!profileBirthDay.options.length) {
+      const days = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
+      profileBirthDay.innerHTML = `<option value="">Dia</option>${days}`;
+    }
+    if (!profileBirthMonth.options.length) {
+      const months = BIRTH_MONTHS.map((name, i) => `<option value="${i + 1}">${name}</option>`).join('');
+      profileBirthMonth.innerHTML = `<option value="">Mês</option>${months}`;
+    }
+    if (!profileBirthYear.options.length) {
+      const current = new Date().getFullYear();
+      let years = '';
+      for (let y = current; y >= 1900; y--) years += `<option value="${y}">${y}</option>`;
+      profileBirthYear.innerHTML = `<option value="">Ano</option>${years}`;
+    }
+  }
+
+  function setBirthdayFields(value) {
+    if (!profileBirthDay || !profileBirthMonth || !profileBirthYear) return;
+    populateBirthdaySelects();
+    const m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) {
+      profileBirthDay.value = '';
+      profileBirthMonth.value = '';
+      profileBirthYear.value = '';
+      return;
+    }
+    const year = String(parseInt(m[1], 10));
+    if (!Array.from(profileBirthYear.options).some(opt => opt.value === year)) {
+      const option = document.createElement('option');
+      option.value = year;
+      option.textContent = year;
+      profileBirthYear.appendChild(option);
+    }
+    profileBirthDay.value = String(parseInt(m[3], 10));
+    profileBirthMonth.value = String(parseInt(m[2], 10));
+    profileBirthYear.value = year;
+  }
+
+  function getBirthdayFromFields() {
+    if (!profileBirthDay || !profileBirthMonth || !profileBirthYear) {
+      return { value: '', partial: false, invalid: false };
+    }
+    const day = profileBirthDay.value;
+    const month = profileBirthMonth.value;
+    const year = profileBirthYear.value;
+    if (!day && !month && !year) return { value: '', partial: false, invalid: false };
+    if (!day || !month || !year) return { value: '', partial: true, invalid: false };
+    const value = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    if (!isValidDateStr(value)) return { value: '', partial: false, invalid: true };
+    return { value, partial: false, invalid: false };
+  }
+
   function zodiacFromBirthday(value) {
     const m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (!m) return '';
@@ -2759,7 +2817,7 @@
     if (!profileNameInput) return;
     profileNameInput.value = state.settings.userName || '';
     profileNicknameInput.value = state.settings.nickname || '';
-    profileBirthdayInput.value = state.settings.birthday || '';
+    setBirthdayFields(state.settings.birthday);
     profileSignSelect.value = ZODIAC[state.settings.zodiac] ? state.settings.zodiac : '';
     profileBioInput.value = state.settings.bio || '';
     if (profileAvatarImg) profileAvatarImg.src = state.settings.avatar || 'avatar-luna.svg';
@@ -2777,11 +2835,19 @@
 
   function saveProfile() {
     if (!profileNameInput) return;
+    const birthdayFields = getBirthdayFromFields();
+    if (birthdayFields.partial) {
+      showToast('Complete dia, mês e ano do aniversário.');
+      return;
+    }
+    if (birthdayFields.invalid) {
+      showToast('Data de nascimento inválida. Confira dia e mês.');
+      return;
+    }
     state.settings.userName = profileNameInput.value.trim().slice(0, 40);
     state.settings.nickname = profileNicknameInput.value.trim().slice(0, 30);
     state.settings.bio = profileBioInput.value.trim().slice(0, 400);
-    const birthday = profileBirthdayInput.value;
-    state.settings.birthday = isValidDateStr(birthday) ? birthday : '';
+    state.settings.birthday = birthdayFields.value;
     let sign = profileSignSelect.value || '';
     if (!ZODIAC[sign]) sign = '';
     if (!sign && state.settings.birthday) sign = zodiacFromBirthday(state.settings.birthday);
@@ -2795,9 +2861,11 @@
   }
 
   function autoFillZodiacFromBirthday() {
-    if (!profileBirthdayInput || !profileSignSelect) return;
+    if (!profileSignSelect) return;
     if (profileSignSelect.value) return;
-    const derived = zodiacFromBirthday(profileBirthdayInput.value);
+    const birthday = getBirthdayFromFields();
+    if (!birthday.value) return;
+    const derived = zodiacFromBirthday(birthday.value);
     if (derived) profileSignSelect.value = derived;
   }
 
@@ -3377,7 +3445,9 @@
     if (profileSaveBtn) profileSaveBtn.addEventListener('click', saveProfile);
     if (profileAvatarInput) profileAvatarInput.addEventListener('change', handleProfileAvatarChange);
     if (profileRemoveAvatarBtn) profileRemoveAvatarBtn.addEventListener('click', removeProfileAvatar);
-    if (profileBirthdayInput) profileBirthdayInput.addEventListener('change', autoFillZodiacFromBirthday);
+    [profileBirthDay, profileBirthMonth, profileBirthYear].forEach(select => {
+      if (select) select.addEventListener('change', autoFillZodiacFromBirthday);
+    });
     if (exportDataBtn) exportDataBtn.addEventListener('click', exportData);
     if (importDataBtn && importFileInput) {
       importDataBtn.addEventListener('click', () => importFileInput.click());

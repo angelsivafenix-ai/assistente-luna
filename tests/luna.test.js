@@ -32,6 +32,14 @@ function createApp(seed) {
 
 const getState = (w) => JSON.parse(w.localStorage.getItem('luna_assistente_v1') || '{}');
 
+function setBirthday(w, iso) {
+  const [year, month, day] = String(iso).split('-');
+  const doc = w.document;
+  doc.querySelector('#profileBirthDay').value = String(parseInt(day, 10));
+  doc.querySelector('#profileBirthMonth').value = String(parseInt(month, 10));
+  doc.querySelector('#profileBirthYear').value = String(parseInt(year, 10));
+}
+
 async function ask(w, text) {
   const input = w.document.querySelector('#chatInput');
   const delay = 450 + Math.min(text.length * 8, 900);
@@ -509,7 +517,7 @@ test('perfil salva dados, descobre o signo pelo aniversário e atualiza a jornad
 
   doc.querySelector('#profileNameInput').value = 'Marina';
   doc.querySelector('#profileNicknameInput').value = 'Mari';
-  doc.querySelector('#profileBirthdayInput').value = '1995-08-10';
+  setBirthday(w, '1995-08-10');
   doc.querySelector('#profileSignSelect').value = '';
   doc.querySelector('#profileBioInput').value = 'Amo música e natureza.';
   doc.querySelector('#profileSaveBtn').click();
@@ -546,14 +554,14 @@ test('signo do perfil respeita as datas de transição e a escolha manual', asyn
     ['1990-12-22', 'capricornio']
   ];
   for (const [birthday, expected] of cases) {
-    doc.querySelector('#profileBirthdayInput').value = birthday;
+    setBirthday(w, birthday);
     doc.querySelector('#profileSignSelect').value = '';
     doc.querySelector('#profileSaveBtn').click();
     await sleep(30);
     assert.equal(getState(w).settings.zodiac, expected, `signo de ${birthday}`);
   }
 
-  doc.querySelector('#profileBirthdayInput').value = '1995-08-10';
+  setBirthday(w, '1995-08-10');
   doc.querySelector('#profileSignSelect').value = 'aries';
   doc.querySelector('#profileSaveBtn').click();
   await sleep(60);
@@ -574,4 +582,34 @@ test('perfil permite remover a foto salva', async (t) => {
   await sleep(80);
   assert.equal(getState(w).settings.avatar, '');
   assert.equal(doc.querySelector('#profileAvatarImg').getAttribute('src'), 'avatar-luna.svg');
+});
+
+test('aniversário tem lista de anos para escolher direto e exige data completa', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(80);
+
+  const years = [...doc.querySelectorAll('#profileBirthYear option')].map(o => o.value);
+  assert.ok(years.includes('1995'), 'deve listar o ano de 1995');
+  assert.ok(years.includes(String(new Date().getFullYear())), 'deve listar o ano atual');
+  assert.ok(years.length > 50, 'deve ter muitos anos para escolher sem voltar manualmente');
+
+  doc.querySelector('#profileNameInput').value = 'Ana';
+  doc.querySelector('#profileBirthYear').value = '1995';
+  doc.querySelector('#profileSaveBtn').click();
+  await sleep(60);
+  assert.equal(getState(w).settings.userName, '', 'data incompleta não deve salvar o perfil');
+  assert.equal(getState(w).settings.birthday, '');
+
+  setBirthday(w, '1995-02-30');
+  doc.querySelector('#profileSaveBtn').click();
+  await sleep(60);
+  assert.equal(getState(w).settings.birthday, '', 'data inválida não deve ser salva');
+
+  setBirthday(w, '1995-08-10');
+  doc.querySelector('#profileSaveBtn').click();
+  await sleep(80);
+  assert.equal(getState(w).settings.birthday, '1995-08-10');
+  assert.equal(getState(w).settings.zodiac, 'leao');
 });
