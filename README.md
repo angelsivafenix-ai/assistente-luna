@@ -66,6 +66,16 @@ O arquivo `luna-debug.apk` está anexado a cada release. Ele é uma casca simple
 
 > **Sobre "conflito de pacote":** o Android só aceita substituir um app instalado quando o APK novo tem **a mesma chave de assinatura**. Se aparecer o erro *"não pode ser instalado, o pacote já existe com assinatura diferente"*, é porque o APK foi assinado com outra chave. A solução é gerar o APK com a chave original (abaixo). Se o app antigo for de uma assinatura diferente mesmo assim, é preciso desinstalar antes — exporte o backup em **Configurações > Exportar backup** e importe depois.
 
+### Notificações no APK (alarmes nativos)
+Dentro do APK, os lembretes usam **alarmes nativos do Android** (`AlarmManager`), e não Web Push:
+
+- funcionam com o app **fechado**, **sem internet** e **sem Firebase**;
+- respeitam o fuso e a hora do aparelho;
+- são **reagendados após reiniciar** o celular ou atualizar o app (`BootReceiver`);
+- o app web envia os horários para o Android pela ponte `window.LunaNative` (`app.js`), e o Android agenda os alarmes (`ReminderScheduler.java`, `ReminderReceiver.java`).
+
+> A PWA instalada pelo Chrome continua usando **Web Push** na nuvem (`worker/`). Cada versão usa o mecanismo mais confiável para o seu ambiente.
+
 ### Gerar o APK oficial
 O projeto `luna-shell/` (nesta pasta) contém a casca WebView e o script de build:
 

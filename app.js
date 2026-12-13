@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.6.2';
+  const APP_VERSION = '1.7.0';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -265,6 +265,7 @@
   function saveState(opts = {}) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      syncNativeReminders();
       if (!opts.skipAutoBackup) maybeCreateAutoBackup();
       return true;
     } catch (e) {
@@ -2248,6 +2249,9 @@
   }
 
   async function ensureNotificationPermission(showResult = true) {
+    // No APK a permissão é pedida pelo próprio Android ao abrir o app
+    // (POST_NOTIFICATIONS); os lembretes usam alarmes nativos.
+    if (nativeBridge()) return true;
     if (!('Notification' in window)) {
       if (showResult) showToast('Este navegador não suporta notificações.');
       return false;
@@ -2268,12 +2272,86 @@
   function notifyReminder(text) {
     showToast(text);
     if (!state.settings.notificationsEnabled) return;
+    // No APK a notificação é entregue por um alarme nativo do Android,
+    // que dispara mesmo com o app fechado — evita notificação duplicada.
+    if (nativeBridge()) return;
     if (!('Notification' in window)) return;
     if (Notification.permission !== 'granted') return;
     try {
       new Notification('Luna', { body: text, icon: 'icon-192.png' });
     } catch (e) { /* ignore */ }
     markFiredRemotely(text);
+  }
+
+  // ---------- Lembretes nativos no APK (ponte com o Android) ----------
+  // No APK, o Android agenda alarmes de verdade (AlarmManager), que disparam
+  // mesmo com o app fechado, sem internet e após reiniciar o celular. O app
+  // apenas envia a lista de horários para a parte nativa.
+  function nativeBridge() {
+    try {
+      if (typeof window === 'undefined') return null;
+      const b = window.LunaNative;
+      return b && typeof b.setReminders === 'function' ? b : null;
+    } catch (e) { return null; }
+  }
+
+  function buildNativeSchedule() {
+    const out = [];
+    const now = Date.now();
+    const horizonDays = 30;
+    const push = (id, text, at) => {
+      if (!Number.isFinite(at) || at < now - 60000) return;
+      out.push({
+        id: String(id || ''),
+        text: String(text || 'Lembrete da Luna').slice(0, 200),
+        at
+      });
+    };
+    const days = [];
+    for (let d = 0; d < horizonDays; d++) {
+      const day = new Date();
+      day.setHours(0, 0, 0, 0);
+      day.setDate(day.getDate() + d);
+      days.push(dayKey(day));
+    }
+    for (const rem of (state.reminders || [])) {
+      if (!rem || !rem.enabled || !rem.time) continue;
+      if (rem.date) {
+        push(rem.id, rem.text, new Date(`${rem.date}T${rem.time}:00`).getTime());
+      } else {
+        for (const key of days) {
+          push(rem.id, rem.text, new Date(`${key}T${rem.time}:00`).getTime());
+        }
+      }
+    }
+    // lembrete antigo (formato legado), ainda suportado
+    if (state.settings.reminderEnabled && state.settings.reminderTime) {
+      for (const key of days) {
+        push('legacy', state.settings.reminderText || 'Hora de cuidar de você.',
+          new Date(`${key}T${state.settings.reminderTime}:00`).getTime());
+      }
+    }
+    out.sort((a, b) => a.at - b.at);
+    return out.slice(0, 500);
+  }
+
+  function syncNativeReminders() {
+    const bridge = nativeBridge();
+    if (!bridge) return;
+    try {
+      const enabled = !!state.settings.notificationsEnabled;
+      bridge.setReminders(JSON.stringify(enabled ? buildNativeSchedule() : []));
+    } catch (e) { /* ponte indisponível */ }
+  }
+
+  function watchNativeReminders() {
+    if (!nativeBridge()) return;
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncNativeReminders();
+    });
+    window.addEventListener('focus', syncNativeReminders);
+    // renova a janela de agendamento de tempos em tempos
+    setInterval(syncNativeReminders, 6 * 60 * 60 * 1000);
   }
 
   // ---------- Notificações push (Web Push / VAPID) ----------
@@ -2338,7 +2416,11 @@
     pushTestBtn.style.display = on ? '' : 'none';
 
     if (!supported) {
-      setPushStatus('Este navegador/app não suporta push. No Chrome do celular, instale a Luna na tela inicial para ativar.', 'warn');
+      if (nativeBridge()) {
+        setPushStatus('Neste app, os lembretes usam alarmes do próprio celular: funcionam com o app fechado e sem internet. Ative em “Notificações” acima.', 'ok');
+      } else {
+        setPushStatus('Este navegador/app não suporta push. No Chrome do celular, instale a Luna na tela inicial para ativar.', 'warn');
+      }
       return;
     }
     if (on) setPushStatus('Push ativado — você recebe avisos mesmo com o app fechado.', 'ok');
@@ -3237,6 +3319,8 @@
     setTimeout(() => { checkBackupReminder(); }, 2500);
     setTimeout(() => { initPush(); }, 1800);
     startReminderLoop();
+    syncNativeReminders();
+    watchNativeReminders();
     maybeShowOnboarding(false);
   }
 

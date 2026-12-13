@@ -1,6 +1,6 @@
 {
-  "version": "1.6.2",
+  "version": "1.7.0",
   "name": "Luna",
-  "releaseNotes": "Notificações push agora funcionam na nuvem: os lembretes chegam no celular mesmo com o computador desligado. O servidor de push ganhou um endereço fixo na Cloudflare, sem túnel temporário.",
+  "releaseNotes": "No APK, os lembretes agora são alarmes nativos do Android: chegam com o app fechado, sem internet e continuam funcionando depois de reiniciar o celular. Na PWA (Chrome), o push na nuvem continua igual.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }

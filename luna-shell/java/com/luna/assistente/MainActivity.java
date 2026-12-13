@@ -1,11 +1,13 @@
 package com.luna.assistente;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -87,6 +89,12 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(0xFF0E0A1A);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
+        // Ponte para os lembretes nativos: a Luna envia os horários e o
+        // Android agenda alarmes de verdade (funcionam com o app fechado).
+        web.addJavascriptInterface(new LunaBridge(this), "LunaNative");
+        ReminderScheduler.createChannel(this);
+        ReminderScheduler.restore(this);
+
         FrameLayout root = new FrameLayout(this);
         root.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -107,6 +115,29 @@ public class MainActivity extends Activity {
         if (checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                 != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFICATIONS);
+        }
+    }
+
+    /** Ponte JavaScript <-> Android para os lembretes nativos. */
+    public class LunaBridge {
+        private final Context context;
+
+        LunaBridge(Context context) {
+            this.context = context;
+        }
+
+        @JavascriptInterface
+        public boolean isNative() {
+            return true;
+        }
+
+        @JavascriptInterface
+        public void setReminders(final String json) {
+            // a chamada vem da thread do WebView; o AlarmManager pode ser
+            // usado em qualquer thread, mas mantemos a ordem dos alarmes.
+            try {
+                ReminderScheduler.sync(context, json);
+            } catch (Exception ignored) { }
         }
     }
 
