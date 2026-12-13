@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.7.3';
+  const APP_VERSION = '1.8.0';
   const REPO_RELEASES_URL = 'https://github.com/cleberleonheart-maker/luna-assistente-/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/cleberleonheart-maker/luna-assistente-/releases/latest';
 
@@ -71,6 +71,9 @@
       birthday: '',
       bio: '',
       avatar: '',
+      interests: [],
+      goals: [],
+      personalize: true,
       profileSince: new Date().toISOString(),
       tone: 'amigavel', // amigavel | direta | motivacional
       theme: 'dark',
@@ -173,6 +176,9 @@
         merged.customTags = normalizeTagsInput(derived.join(','));
       }
 
+      merged.settings.interests = sanitizeInterests(merged.settings.interests);
+      merged.settings.goals = sanitizeGoals(merged.settings.goals);
+
       // onboarding: if user already has data/name, don't force
       if (merged.settings.onboarded === false) {
         const hasData = merged.settings.userName || merged.messages.length || merged.notes.length || merged.tasks.length || merged.moods.length;
@@ -203,6 +209,28 @@
 
   function priorityWeight(p) { return ({ alta: 3, media: 2, baixa: 1 }[p] || 2); }
   function priorityLabel(p) { return ({ alta: 'Alta', media: 'Média', baixa: 'Baixa' }[p] || 'Média'); }
+
+  // ---------- Perfil: interesses e metas ----------
+  function sanitizeInterests(list) {
+    if (!Array.isArray(list)) return [];
+    return Array.from(new Set(
+      list.map(i => String(i || '').trim().toLowerCase()).filter(i => i.length >= 2 && i.length <= 24)
+    )).slice(0, 12);
+  }
+
+  function sanitizeGoals(list) {
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter(g => g && typeof g === 'object')
+      .map(g => ({
+        id: g.id || uid(),
+        title: String(g.title || '').trim().slice(0, 60),
+        progress: Math.max(0, Math.min(100, parseInt(g.progress, 10) || 0)),
+        createdAt: g.createdAt || nowISO(),
+        doneAt: g.doneAt || ''
+      }))
+      .filter(g => g.title);
+  }
   // Remove words like "amanhã"/"hoje" keeping accents intact.
   // Note: \b does not work after accented letters (ã is not a \w char), so we use unicode lookarounds.
   function stripDateWords(text) {
@@ -624,15 +652,21 @@
 
   function getMusicOfTheDay(date = new Date()) {
     // uma música estável por dia (a mesma para o dia inteiro)
+    const pool = (profilePersonalizeOn() ? interestMusicPool() : null) || MUSIC;
     const key = dayKey(date);
     let idx = 0;
-    for (let i = 0; i < key.length; i++) idx = (idx * 31 + key.charCodeAt(i)) % MUSIC.length;
-    return MUSIC[idx];
+    for (let i = 0; i < key.length; i++) idx = (idx * 31 + key.charCodeAt(i)) % pool.length;
+    return pool[idx];
   }
 
   function buildMusicResponse(kind, text) {
     const n = normalize(text);
     let music = getRandomMusic();
+    // se o perfil tem interesses de música, prefere faixa compatível
+    if (profilePersonalizeOn()) {
+      const pool = interestMusicPool();
+      if (pool && pool.length) music = pick(pool);
+    }
 
     // "música do dia" -> música estável do dia
     if (kind === 'dia' || n.includes('musica do dia') || n.includes('som do dia')) {
@@ -829,7 +863,11 @@
     });
     // sometimes add a practical tip
     const extra = (category || wantsAdvice(userText)) ? `\n\nDica prática: ${pick(GENERAL_TIPS)}` : '';
-    return `${intro}\n\n"${picked.text}"${extra}\n\n${follow}`;
+    const goal = profilePersonalizeOn() ? nextGoal() : null;
+    const goalLine = goal ? `\n\n🎯 Lembrete da sua meta: **${goal.title}** (${goal.progress}%).` : '';
+    const personal = profilePersonalizeOn() ? pickInterestTip() : '';
+    const personalLine = personal ? `\n\n${personal}` : '';
+    return `${intro}\n\n"${picked.text}"${extra}${goalLine}${personalLine}\n\n${follow}`;
   }
 
   function generateResponse(userText) {
@@ -900,7 +938,8 @@
         motivacional: `${namePrefix()}obrigada por confiar em mim. Mesmo em dias difíceis, você tem força para cuidar de si.`
       });
       const advice = `\n\n"${getAdviceForCategory(moodCategory).text}"`;
-      return `${support}${advice}\n\nSe quiser, você também pode registrar seu humor na aba "Meu humor".`;
+      const personal = profilePersonalizeOn() ? pickInterestTip() : '';
+      return `${support}${advice}\n\nSe quiser, você também pode registrar seu humor na aba "Meu humor".${personal ? `\n\n${personal}` : ''}`;
     }
 
     // Set name
@@ -960,6 +999,50 @@
       if (!(state.customTags || []).includes(tag)) return `Não encontrei a tag "#${tag}".`;
       deleteCustomTag(tag);
       return `Tag "#${tag}" excluída e removida das notas e tarefas.`;
+    }
+
+    // Perfil, interesses e metas
+    if (n === 'perfil' || n === 'meu perfil' || n.includes('resumo do perfil') || n === 'meu perfil da luna') {
+      return `**Seu perfil na Luna** 🌙\n\n${profileSummaryText()}`;
+    }
+    if (n.includes('meus interesses') || n === 'interesses' || n.includes('meus gostos')) {
+      const list = profileInterests();
+      if (!list.length) return 'Você ainda não escolheu interesses. Adicione na aba **Perfil → Interesses** — a Luna usa eles nas músicas e nos conselhos.';
+      return `Seus interesses:\n\n${list.map(i => `- ${i}`).join('\n')}\n\nPode editar em **Perfil → Interesses**.`;
+    }
+    if (n.includes('meu aniversario')) {
+      if (!state.settings.birthday) return 'Você ainda não informou seu aniversário. Preencha em **Perfil → Seus dados** — eu descubro seu signo a partir dele.';
+      const sign = state.settings.zodiac ? ZODIAC[state.settings.zodiac] : null;
+      const left = daysUntilBirthday();
+      const extra = isBirthdayToday() ? '🎂 **É hoje! Feliz aniversário!**' : (left >= 0 ? `Faltam ${left} dia(s).` : '');
+      return `Seu aniversário é em **${formatBirthday(state.settings.birthday)}**${sign ? ` e seu signo é ${sign.emoji} ${sign.name}` : ''}. ${extra}`.trim();
+    }
+    if (n.includes('minhas metas') || n === 'metas' || n.includes('meus objetivos')) {
+      const goals = profileGoals();
+      if (!goals.length) return 'Você ainda não tem metas. Crie em **Perfil → Metas** ou diga: "adicionar meta dormir cedo".';
+      const lines = goals.map(g => `- ${g.progress >= 100 ? '✅' : '🎯'} **${g.title}** — ${g.progress}%`);
+      return `Suas metas:\n\n${lines.join('\n')}\n\nAtualize o progresso em **Perfil → Metas**.`;
+    }
+    if (n.startsWith('adicionar meta ') || n.startsWith('nova meta ') || n.startsWith('criar meta ')) {
+      const q = extractAfter(text, ['adicionar meta', 'nova meta', 'criar meta']);
+      if (!q) return 'Me diga a meta. Ex.: "adicionar meta dormir antes da meia-noite"';
+      if (addGoal(q)) return `Meta adicionada: "${q.slice(0, 60)}". Acompanhe o progresso em **Perfil → Metas**.`;
+      return 'Não consegui adicionar essa meta.';
+    }
+    if (n.startsWith('concluir meta ') || n.startsWith('conclui meta ')) {
+      const q = extractAfter(text, ['concluir meta', 'conclui meta']);
+      const goal = profileGoals().find(g => normalize(g.title).includes(normalize(q)));
+      if (!goal) return `Não encontrei a meta "${q}".`;
+      if (goal.progress >= 100) return `A meta "${goal.title}" já está concluída.`;
+      toggleGoalDone(goal.id);
+      return `Meta concluída: "${goal.title}"! 🎉`;
+    }
+    if (n.startsWith('remover meta ') || n.startsWith('apagar meta ') || n.startsWith('excluir meta ')) {
+      const q = extractAfter(text, ['remover meta', 'apagar meta', 'excluir meta']);
+      const goal = profileGoals().find(g => normalize(g.title).includes(normalize(q)));
+      if (!goal) return `Não encontrei a meta "${q}".`;
+      deleteGoal(goal.id);
+      return `Meta "${goal.title}" removida.`;
     }
 
     // Backup
@@ -1234,6 +1317,7 @@
   const backupReminderIntervalSelect = $('#backupReminderIntervalSelect');
 
   const profileAvatarImg = $('#profileAvatarImg');
+  const profileAvatarInitials = $('#profileAvatarInitials');
   const profileAvatarInput = $('#profileAvatarInput');
   const profileHeroName = $('#profileHeroName');
   const profileHeroMeta = $('#profileHeroMeta');
@@ -1248,6 +1332,20 @@
   const profileStats = $('#profileStats');
   const profileSaveBtn = $('#profileSaveBtn');
   const profileRemoveAvatarBtn = $('#profileRemoveAvatarBtn');
+  const profilePersonalizeToggle = $('#profilePersonalizeToggle');
+  const profileInterestInput = $('#profileInterestInput');
+  const profileAddInterestBtn = $('#profileAddInterestBtn');
+  const profileInterestsList = $('#profileInterestsList');
+  const profileInterestSuggestions = $('#profileInterestSuggestions');
+  const profileGoalInput = $('#profileGoalInput');
+  const profileAddGoalBtn = $('#profileAddGoalBtn');
+  const profileGoalsList = $('#profileGoalsList');
+  const profileActivityChart = $('#profileActivityChart');
+  const profileWeekSummary = $('#profileWeekSummary');
+  const profileShareBtn = $('#profileShareBtn');
+  const profileShareBox = $('#profileShareBox');
+  const profileShareText = $('#profileShareText');
+  const profileShareCopyBtn = $('#profileShareCopyBtn');
 
   const toastEl = $('#toast');
 
@@ -1380,9 +1478,24 @@
   }
 
   function getWelcomeMessage() {
-    const name = getUserName();
+    const name = getDisplayName();
     const hi = name ? `Olá, ${name}!` : 'Olá!';
-    return `${hi} Eu sou a **Luna**, sua assistente virtual. 🌙\n\nEstou aqui para conversar com você, te dar **conselhos** quando precisar, ajudar a organizar **tarefas** e **anotações**, e acompanhar como você está se sentindo.\n\nPode me perguntar o que quiser. Por exemplo: *"Me dê um conselho sobre ansiedade"* ou *"Como posso me organizar melhor?"*`;
+    let extra = '';
+    if (profilePersonalizeOn()) {
+      if (isBirthdayToday()) {
+        extra = `\n\n🎂 **Hoje é o seu aniversário!** Que este dia seja leve, bonito e do seu jeito. Eu preparei um mimo especial para você.`;
+      } else {
+        const untilBirthday = daysUntilBirthday();
+        if (untilBirthday >= 0 && untilBirthday <= 7) {
+          extra += `\n\n🎂 Seu aniversário está chegando (${untilBirthday === 0 ? 'é hoje!' : `faltam ${untilBirthday} dia(s)`}).`;
+        }
+        const goal = nextGoal();
+        if (goal) extra += `\n\n🎯 Sua meta em andamento: **${goal.title}** (${goal.progress}%). Um passo de cada vez.`;
+        const tip = pickInterestTip();
+        if (tip) extra += `\n\n${tip}`;
+      }
+    }
+    return `${hi} Eu sou a **Luna**, sua assistente virtual. 🌙\n\nEstou aqui para conversar com você, te dar **conselhos** quando precisar, ajudar a organizar **tarefas** e **anotações**, e acompanhar como você está se sentindo.\n\nPode me perguntar o que quiser. Por exemplo: *"Me dê um conselho sobre ansiedade"* ou *"Como posso me organizar melhor?"*${extra}`;
   }
 
   function formatMessageText(text) {
@@ -2787,7 +2900,12 @@
     if (sign) badges.push(`${sign.emoji} ${sign.name}`);
     const days = profileDaysWithLuna();
     badges.push(`🌙 ${days} ${days === 1 ? 'dia' : 'dias'} com a Luna`);
-    if (state.settings.nickname || state.settings.bio) badges.push('✨ Personalizado');
+    const streak = computeStreak();
+    if (streak > 1) badges.push(`🔥 ${streak} dias seguidos`);
+    const interests = profileInterests();
+    if (interests.length) badges.push(`✨ ${interests.length} ${interests.length === 1 ? 'interesse' : 'interesses'}`);
+    const goals = profileGoals();
+    if (goals.length) badges.push(`🎯 ${goals.filter(g => g.progress < 100).length} ${goals.length === 1 ? 'meta em aberto' : 'metas em aberto'}`);
     profileBadges.innerHTML = badges.map(b => `<span class="profile-badge">${escapeHtml(b)}</span>`).join('');
   }
 
@@ -2797,6 +2915,8 @@
     const doneTasks = state.tasks.filter(t => t.done).length;
     const openTasks = state.tasks.filter(t => !t.done).length;
     const activeReminders = state.reminders.filter(r => r.enabled).length;
+    const goals = profileGoals();
+    const goalsDone = goals.filter(g => g.progress >= 100).length;
     const items = [
       { value: userMsgs, label: 'mensagens suas' },
       { value: state.notes.length, label: 'anotações' },
@@ -2805,6 +2925,8 @@
       { value: state.moods.length, label: 'registros de humor' },
       { value: activeReminders, label: 'lembretes ativos' },
       { value: state.favorites.length, label: 'conselhos salvos' },
+      { value: goalsDone, label: 'metas concluídas' },
+      { value: computeStreak(), label: 'dias seguidos' },
       { value: profileDaysWithLuna(), label: 'dias com a Luna' }
     ];
     profileStats.innerHTML = items.map(item => `
@@ -2822,7 +2944,16 @@
     setBirthdayFields(state.settings.birthday);
     profileSignSelect.value = ZODIAC[state.settings.zodiac] ? state.settings.zodiac : '';
     profileBioInput.value = state.settings.bio || '';
-    if (profileAvatarImg) profileAvatarImg.src = state.settings.avatar || 'avatar-luna.svg';
+    const hasPhoto = !!state.settings.avatar;
+    if (profileAvatarImg) {
+      profileAvatarImg.src = hasPhoto ? state.settings.avatar : 'avatar-luna.svg';
+      profileAvatarImg.style.display = hasPhoto ? '' : 'none';
+    }
+    if (profileAvatarInitials) {
+      profileAvatarInitials.hidden = hasPhoto;
+      profileAvatarInitials.textContent = profileInitials();
+    }
+    if (profilePersonalizeToggle) profilePersonalizeToggle.checked = profilePersonalizeOn();
     const display = getDisplayName();
     profileHeroName.textContent = display || 'Seu perfil';
     const sign = state.settings.zodiac ? ZODIAC[state.settings.zodiac] : null;
@@ -2833,6 +2964,9 @@
     profileHeroMeta.textContent = meta.join(' • ') || 'Preencha seus dados abaixo.';
     renderProfileBadges();
     renderProfileStats();
+    renderProfileInterests();
+    renderProfileGoals();
+    renderProfileActivity();
   }
 
   function saveProfile() {
@@ -2854,6 +2988,7 @@
     if (!ZODIAC[sign]) sign = '';
     if (!sign && state.settings.birthday) sign = zodiacFromBirthday(state.settings.birthday);
     state.settings.zodiac = sign;
+    if (profilePersonalizeToggle) state.settings.personalize = profilePersonalizeToggle.checked;
     saveState();
     if (userNameInput) userNameInput.value = state.settings.userName;
     renderProfile();
@@ -2939,6 +3074,374 @@
     saveState();
     renderProfile();
     showToast('Foto removida.');
+  }
+
+  // ---------- Perfil 2.0: interesses, metas, jornada e personalização ----------
+  const INTEREST_SUGGESTIONS = [
+    'música', 'leitura', 'cinema', 'séries', 'treino', 'corrida', 'yoga', 'meditação',
+    'viagem', 'culinária', 'games', 'fotografia', 'tecnologia', 'arte', 'natureza',
+    'pets', 'família', 'amigos', 'dinheiro', 'estudos', 'caminhada', 'dança', 'café', 'plantas'
+  ];
+
+  // Dicas leves que combinam com o interesse escolhido
+  const INTEREST_TIPS = [
+    { keys: ['musica', 'cantor', 'canta', 'banda', 'rock', 'pop', 'sertanejo', 'forro', 'mpb', 'samba', 'pagode', 'bossa', 'trap', 'funk', 'reggae', 'classico', 'soul'], tip: 'Que tal ouvir uma música que combine com o seu gosto?' },
+    { keys: ['leitura', 'livro', 'ler', 'resenha', 'poesia'], tip: 'Uma página de leitura já muda o ritmo do dia.' },
+    { keys: ['treino', 'academia', 'musculacao', 'exercicio', 'corrida', 'caminhada', 'esporte', 'yoga', 'pilates', 'natacao'], tip: 'Um movimento de 10 minutos já conta como progresso.' },
+    { keys: ['viagem', 'turismo', 'passeio', 'rota'], tip: 'Planejar um passeio curto por aqui já vale.' },
+    { keys: ['culinaria', 'cozinhar', 'cozinha', 'receita', 'comida', 'bolo'], tip: 'Uma receita nova pode ser o plano da semana.' },
+    { keys: ['game', 'games', 'jogo', 'jogar', 'videogame'], tip: 'Uma partida rápida também pode ajudar a relaxar.' },
+    { keys: ['serie', 'filme', 'cinema', 'netflix'], tip: 'Um episódio curtinho pode adoçar o dia.' },
+    { keys: ['planta', 'plantas', 'jardim', 'natureza', 'praia', 'parque'], tip: 'Um pouco de verde faz bem para a cabeça.' },
+    { keys: ['familia', 'filho', 'filha', 'pai', 'mae', 'amigo', 'amigos'], tip: 'Um carinho para alguém que você gosta também alimenta você.' },
+    { keys: ['dinheiro', 'financas', 'economia'], tip: 'Um passo pequeno no orçamento já muda o mês.' },
+    { keys: ['estudos', 'estudar', 'curso', 'aprender'], tip: 'Meia hora de estudo focado rende mais que duas horas dispersas.' },
+    { keys: ['meditacao', 'yoga', 'respirar', 'calma'], tip: 'Um minuto de respiração agora já muda o tom do dia.' },
+    { keys: ['tecnologia', 'programar', 'codigo', 'computador'], tip: 'Uma ideia nova de projeto pode render bons dias.' },
+    { keys: ['arte', 'desenho', 'desenhar', 'pintura', 'fotografia'], tip: 'Criar alguma coisa hoje dá um eixo pro dia.' },
+    { keys: ['pets', 'cachorro', 'gato'], tip: 'Um carinho do seu pet já melhora o humor na hora.' }
+  ];
+
+  function profileInterests() {
+    return sanitizeInterests(state.settings.interests);
+  }
+
+  function profileGoals() {
+    return sanitizeGoals(state.settings.goals);
+  }
+
+  function profilePersonalizeOn() {
+    return state.settings.personalize !== false;
+  }
+
+  function nextGoal() {
+    const open = profileGoals().filter(g => g.progress < 100);
+    if (!open.length) return null;
+    return open.slice().sort((a, b) => (b.progress - a.progress) || (a.createdAt < b.createdAt ? -1 : 1))[0];
+  }
+
+  function profileInitials() {
+    const name = getDisplayName();
+    if (!name) return '•';
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (!parts.length) return '•';
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  }
+
+  function isBirthdayToday() {
+    const m = String(state.settings.birthday || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return false;
+    const now = new Date();
+    return now.getMonth() + 1 === parseInt(m[2], 10) && now.getDate() === parseInt(m[3], 10);
+  }
+
+  function daysUntilBirthday() {
+    const m = String(state.settings.birthday || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return -1;
+    const month = parseInt(m[2], 10);
+    const day = parseInt(m[3], 10);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let next = new Date(now.getFullYear(), month - 1, day);
+    if (next < today) next = new Date(now.getFullYear() + 1, month - 1, day);
+    return Math.round((next - today) / 86400000);
+  }
+
+  function activityByDay() {
+    const map = {};
+    const add = (iso) => {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return;
+      const key = dayKey(d);
+      map[key] = (map[key] || 0) + 1;
+    };
+    state.messages.forEach(m => add(m.time));
+    state.notes.forEach(n => add(n.time));
+    state.tasks.forEach(t => add(t.time));
+    state.moods.forEach(m => add(m.time));
+    state.favorites.forEach(f => add(f.time));
+    return map;
+  }
+
+  function computeStreak() {
+    const map = activityByDay();
+    const cursor = new Date();
+    if (!map[dayKey(cursor)]) cursor.setDate(cursor.getDate() - 1);
+    let streak = 0;
+    while (map[dayKey(cursor)]) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function last7DaysActivity() {
+    const map = activityByDay();
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const key = dayKey(d);
+      days.push({
+        key,
+        label: d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', ''),
+        count: map[key] || 0
+      });
+    }
+    return days;
+  }
+
+  function pickInterestTip() {
+    const interests = profileInterests();
+    if (!interests.length) return '';
+    for (const interest of interests) {
+      const key = normalize(interest);
+      for (const entry of INTEREST_TIPS) {
+        if (entry.keys.some(k => key.includes(k))) return entry.tip;
+      }
+    }
+    return `Que tal dar uma atenção para ${interests[0]} hoje?`;
+  }
+
+  function interestMusicPool() {
+    const map = [
+      { keys: ['sertanejo', 'sertan'], re: /sertan|modão/i },
+      { keys: ['forro'], re: /forr/i },
+      { keys: ['mpb'], re: /mpb/i },
+      { keys: ['samba', 'pagode'], re: /samba|pagode/i },
+      { keys: ['bossa'], re: /bossa/i },
+      { keys: ['soul', 'funk', 'rap'], re: /soul|funk|rap/i },
+      { keys: ['pop'], re: /pop/i },
+      { keys: ['rock'], re: /rock/i },
+      { keys: ['classico', 'instrumental'], re: /clássic|classic|erato|mozart|piano/i }
+    ];
+    const interests = profileInterests();
+    for (const interest of interests) {
+      const key = normalize(interest);
+      for (const entry of map) {
+        if (entry.keys.some(k => key.includes(k))) {
+          const pool = MUSIC.filter(m => entry.re.test(m.vibe + ' ' + m.artist + ' ' + m.title));
+          if (pool.length) return pool;
+        }
+      }
+    }
+    return null;
+  }
+
+  function profileSummaryText() {
+    const lines = ['Meu perfil da Luna 🌙'];
+    const name = getDisplayName();
+    if (name) lines.push(name);
+    const sign = state.settings.zodiac ? ZODIAC[state.settings.zodiac] : null;
+    if (sign) lines.push(`${sign.emoji} ${sign.name}`);
+    const interests = profileInterests();
+    if (interests.length) lines.push(`Interesses: ${interests.join(', ')}`);
+    const goals = profileGoals();
+    if (goals.length) lines.push(`Metas: ${goals.map(g => `${g.title} (${g.progress}%)`).join('; ')}`);
+    lines.push(`${profileDaysWithLuna()} dia(s) com a Luna • sequência de ${computeStreak()} dia(s)`);
+    return lines.join('\n');
+  }
+
+  function renderProfileInterests() {
+    if (!profileInterestsList) return;
+    const interests = profileInterests();
+    profileInterestsList.innerHTML = interests.length
+      ? interests.map(i => `<button class="profile-chip active" type="button" data-interest="${escapeHtml(i)}">${escapeHtml(i)} <span aria-hidden="true">×</span></button>`).join('')
+      : '<p class="empty-state">Nenhum interesse ainda. Toque numa sugestão ou escreva o seu.</p>';
+    profileInterestsList.querySelectorAll('[data-interest]').forEach(btn => {
+      btn.addEventListener('click', () => removeInterest(btn.dataset.interest));
+    });
+
+    if (!profileInterestSuggestions) return;
+    profileInterestSuggestions.innerHTML = INTEREST_SUGGESTIONS
+      .filter(s => !interests.includes(s))
+      .slice(0, 14)
+      .map(s => `<button class="profile-chip" type="button" data-suggestion="${escapeHtml(s)}">+ ${escapeHtml(s)}</button>`)
+      .join('');
+    profileInterestSuggestions.querySelectorAll('[data-suggestion]').forEach(btn => {
+      btn.addEventListener('click', () => addInterest(btn.dataset.suggestion));
+    });
+  }
+
+  function renderProfileGoals() {
+    if (!profileGoalsList) return;
+    const goals = profileGoals();
+    if (!goals.length) {
+      profileGoalsList.innerHTML = '<p class="empty-state">Nenhuma meta ainda. Escreva uma e acompanhe o progresso aqui.</p>';
+      return;
+    }
+    profileGoalsList.innerHTML = goals.map(g => {
+      const done = g.progress >= 100;
+      return `
+        <div class="profile-goal${done ? ' done' : ''}">
+          <div class="profile-goal-head">
+            <span class="profile-goal-title">${escapeHtml(g.title)}</span>
+            <span class="profile-goal-progress">${g.progress}%</span>
+          </div>
+          <div class="profile-goal-bar"><span style="width:${g.progress}%"></span></div>
+          <div class="profile-goal-actions">
+            <button class="btn ghost small" type="button" data-goal-progress="-10" data-id="${escapeHtml(g.id)}">-10%</button>
+            <button class="btn ghost small" type="button" data-goal-progress="10" data-id="${escapeHtml(g.id)}">+10%</button>
+            <button class="btn ghost small" type="button" data-goal-complete="1" data-id="${escapeHtml(g.id)}">${done ? 'Reabrir' : 'Concluir'}</button>
+            <button class="btn ghost small danger" type="button" data-goal-delete="1" data-id="${escapeHtml(g.id)}">Excluir</button>
+          </div>
+        </div>`;
+    }).join('');
+    profileGoalsList.querySelectorAll('[data-goal-progress]').forEach(btn => {
+      btn.addEventListener('click', () => updateGoalProgress(btn.dataset.id, parseInt(btn.dataset.goalProgress, 10) || 0));
+    });
+    profileGoalsList.querySelectorAll('[data-goal-complete]').forEach(btn => {
+      btn.addEventListener('click', () => toggleGoalDone(btn.dataset.id));
+    });
+    profileGoalsList.querySelectorAll('[data-goal-delete]').forEach(btn => {
+      btn.addEventListener('click', () => deleteGoal(btn.dataset.id));
+    });
+  }
+
+  function renderProfileActivity() {
+    if (!profileActivityChart) return;
+    const days = last7DaysActivity();
+    const max = Math.max(1, ...days.map(d => d.count));
+    profileActivityChart.innerHTML = days.map(d => `
+      <div class="profile-chart-col">
+        <div class="profile-chart-bar" title="${d.count} atividade(s)">
+          <span style="height:${Math.round((d.count / max) * 100)}%"></span>
+        </div>
+        <span class="profile-chart-label">${escapeHtml(d.label)}</span>
+        <span class="profile-chart-count">${d.count}</span>
+      </div>`).join('');
+    if (!profileWeekSummary) return;
+    const total = days.reduce((sum, d) => sum + d.count, 0);
+    const activeDays = days.filter(d => d.count > 0).length;
+    const streak = computeStreak();
+    profileWeekSummary.textContent = `Nesta semana você registrou ${total} atividade(s) em ${activeDays} de 7 dia(s). Sequência atual: ${streak} dia(s) seguidas com a Luna.`;
+  }
+
+  function addInterest(value) {
+    const list = profileInterests();
+    const clean = String(value || '').trim().toLowerCase();
+    if (!clean) return false;
+    if (clean.length < 2 || clean.length > 24) {
+      showToast('Escreva um interesse de 2 a 24 letras.');
+      return false;
+    }
+    if (list.includes(clean)) {
+      showToast('Esse interesse já está na lista.');
+      return false;
+    }
+    if (list.length >= 12) {
+      showToast('Você pode ter até 12 interesses.');
+      return false;
+    }
+    state.settings.interests = sanitizeInterests([...list, clean]);
+    saveState();
+    renderProfileInterests();
+    renderProfileBadges();
+    showToast(`Interesse "${clean}" adicionado.`);
+    return true;
+  }
+
+  function removeInterest(value) {
+    const clean = String(value || '').trim().toLowerCase();
+    state.settings.interests = sanitizeInterests(profileInterests().filter(i => i !== clean));
+    saveState();
+    renderProfileInterests();
+    renderProfileBadges();
+    showToast('Interesse removido.');
+  }
+
+  function addGoal(title) {
+    const clean = String(title || '').trim().slice(0, 60);
+    if (!clean) {
+      showToast('Escreva a meta.');
+      return false;
+    }
+    const goals = profileGoals();
+    if (goals.length >= 20) {
+      showToast('Você pode ter até 20 metas.');
+      return false;
+    }
+    state.settings.goals = sanitizeGoals([...goals, { id: uid(), title: clean, progress: 0, createdAt: nowISO(), doneAt: '' }]);
+    saveState();
+    renderProfileGoals();
+    showToast('Meta adicionada.');
+    return true;
+  }
+
+  function updateGoalProgress(id, delta) {
+    const goals = profileGoals();
+    const goal = goals.find(g => g.id === id);
+    if (!goal) return;
+    goal.progress = Math.max(0, Math.min(100, goal.progress + delta));
+    goal.doneAt = goal.progress >= 100 ? (goal.doneAt || nowISO()) : '';
+    state.settings.goals = sanitizeGoals(goals);
+    saveState();
+    renderProfileGoals();
+    renderProfileStats();
+  }
+
+  function toggleGoalDone(id) {
+    const goals = profileGoals();
+    const goal = goals.find(g => g.id === id);
+    if (!goal) return;
+    const wasDone = goal.progress >= 100;
+    goal.progress = wasDone ? 0 : 100;
+    goal.doneAt = wasDone ? '' : nowISO();
+    state.settings.goals = sanitizeGoals(goals);
+    saveState();
+    renderProfileGoals();
+    renderProfileStats();
+    showToast(wasDone ? 'Meta reaberta.' : 'Meta concluída! 🎉');
+  }
+
+  function deleteGoal(id) {
+    state.settings.goals = sanitizeGoals(profileGoals().filter(g => g.id !== id));
+    saveState();
+    renderProfileGoals();
+    renderProfileStats();
+    showToast('Meta excluída.');
+  }
+
+  function copyProfileText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('Perfil copiado!'))
+          .catch(() => copyProfileFallback(text));
+        return;
+      }
+    } catch (e) { /* segue para o fallback */ }
+    copyProfileFallback(text);
+  }
+
+  function copyProfileFallback(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand('copy');
+      showToast('Perfil copiado!');
+    } catch (e) {
+      showToast('Não foi possível copiar. Selecione o texto à mão.');
+    }
+    document.body.removeChild(ta);
+  }
+
+  function shareProfile() {
+    const text = profileSummaryText();
+    if (profileShareText) profileShareText.value = text;
+    if (profileShareBox) profileShareBox.style.display = '';
+    try {
+      if (navigator.share) {
+        navigator.share({ title: 'Meu perfil da Luna', text }).catch(() => {});
+        return;
+      }
+    } catch (e) { /* segue para o fallback */ }
+    copyProfileText(text);
   }
 
   function loadSettingsForm() {
@@ -3182,6 +3685,8 @@
           autoBackups: Array.isArray(parsed.autoBackups) ? parsed.autoBackups.slice(0, 10) : base.autoBackups,
           dailyAdvice: (parsed.dailyAdvice && typeof parsed.dailyAdvice === 'object') ? parsed.dailyAdvice : base.dailyAdvice
         };
+        state.settings.interests = sanitizeInterests(state.settings.interests);
+        state.settings.goals = sanitizeGoals(state.settings.goals);
         saveState();
         applyTheme();
         applyFontSize();
@@ -3560,6 +4065,31 @@
     [profileBirthDay, profileBirthMonth, profileBirthYear].forEach(select => {
       if (select) select.addEventListener('change', autoFillZodiacFromBirthday);
     });
+    if (profileAddInterestBtn) profileAddInterestBtn.addEventListener('click', () => {
+      if (addInterest(profileInterestInput.value)) profileInterestInput.value = '';
+    });
+    if (profileInterestInput) profileInterestInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (addInterest(profileInterestInput.value)) profileInterestInput.value = '';
+      }
+    });
+    if (profileAddGoalBtn) profileAddGoalBtn.addEventListener('click', () => {
+      if (addGoal(profileGoalInput.value)) profileGoalInput.value = '';
+    });
+    if (profileGoalInput) profileGoalInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (addGoal(profileGoalInput.value)) profileGoalInput.value = '';
+      }
+    });
+    if (profilePersonalizeToggle) profilePersonalizeToggle.addEventListener('change', () => {
+      state.settings.personalize = profilePersonalizeToggle.checked;
+      saveState();
+      showToast(profilePersonalizeToggle.checked ? 'Vou usar seu perfil nas respostas.' : 'Não vou mais usar seu perfil nas respostas.');
+    });
+    if (profileShareBtn) profileShareBtn.addEventListener('click', shareProfile);
+    if (profileShareCopyBtn) profileShareCopyBtn.addEventListener('click', () => copyProfileText(profileShareText.value || profileSummaryText()));
     if (exportDataBtn) exportDataBtn.addEventListener('click', exportData);
     if (importDataBtn && importFileInput) {
       importDataBtn.addEventListener('click', () => importFileInput.click());

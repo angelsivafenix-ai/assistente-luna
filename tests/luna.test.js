@@ -676,3 +676,135 @@ test('atualização: aviso automático, botão de download do APK e ponte nativa
   await sleep(120);
   assert.ok(opened.some(u => /luna-1\.7\.3\.apk$/.test(u)), 'deve abrir o link direto do APK');
 });
+
+test('perfil: interesses podem ser adicionados, removidos e usados pela Luna', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(80);
+
+  const suggestion = doc.querySelector('#profileInterestSuggestions [data-suggestion]');
+  const value = suggestion.dataset.suggestion;
+  suggestion.click();
+  await sleep(80);
+  assert.ok(getState(w).settings.interests.includes(value));
+  assert.ok(doc.querySelector(`#profileInterestsList [data-interest="${value}"]`));
+
+  doc.querySelector('#profileInterestInput').value = 'cerâmica';
+  doc.querySelector('#profileAddInterestBtn').click();
+  await sleep(80);
+  assert.ok(getState(w).settings.interests.includes('cerâmica'));
+
+  doc.querySelector(`#profileInterestsList [data-interest="${value}"]`).click();
+  await sleep(80);
+  assert.ok(!getState(w).settings.interests.includes(value));
+
+  const r = await ask(w, 'meus interesses');
+  assert.match(r, /cerâmica/);
+});
+
+test('perfil: metas criadas na tela podem ser concluídas pelo chat', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(80);
+
+  doc.querySelector('#profileGoalInput').value = 'caminhar 20 minutos';
+  doc.querySelector('#profileAddGoalBtn').click();
+  await sleep(80);
+  const goals = getState(w).settings.goals;
+  assert.equal(goals.length, 1);
+  assert.equal(goals[0].title, 'caminhar 20 minutos');
+  assert.equal(goals[0].progress, 0);
+
+  const plus = doc.querySelector('#profileGoalsList [data-goal-progress="10"]');
+  plus.click();
+  await sleep(60);
+  assert.equal(getState(w).settings.goals[0].progress, 10);
+
+  let r = await ask(w, 'minhas metas');
+  assert.match(r, /caminhar 20 minutos/);
+
+  r = await ask(w, 'concluir meta caminhar');
+  assert.match(r, /Meta concluída/);
+  assert.equal(getState(w).settings.goals[0].progress, 100);
+});
+
+test('perfil: a Luna usa o birthday, o apelido e o toggle de personalização', async (t) => {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const w = await ready(t, {
+    settings: {
+      userName: 'Ana', nickname: 'Aninha', birthday: today, zodiac: 'cancer',
+      interests: ['leitura'], personalize: true, onboarded: true
+    },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  const welcome = doc.querySelector('#chatMessages').textContent;
+  assert.match(welcome, /Aninha/);
+  assert.match(welcome, /aniversário/i);
+
+  const r = await ask(w, 'estou triste');
+  assert.match(r, /leitura/i);
+
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(80);
+  const toggle = doc.querySelector('#profilePersonalizeToggle');
+  assert.equal(toggle.checked, true);
+  toggle.checked = false;
+  toggle.dispatchEvent(new w.Event('change'));
+  await sleep(60);
+  assert.equal(getState(w).settings.personalize, false);
+
+  const r2 = await ask(w, 'estou triste');
+  assert.doesNotMatch(r2, /Uma página de leitura/);
+});
+
+test('perfil: jornada mostra gráfico de 7 dias, sequência e resumo', async (t) => {
+  const day = (offset) => {
+    const d = new Date();
+    d.setDate(d.getDate() - offset);
+    return d.toISOString();
+  };
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [
+      { role: 'user', text: 'oi', time: day(0) },
+      { role: 'assistant', text: 'olá', time: day(0) },
+      { role: 'user', text: 'tudo bem?', time: day(1) }
+    ],
+    notes: [{ id: 'n1', text: 'nota', time: day(0) }],
+    tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(80);
+  assert.equal(doc.querySelectorAll('#profileActivityChart .profile-chart-col').length, 7);
+  assert.match(doc.querySelector('#profileWeekSummary').textContent, /Sequência atual/);
+  assert.match(doc.querySelector('#profileBadges').textContent, /dias seguidos/);
+});
+
+test('perfil: compartilhar mostra o resumo com nome, signo e interesses', async (t) => {
+  const w = await ready(t, {
+    settings: {
+      userName: 'Ana', nickname: 'Aninha', zodiac: 'cancer',
+      interests: ['leitura', 'música'], personalize: true, onboarded: true
+    },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(80);
+  doc.querySelector('#profileShareBtn').click();
+  await sleep(80);
+  const box = doc.querySelector('#profileShareBox');
+  assert.notEqual(box.style.display, 'none');
+  const text = doc.querySelector('#profileShareText').value;
+  assert.match(text, /Aninha/);
+  assert.match(text, /Câncer/);
+  assert.match(text, /leitura/);
+});

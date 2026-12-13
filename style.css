@@ -1128,6 +1128,141 @@ body.light .message.user .msg-avatar {
 #profileBirthYear {
   flex: 0 0 88px;
 }
+
+/* Interesses, metas e gráfico */
+.profile-avatar-initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--primary-2);
+  background: linear-gradient(135deg, var(--primary-soft), var(--bg-elev-2));
+  letter-spacing: 1px;
+}
+.profile-avatar-initials[hidden] {
+  display: none;
+}
+.profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.profile-chip {
+  border: 1px solid var(--border);
+  background: var(--bg-elev-2);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.profile-chip:hover {
+  border-color: var(--primary);
+  color: var(--primary-2);
+}
+.profile-chip.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-2);
+}
+.profile-goals {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.profile-goal {
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.profile-goal.done {
+  border-color: var(--primary);
+}
+.profile-goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.profile-goal-title {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.profile-goal.done .profile-goal-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+.profile-goal-progress {
+  font-size: 0.78rem;
+  color: var(--primary-2);
+  font-weight: 700;
+}
+.profile-goal-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  overflow: hidden;
+  margin: 8px 0 10px;
+}
+.profile-goal-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--primary), var(--primary-2));
+  transition: width var(--transition);
+}
+.profile-goal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.profile-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 140px;
+  margin-top: 8px;
+}
+.profile-chart-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+.profile-chart-bar {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  background: var(--bg-elev-2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.profile-chart-bar span {
+  display: block;
+  width: 100%;
+  min-height: 3px;
+  background: linear-gradient(180deg, var(--primary-2), var(--primary));
+  border-radius: 8px;
+  transition: height var(--transition);
+}
+.profile-chart-label {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  text-transform: capitalize;
+}
+.profile-chart-count {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
 @media (max-width: 700px) {
   .profile-hero {
     align-items: flex-start;

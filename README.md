@@ -12,7 +12,8 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 - **Horóscopo**: mensagem do dia por signo, cor/número/clima do dia e compatibilidade entre dois signos.
 - **Música do dia e alto astral**: a Luna indica músicas alegres e de alto astral (MPB, soul, pagode, bossa nova, pop, forró...) e tem uma "música do dia" que muda todo dia.
 - **Personalização**: nome, apelido, foto de perfil, aniversário (com descoberta automática do signo), bio, tom da assistente (amigável/direta/motivacional), tema claro/escuro, tamanho do texto, cor de destaque e voz (TTS).
-- **Perfil e jornada**: aba *Perfil* com seus dados, estatísticas de uso (mensagens, notas, tarefas, humor, lembretes, conselhos salvos e dias com a Luna) e uma seção "Sobre a Luna".
+- **Perfil e jornada**: aba *Perfil* com seus dados, foto (ou iniciais), interesses, metas com progresso, estatísticas de uso, gráfico dos últimos 7 dias, sequência de dias usando a Luna e uma seção "Sobre a Luna".
+- **Luna usa seu perfil**: com o botão "Usar meu perfil nas respostas" ligado, ela usa seu apelido, signo, aniversário, interesses e metas nas respostas, nas sugestões de música e nos conselhos (você pode desligar quando quiser).
 - **Onboarding**: primeiro uso com nome e signo, editável depois em Configurações.
 - **Tags personalizadas**: crie, renome e exclua tags; elas valem para notas e tarefas e alimentam os filtros e as sugestões.
 - **Backup automático local**: pontos de restauração automáticos (até 5) que você pode criar na hora, restaurar ou excluir; a Luna também lembra de exportar uma cópia.
@@ -35,6 +36,8 @@ Assistente virtual completa (em português) com conversa, conselhos, anotações
 | Horóscopo | "horóscopo de áries" / "meu horóscopo" |
 | Música | "indique uma música de alto astral" / "música do dia" |
 | Seu nome / tom | "meu nome é Ana" / "tom direto" |
+| Perfil / metas | "meu perfil" / "minhas metas" / "adicionar meta dormir cedo" / "concluir meta dormir" |
+| Interesses | "meus interesses" / "meu aniversário" |
 | Respiração | "fazer exercício de respiração" |
 | Conversa | "limpar conversa" |
 | Hora/data | "que horas são?" / "que dia é hoje?" |

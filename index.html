@@ -416,6 +416,7 @@
           <div class="card profile-hero">
             <div class="profile-avatar-wrap">
               <img id="profileAvatarImg" class="profile-avatar" src="avatar-luna.svg" alt="Avatar do perfil" />
+              <div id="profileAvatarInitials" class="profile-avatar profile-avatar-initials" hidden>•</div>
               <label class="profile-avatar-edit" for="profileAvatarInput" title="Trocar foto" aria-label="Trocar foto">📷</label>
               <input id="profileAvatarInput" type="file" accept="image/*" style="display:none" />
             </div>
@@ -423,6 +424,16 @@
               <h3 id="profileHeroName">Seu perfil</h3>
               <p id="profileHeroMeta" class="field-hint">Preencha seus dados abaixo.</p>
               <div class="profile-badges" id="profileBadges"></div>
+              <div class="form-actions" style="margin-top:12px;">
+                <button class="btn ghost" id="profileShareBtn" type="button">Compartilhar perfil</button>
+                <button class="btn ghost" id="profileRemoveAvatarBtn" type="button">Remover foto</button>
+              </div>
+              <div id="profileShareBox" style="display:none; margin-top:12px;">
+                <textarea id="profileShareText" class="input" rows="5" readonly></textarea>
+                <div class="form-actions" style="margin-top:8px;">
+                  <button class="btn ghost" id="profileShareCopyBtn" type="button">Copiar texto</button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -483,15 +494,50 @@
             <p class="field-hint">Gostos, momento de vida, o que te faz bem...</p>
             <textarea id="profileBioInput" class="input" rows="4" maxlength="400" placeholder="Ex.: amo música, estou aprendendo a cozinhar, procuro mais calma no dia a dia..."></textarea>
 
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="profilePersonalizeToggle">Usar meu perfil nas respostas</label>
+                <p class="field-hint">Quando ligado, a Luna usa seu nome, signo, interesses e metas nas conversas.</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="profilePersonalizeToggle" />
+                <span class="toggle-ui" aria-hidden="true"></span>
+              </label>
+            </div>
+
             <div class="form-actions">
               <button class="btn primary" id="profileSaveBtn" type="button">Salvar perfil</button>
-              <button class="btn ghost" id="profileRemoveAvatarBtn" type="button">Remover foto</button>
             </div>
+          </div>
+
+          <div class="card settings-card">
+            <h3 class="card-title">Interesses</h3>
+            <p class="field-hint">O que você gosta. A Luna usa para indicar músicas, conselhos e perguntas personalizadas.</p>
+            <div class="form-actions" style="margin-top:10px;">
+              <input id="profileInterestInput" class="input" type="text" maxlength="24" placeholder="Ex.: música, leitura, corrida..." />
+              <button class="btn ghost" id="profileAddInterestBtn" type="button">Adicionar</button>
+            </div>
+            <div class="profile-chips" id="profileInterestsList"></div>
+            <p class="field-hint" style="margin-top:14px;">Sugestões — toque para adicionar ou remover:</p>
+            <div class="profile-chips" id="profileInterestSuggestions"></div>
+          </div>
+
+          <div class="card settings-card">
+            <h3 class="card-title">Metas</h3>
+            <p class="field-hint">Metas simples para acompanhar o progresso.</p>
+            <div class="form-actions" style="margin-top:10px;">
+              <input id="profileGoalInput" class="input" type="text" maxlength="60" placeholder="Ex.: dormir antes da meia-noite" />
+              <button class="btn ghost" id="profileAddGoalBtn" type="button">Adicionar meta</button>
+            </div>
+            <div class="profile-goals" id="profileGoalsList"></div>
           </div>
 
           <div class="card settings-card">
             <h3 class="card-title">Sua jornada com a Luna</h3>
             <div class="profile-stats" id="profileStats"></div>
+            <h4 class="section-title" style="margin-top:18px;">Últimos 7 dias</h4>
+            <div class="profile-chart" id="profileActivityChart"></div>
+            <p class="field-hint" id="profileWeekSummary" style="margin-top:10px;"></p>
           </div>
 
           <div class="card settings-card">

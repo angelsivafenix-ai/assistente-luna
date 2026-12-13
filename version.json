@@ -1,6 +1,6 @@
 {
-  "version": "1.7.3",
+  "version": "1.8.0",
   "name": "Luna",
-  "releaseNotes": "Atualização do app Android: agora a Luna avisa sozinha quando sai uma nova versão e o botão \"Baixar atualização\" baixa o APK direto para o celular (sem abrir a página da release). A versão instalada aparece em Configurações.",
+  "releaseNotes": "Perfil turbinado: a Luna agora usa seu perfil de verdade (apelido, signo, aniversário, interesses e metas) nas respostas, nos conselhos e nas músicas — com um botão para ligar e desligar. Novos interesses com sugestões, metas com progresso, avatar com iniciais, gráfico de 7 dias, sequência de dias e resumo para compartilhar.",
   "releaseUrl": "https://github.com/cleberleonheart-maker/luna-assistente-/releases/latest"
 }
