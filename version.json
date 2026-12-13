@@ -1,6 +1,6 @@
 {
-  "version": "1.8.2",
+  "version": "1.8.3",
   "name": "Luna",
-  "releaseNotes": "Corrigido no app Android: o seletor de arquivos finalmente abre. Agora dá para importar o backup JSON e trocar a foto do perfil de dentro do app (antes o seletor nem aparecia). A importação mostra quantos itens foram importados.",
+  "releaseNotes": "No app Android: o Exportar backup agora grava o arquivo de verdade na pasta Downloads (antes o WebView não conseguia salvar). E a atualização da interface chega sem baixar APK: ao abrir o app aparece \"Nova versão do app — toque para atualizar\" e um toque recarrega tudo.",
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }

@@ -86,6 +86,9 @@ public class MainActivity extends Activity {
         web.setDownloadListener(new android.webkit.DownloadListener() {
             @Override
             public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+                // arquivos "blob:"/"data:" são gerados pela própria página
+                // (exportação de backup): o save nativo cuida deles.
+                if (url == null || url.startsWith("blob:") || url.startsWith("data:")) return;
                 downloadOrOpen(url);
             }
         });
@@ -201,6 +204,43 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
+    /** Grava um arquivo na pasta Downloads (MediaStore no Android 10+). */
+    private boolean writeToDownloads(String fileName, String content) {
+        try {
+            byte[] bytes = content.getBytes("UTF-8");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                android.content.ContentValues values = new android.content.ContentValues();
+                values.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, fileName);
+                values.put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/json");
+                values.put(android.provider.MediaStore.Downloads.IS_PENDING, 1);
+                Uri item = getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (item == null) return false;
+                java.io.OutputStream os = getContentResolver().openOutputStream(item);
+                if (os == null) return false;
+                os.write(bytes);
+                os.flush();
+                os.close();
+                values.clear();
+                values.put(android.provider.MediaStore.Downloads.IS_PENDING, 0);
+                getContentResolver().update(item, values, null, null);
+                return true;
+            }
+            // Android 9 ou anterior: pasta Downloads do app (sem permissão extra)
+            java.io.File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (dir == null) dir = getFilesDir();
+            if (!dir.exists() && !dir.mkdirs()) return false;
+            java.io.File file = new java.io.File(dir, fileName);
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(file);
+            fos.write(bytes);
+            fos.flush();
+            fos.close();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /** Ponte JavaScript <-> Android para os lembretes nativos. */
     public class LunaBridge {
         private final Context context;
@@ -235,6 +275,33 @@ public class MainActivity extends Activity {
                     downloadOrOpen(url.trim());
                 }
             });
+        }
+
+        /**
+         * Grava um arquivo de texto (backup JSON) na pasta Downloads.
+         * O WebView não consegue baixar arquivos "blob:", então a página
+         * envia o conteúdo para cá.
+         */
+        @JavascriptInterface
+        public boolean saveTextFile(final String fileName, final String content) {
+            if (fileName == null || fileName.trim().isEmpty() || content == null) return false;
+            String safeName = fileName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+            if (!safeName.toLowerCase().endsWith(".json")) safeName = safeName + ".json";
+            try {
+                boolean ok = writeToDownloads(safeName, content);
+                final boolean saved = ok;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(MainActivity.this,
+                                saved ? "Backup salvo na pasta Downloads" : "Não foi possível salvar o arquivo",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+                return ok;
+            } catch (Exception e) {
+                return false;
+            }
         }
 
         @JavascriptInterface

@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '1.8.2';
+  const APP_VERSION = '1.8.3';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -3641,11 +3641,27 @@
   function exportData() {
     try {
       const data = JSON.stringify(state, null, 2);
+      const fileName = `luna-backup-${dayKey()}.json`;
+      // No APK o WebView não sabe gravar arquivo: a parte nativa salva na pasta Downloads.
+      const bridge = nativeBridge();
+      if (bridge && typeof bridge.saveTextFile === 'function') {
+        let ok = false;
+        try { ok = !!bridge.saveTextFile(fileName, data); } catch (e) { ok = false; }
+        if (ok) {
+          state.settings.lastExportAt = new Date().toISOString();
+          saveState({ skipAutoBackup: true });
+          renderAutoBackups();
+          showToast('Backup salvo na pasta Downloads.');
+          return;
+        }
+        showToast('Não foi possível salvar o arquivo. Tente pelo Chrome.');
+        return;
+      }
       const blob = new Blob([data], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `luna-backup-${dayKey()}.json`;
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3847,6 +3863,25 @@
         openUpdateDownload();
       }
     });
+  }
+
+  // Atualização do APP WEB (sem baixar APK): o conteúdo vem do GitHub Pages,
+  // então basta recarregar a página para usar a versão nova.
+  async function checkWebUpdate() {
+    try {
+      const res = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const latest = normalizeVersion(data.version || '');
+      if (!latest || compareVersions(latest, APP_VERSION) <= 0) return;
+      showToast(`Nova versão do app (v${latest}) — toque para atualizar`, {
+        label: 'Atualizar',
+        onClick: () => {
+          checkServiceWorkerUpdate(true);
+          setTimeout(() => window.location.reload(), 600);
+        }
+      });
+    } catch (e) { /* offline: nada a fazer */ }
   }
 
   async function checkForUpdates(manual = true) {
@@ -4182,7 +4217,10 @@
       });
       // checa por versão nova quando o app volta para o primeiro plano
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') checkServiceWorkerUpdate();
+        if (document.visibilityState === 'visible') {
+          checkServiceWorkerUpdate();
+          checkWebUpdate();
+        }
       });
     }
   }
@@ -4263,6 +4301,7 @@
     if (appVersionLabel) appVersionLabel.textContent = currentAppVersion();
     renderHoroscope(state.settings.zodiac);
     setTimeout(() => { checkForUpdates(false); }, 1200);
+    setTimeout(() => { checkWebUpdate(); }, 2000);
     setTimeout(() => { checkBackupReminder(); }, 2500);
     setTimeout(() => { initPush(); }, 1800);
     startReminderLoop();
