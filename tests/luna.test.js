@@ -48,7 +48,11 @@ async function ask(w, text) {
   await sleep(delay + 200);
   const bubbles = w.document.querySelectorAll('#chatMessages .message.bot .msg-bubble');
   const last = bubbles[bubbles.length - 1];
-  return last ? last.textContent : '';
+  if (!last) return '';
+  // O horário exibido muda a cada minuto e não faz parte do conteúdo da resposta.
+  const content = last.cloneNode(true);
+  content.querySelectorAll('.msg-time').forEach(el => el.remove());
+  return content.textContent || '';
 }
 
 async function ready(t, seed) {
