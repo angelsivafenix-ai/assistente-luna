@@ -742,6 +742,60 @@ test('atualização: aviso automático, botão de download do APK e ponte nativa
   assert.ok(opened.some(u => /luna-1\.7\.3\.apk$/.test(u)), 'deve abrir o link direto do APK');
 });
 
+test('release somente da interface não obriga o APK a baixar outro pacote', async (t) => {
+  const virtualConsole = new VirtualConsole();
+  virtualConsole.on('jsdomError', () => {});
+  const dom = new JSDOM(html, {
+    url: 'http://localhost/',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+    virtualConsole
+  });
+  const { window } = dom;
+  t.after(() => window.close());
+
+  window.LunaNative = {
+    setReminders() {},
+    getAppVersion() { return '2.0.0'; },
+    openUrl() {}
+  };
+  window.fetch = (url) => {
+    if (String(url).includes('/releases/latest')) {
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({
+          tag_name: 'v2.0.1',
+          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.0.1',
+          assets: []
+        })
+      });
+    }
+    if (String(url).includes('version.json')) {
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ version: '2.0.1' })
+      });
+    }
+    return Promise.reject(new Error('offline'));
+  };
+  window.Element.prototype.scrollTo = function() {};
+  window.addEventListener('error', () => {});
+  window.eval(appjs);
+  await sleep(300);
+  const skip = window.document.querySelector('#onboardingSkipBtn');
+  if (skip) skip.click();
+  await sleep(1300);
+
+  window.document.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(80);
+  const status = window.document.querySelector('#updateStatus');
+  assert.match(status.textContent, /Interface web v2\.0\.1 atual/);
+  assert.match(status.textContent, /APK v2\.0\.0/);
+  assert.doesNotMatch(status.textContent, /Baixar APK|Nova versão disponível/);
+  assert.equal(window.document.querySelector('#downloadUpdateBtn').style.display, 'none');
+  assert.doesNotMatch(window.document.querySelector('#toast').textContent, /Nova versão v2\.0\.1/);
+});
+
 test('perfil: interesses podem ser adicionados, removidos e usados pela Luna', async (t) => {
   const w = await ready(t);
   const doc = w.document;

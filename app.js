@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.0.0';
+  const APP_VERSION = '2.0.1';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -5127,8 +5127,31 @@
     } catch (e) { /* offline: nada a fazer */ }
   }
 
+  function handleWebOnlyRelease(latest, nativeVersion, manual) {
+    const webIsNewer = compareVersions(latest, APP_VERSION) > 0;
+    checkServiceWorkerUpdate(true);
+
+    if (webIsNewer) {
+      setUpdateStatus(`Atualização da interface v${latest} disponível. Seu APK v${nativeVersion} não precisa de nova instalação.`, 'warn');
+      if (manual) {
+        showToast(`Atualização da interface v${latest} disponível!`, {
+          label: 'Atualizar',
+          onClick: () => {
+            checkServiceWorkerUpdate(true);
+            setTimeout(reloadApp, 600);
+          }
+        });
+      }
+      return;
+    }
+
+    setUpdateStatus(`Interface web v${APP_VERSION} atual; seu APK v${nativeVersion} é compatível e não precisa de nova instalação.`, 'ok');
+    if (manual) showToast('A interface já está atualizada; não é necessário baixar outro APK.');
+  }
+
   async function checkForUpdates(manual = true) {
-    const current = currentAppVersion();
+    const nativeVersion = getNativeAppVersion();
+    const current = nativeVersion || APP_VERSION;
     if (appVersionLabel) appVersionLabel.textContent = current;
     if (checkUpdateBtn) checkUpdateBtn.disabled = true;
     setUpdateStatus('Verificando atualizações...', 'muted');
@@ -5150,6 +5173,13 @@
         if (asset && asset.browser_download_url) apkUrl = asset.browser_download_url;
       }
       if (!latest) throw new Error('no version');
+
+      // Uma release somente da interface não traz APK novo. No app Android,
+      // isso não deve ser tratado como obrigação de baixar outro pacote.
+      if (nativeVersion && !apkUrl && compareVersions(latest, current) > 0) {
+        handleWebOnlyRelease(latest, nativeVersion, manual);
+        return;
+      }
 
       if (compareVersions(latest, current) > 0) {
         pendingUpdate = { version: latest, url: apkUrl || releaseUrl, apkUrl };
@@ -5177,6 +5207,10 @@
           const local = await res2.json();
           const latestLocal = normalizeVersion(local.version || '');
           if (latestLocal && compareVersions(latestLocal, current) > 0) {
+            if (nativeVersion) {
+              handleWebOnlyRelease(latestLocal, nativeVersion, manual);
+              return;
+            }
             const guess = `https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v${latestLocal}/luna-${latestLocal}.apk`;
             pendingUpdate = { version: latestLocal, url: guess, apkUrl: guess };
             renderUpdateAvailable(latestLocal, guess, guess);

@@ -1,6 +1,6 @@
 {
-  "version": "2.0.0",
+  "version": "2.0.1",
   "name": "Luna",
-  "releaseNotes": "Luna 2.0: nova tela Hoje com resumo do dia, check-in, hábitos, metas e timer de foco; conversa que entende continuação; tarefas recorrentes; busca global; comandos /; diagnóstico e ajuda; e um novo ícone da Luna.",
+  "releaseNotes": "Luna 2.0.1: conselhos mais contextuais; pedidos como ‘Eu quero ser amada’ recebem uma resposta acolhedora e a Luna não desvia a conversa para tarefas pendentes.",
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
