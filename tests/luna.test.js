@@ -129,6 +129,38 @@ test('detecção de humor respeita negação', async (t) => {
   assert.match(r, /sinto muito que você esteja/);
 });
 
+test('pedido de amor e conselho não é desviado para tarefas pendentes', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Mag', onboarded: true },
+    messages: [], notes: [], tasks: [
+      { id: 't1', text: 'tarefa um', done: false, time: new Date().toISOString(), priority: 'media', due: '' },
+      { id: 't2', text: 'tarefa dois', done: false, time: new Date().toISOString(), priority: 'media', due: '' }
+    ], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  let r = await ask(w, 'Eu quero ser amada');
+  assert.match(r, /querer ser amada|desejo humano/i);
+  assert.match(r, /respeitada|valorizada/i);
+  assert.doesNotMatch(r, /tarefa\(s\) em aberto/i);
+
+  r = await ask(w, 'me dê um conselho');
+  assert.match(r, /conselho/i);
+  assert.doesNotMatch(r, /tarefa\(s\) em aberto/i);
+});
+
+test('conversa sobre organização ainda considera tarefas pendentes', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], moods: [], favorites: [], reminders: [],
+    tasks: [{ id: 't1', text: 'pagar conta', done: false, time: new Date().toISOString(), priority: 'media', due: '' }],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  const r = await ask(w, 'preciso definir prioridades');
+  assert.match(r, /Você tem 1 tarefa\(s\) em aberto/);
+});
+
 test('conselho aleatório mostra tema compatível com o texto', async (t) => {
   const w = await ready(t);
   const src = appjs.match(/const ADVICE = (\{[\s\S]*?\n  \});/);

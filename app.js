@@ -965,7 +965,7 @@
   function detectCategory(text) {
     const n = normalize(text);
     const map = [
-      { cat: 'amor', keys: ['amor', 'amores', 'paixao', 'crush', 'ficante', 'ex namorado', 'ex namorada', 'romance', 'coracao partido', 'apaixonado', 'apaixonada'] },
+      { cat: 'amor', keys: ['amor', 'amores', 'paixao', 'crush', 'ficante', 'ex namorado', 'ex namorada', 'romance', 'coracao partido', 'apaixonado', 'apaixonada', 'ser amada', 'ser amado', 'me sentir amada', 'me sentir amado', 'quero ser amada', 'quero ser amado', 'quiser ser amada', 'quiser ser amado', 'desejo ser amada', 'desejo ser amado', 'preciso ser amada', 'preciso ser amado', 'como ser amada', 'como ser amado', 'fazer com que me amem', 'encontrar alguem que me ame'] },
       { cat: 'ansiedade', keys: ['ansiedade', 'ansiedades', 'ansioso', 'ansiosa', 'nervoso', 'nervosa', 'preocupado', 'preocupada', 'medo', 'panico', 'estresse', 'estressado', 'estressada', 'angustia'] },
       { cat: 'motivacao', keys: ['motivacao', 'motivacoes', 'motivar', 'desmotivado', 'desmotivada', 'desanimado', 'desanimada', 'preguica', 'forca', 'desistir'] },
       { cat: 'relacionamentos', keys: ['relacionamento', 'relacionamentos', 'namoro', 'namorado', 'namorada', 'amigo', 'amiga', 'briga', 'termino', 'conversa dificil', 'ciume', 'casamento'] },
@@ -990,6 +990,23 @@
     const n = normalize(text);
     const keys = ['conselho', 'conselhos', 'me aconselha', 'aconselha', 'o que eu faco', 'o que fazer', 'me ajuda', 'ajuda', 'ajudas', 'dica', 'dicas', 'orienta', 'orientacao', 'orientacoes', 'sugestao', 'sugestoes', 'me orienta', 'como lidar'];
     return keys.some(k => hasKeyword(n, k));
+  }
+
+  function isTaskPlanningRequest(text) {
+    const n = normalize(text);
+    const taskWords = ['tarefa', 'tarefas', 'organizar', 'organizacao', 'planejar', 'planejamento', 'prioridade', 'prioridades', 'produtividade', 'procrastinar', 'procrastinacao'];
+    return taskWords.some(k => hasKeyword(n, k));
+  }
+
+  function wantsToBeLoved(text) {
+    const n = normalize(text);
+    const desireKeys = [
+      'ser amada', 'ser amado', 'me sentir amada', 'me sentir amado',
+      'quero ser amada', 'quero ser amado', 'quiser ser amada', 'quiser ser amado',
+      'desejo ser amada', 'desejo ser amado', 'preciso ser amada', 'preciso ser amado',
+      'como ser amada', 'como ser amado', 'fazer com que me amem', 'encontrar alguem que me ame'
+    ];
+    return desireKeys.some(k => hasKeyword(n, k));
   }
 
   function isGreeting(text) {
@@ -1147,7 +1164,10 @@
       if (topic) return buildAdviceResponse(topic, text);
       return `Entendi a sua pergunta${getDisplayName() ? ', ' + getDisplayName() : ''}. Para eu te dar uma resposta que realmente ajude, me conte um pouco mais do contexto: **o que você já tentou** e **o que você quer que aconteça**?\n\nSe preferir, eu também posso transformar isso em uma tarefa, uma nota ou um lembrete.`;
     }
-    if (pending > 0) {
+    // Mencionar tarefas pendentes só faz sentido quando a mensagem é sobre
+    // organização. Em pedidos emocionais, como "quero ser amada", isso
+    // desviaria a conversa do assunto e pareceria uma resposta automática.
+    if (pending > 0 && isTaskPlanningRequest(text)) {
       return `Entendi${getDisplayName() ? ', ' + getDisplayName() : ''}. Você tem ${pending} tarefa(s) em aberto; podemos separar o que é prioridade do que pode esperar. Me diga qual parte dessa ideia é a mais importante agora e eu organizo com você.`;
     }
     return `Entendi${getDisplayName() ? ', ' + getDisplayName() : ''}. Podemos transformar isso em um próximo passo claro. O que você quer que a Luna cuide primeiro: registrar uma **nota**, criar uma **tarefa** ou apenas conversar sobre isso?`;
@@ -1157,6 +1177,18 @@
     const picked = category ? getAdviceForCategory(category) : getRandomAdvice(null);
     lastAdviceCategory = picked.category;
     const catLabel = CATEGORY_LABELS[picked.category] || 'Vida';
+
+    if (wantsToBeLoved(userText)) {
+      const name = getDisplayName();
+      const lovedAdvice = toneWrap({
+        amigavel: `${name ? name + ', ' : ''}eu ouvi o que você deseja, e isso merece uma resposta carinhosa: **querer ser amada não é fraqueza — é um desejo humano e legítimo**. Para começar, cuide de si e procure relações em que você se sinta respeitada, ouvida e valorizada, sem precisar se diminuir para chamar a atenção de alguém.`,
+        direta: `${name ? name + ', ' : ''}querer ser amada é um desejo legítimo. O caminho começa com relações em que você se sinta respeitada e valorizada, sem se anular para caber nos padrões de outra pessoa.`,
+        motivacional: `${name ? name + ', ' : ''}você tem direito a uma relação que nutra e respeite quem você é. Cuide do seu valor e permita que o afeto entre com reciprocidade.`
+      });
+      const practical = `Dica prática: hoje, escolha **uma** atitude de autocuidado e uma forma de **expressar** o que você deseja em uma relação — por exemplo, dizer com clareza: “Quero me sentir amada e acolhida”.`;
+      return `${lovedAdvice}\n\n"${picked.text}"\n\n${practical}\n\nSe quiser, me conte um pouco mais: você está pensando em uma pessoa específica ou em encontrar um novo amor? Eu te ajudo a pensar com cuidado.`;
+    }
+
     const intro = toneWrap({
       amigavel: `${namePrefix()}claro. Eu ouvi você. Aqui vai um conselho sobre ${catLabel.toLowerCase()}:`,
       direta: `${namePrefix()}aqui vai um conselho objetivo sobre ${catLabel.toLowerCase()}:`,
