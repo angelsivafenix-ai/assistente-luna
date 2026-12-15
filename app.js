@@ -1588,6 +1588,66 @@
     return buildNaturalResponse(text);
   }
 
+  const COMFORT_RESPONSES = [
+    {
+      intro: `${name ? name + ', ' : ''}sinto muito que você esteja passando por isso. **Você não precisa carregar tudo sozinha.**`,
+      next: "Se quiser, me conte o que mais pesa agora. Às vezes, colocar para fora já alivia um pouco."
+    },
+    {
+      intro: `${name ? name + ', ' : ''}eu estou aqui com você. **Desanimar é humano, e não significa que você está errada ou fraca.**`,
+      next: "Que tal escolher apenas uma coisa pequena para cuidar hoje? Pode ser beber água, respirar fundo por um minuto ou simplesmente descansar."
+    },
+    {
+      intro: `${name ? name + ', ' : ''}eu ouvi você, e isso parece mesmo pesado. **Você não precisa resolver tudo agora.**`,
+      next: "Se puder, nomeie uma coisa que te desanimou. Às vezes, nomear o peso ajuda a torná-lo um pouco mais leve."
+    },
+    {
+      intro: `${name ? name + ', ' : ''}estou aqui para te ouvir, sem pressa. **Nem todo dia precisa ser produtivo — e tudo bem.**`,
+      next: "Se quiser, conte o que aconteceu. Eu não vou julgar nem tentar dar uma solução pronta, só quero entender como você está se sentindo."
+    },
+    {
+      intro: `${name ? name + ', ' : ''}o que você descreve parece mesmo difícil de carregar. **Você merece cuidado e acolhimento agora.**`,
+      next: "Que tal fazer algo muito pequeno e gentil consigo mesma nos próximos minutos? Uma xícara de água, uma janela aberta, alguns respirar fundo."
+    }
+  ];
+
+  function buildComfortResponse(text) {
+    const n = normalize(text);
+    const name = getDisplayName();
+
+    // Detecta desânimo, tristeza, desmotivação, cansaço emocional
+    const comfortKeys = [
+      'desanim', 'desanimo', 'desmotiv', 'triste', 'cansado', 'cansada',
+      'desanimado', 'desanimada', 'desmotivado', 'desmotivada', 'sem forca',
+      'sem energia', 'esgotado', 'esgotada', 'sem vontade', 'nao aguento',
+      'nao consigo mais', 'peso', 'pesado', 'pesada', 'sobrecarregado',
+      'sobrecarregada', 'desilusao', 'desilusão', 'decepcao', 'decepção',
+      'muitas coisas', 'varias coisas', 'várias coisas', 'muitos problemas',
+      'aconteceu de tudo', 'aconteceram muitas coisas', 'tudo deu errado'
+    ];
+    const isComfort = comfortKeys.some(k => hasKeyword(n, k)) ||
+      /desanim/.test(n) || /desmotiv/.test(n) || /sem (vontade|forca|energia)/.test(n);
+
+    if (!isComfort) return null;
+
+    // Escolhe resposta baseada no dia (deterministico, nao repetitivo)
+    const day = new Date().getDate();
+    const idx = day % COMFORT_RESPONSES.length;
+    const chosen = COMFORT_RESPONSES[idx];
+
+    const tone = state.settings.tone || 'amigavel';
+    let prefix = '';
+    if (tone === 'direta') {
+      prefix = `${name ? name + ', ' : ''}entendo. Desanimar acontece e não é culpa sua.`;
+    } else if (tone === 'motivacional') {
+      prefix = `${name ? name + ', ' : ''}esse desânimo parece pesado, mas você já superou momentos difíceis antes.`;
+    } else {
+      prefix = chosen.intro;
+    }
+
+    return `${prefix}\n\n${chosen.next}\n\nSe quiser, me conte o que mais está pesando. Eu estou aqui.`;
+  }
+
   function buildNaturalResponse(text) {
     const pending = state.tasks.filter(t => !t.done).length;
     const name = getDisplayName();
@@ -1603,6 +1663,8 @@
       }
       return `Podemos organizar isso juntos. O que precisa ser feito e qual parte é mais importante agora?`;
     }
+    const comfort = buildComfortResponse(text);
+    if (comfort) return comfort;
     return `Estou aqui para te ouvir${name ? ', ' + name : ''}, sem julgamentos. **O que aconteceu?** Se quiser, conte um pouco mais do contexto ou do que isso significa para você; eu presto atenção no que você disser.`;
   }
 
