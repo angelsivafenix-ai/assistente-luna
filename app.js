@@ -95,7 +95,8 @@
       // legacy (kept for migration)
       reminderEnabled: false,
       reminderTime: '09:00',
-      reminderText: 'Hora de cuidar de você. Veja suas tarefas e respire um pouco.'
+      reminderText: 'Hora de cuidar de você. Veja suas tarefas e respire um pouco.',
+      listenOnly: false // se true, a Luna acolhe sem dar conselhos automáticos
     },
     messages: [],
     notes: [],
@@ -879,6 +880,40 @@
     return pool[idx];
   }
 
+  // ---------- Conselho do dia ----------
+  // Um conselho estável por dia (o mesmo para o dia inteiro), escolhido
+  // determinísticamente com base na data, para criar rotina de cuidado.
+  const ADVICE_OF_THE_DAY = [
+    "Comece pequeno, mas comece. O progresso de hoje constrói a confiança de amanhã.",
+    "Você não precisa fazer tudo de uma vez. Escolha uma coisa importante e dê o primeiro passo agora.",
+    "Disciplina é cuidar do seu futuro mesmo nos dias em que a motivação falta.",
+    "Quando bater a dúvida, lembre-se de quantas vezes você já superou momentos difíceis antes.",
+    "Não espere se sentir pronto para agir. A ação é o que cria a prontidão.",
+    "Errar faz parte do caminho. O importante é aprender rápido e continuar andando.",
+    "Compare-se com quem você era ontem, não com o destaque dos outros.",
+    "Um dia ruim não cancela o seu esforço. Descanse, ajuste a rota e siga.",
+    "Nem tudo precisa ser resolvido hoje. Algumas respostas chegam com o tempo e com calma.",
+    "Você pode recomeçar quantas vezes precisar. Recomeçar também é coragem.",
+    "Fale com você mesmo com o mesmo respeito que usaria com alguém que você ama.",
+    "Seu valor não depende de produtividade. Você merece cuidado até nos dias improdutivos.",
+    "A vida não é uma corrida. Respeite seu ritmo e seu processo.",
+    "Escolhas pequenas e consistentes moldam o seu futuro mais do que grandes decisões raras.",
+    "Cuide do básico: sono, água, comida e movimento. O simples sustenta o complexo."
+  ];
+
+  function getAdviceOfTheDay(date = new Date()) {
+    const key = dayKey(date);
+    let idx = 0;
+    for (let i = 0; i < key.length; i++) idx = (idx * 31 + key.charCodeAt(i)) % ADVICE_OF_THE_DAY.length;
+    return ADVICE_OF_THE_DAY[idx];
+  }
+
+  function getAdviceOfTheDayResponse() {
+    const name = getDisplayName();
+    const prefix = name ? name + ', ' : '';
+    return `${prefix}🗓️ **Conselho do dia**\n\n"${getAdviceOfTheDay()}"\n\n*Um conselho para acompanhar você hoje. Peça "conselho do dia" amanhã para ver um novo.*`;
+  }
+
   function buildMusicResponse(kind, text) {
     const n = normalize(text);
     let music = getRandomMusic();
@@ -1331,7 +1366,7 @@
       { cat: 'saude', keys: ['saude', 'doente', 'dor', 'sono', 'dormir', 'exercicio', 'alimentacao', 'cansaco fisico'] },
       { cat: 'autoestima', keys: ['autoestima', 'inseguro', 'insegura', 'feio', 'feia', 'nao gosto de mim', 'confianca', 'me comparar', 'comparacao'] },
       { cat: 'organizacao', keys: ['organizacao', 'organizacoes', 'organizar', 'rotina', 'planejar', 'planejamento', 'tempo', 'procrastinacao', 'procrastinar', 'bagunca', 'foco'] },
-      { cat: 'vida', keys: ['vida', 'futuro', 'decisao', 'escolha', 'proposito', 'sentido', 'cansado', 'cansada', 'triste', 'sozinho', 'sozinha'] }
+      { cat: 'vida', keys: ['vida', 'futuro', 'decisao', 'escolha', 'proposito', 'sentido', 'cansado', 'cansada', 'triste', 'sozinho', 'sozinha', 'nao sei o que fazer', 'estou perdido', 'estou perdida', 'sem direcao', 'sem rumo', 'confuso', 'confusa', 'nao sei mais o que fazer', 'muitas coisas aconteceram', 'tudo aconteceu de uma vez'] }
     ];
     for (const item of map) {
       if (item.keys.some(k => hasKeyword(n, k))) return item.cat;
@@ -2056,7 +2091,7 @@
 
     // Quick help
     if (n === 'ajuda' || n === 'comandos' || n.includes('o que voce pode fazer')) {
-      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Música**: "indique uma música de alto astral" / "música do dia"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Tarefa repetida**: "tarefa revisar anotações toda segunda"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Check-in e hábitos**: use a tela **Hoje** para registrar humor, energia, sono e sequências\n- **Busca global**: clique na lupa ou digite "/buscar"\n- **Atalhos**: digite "/" no chat para ver os comandos rápidos\n- **Tags**: "minhas tags" / "criar tag trabalho" / "excluir tag trabalho"\n- **Backup**: "exportar backup" / "meus backups"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"`;
+      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Música**: "indique uma música de alto astral" / "música do dia"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Tarefa repetida**: "tarefa revisar anotações toda segunda"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Check-in e hábitos**: use a tela **Hoje** para registrar humor, energia, sono e sequências\n- **Busca global**: clique na lupa ou digite "/buscar"\n- **Atalhos**: digite "/" no chat para ver os comandos rápidos\n- **Tags**: "minhas tags" / "criar tag trabalho" / "excluir tag trabalho"\n- **Backup**: "exportar backup" / "meus backups"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"\n- **Ouvir apenas**: "/ouvir" ativa o modo em que a Luna acolhe sem dar conselhos automáticos\n- **Conselho do dia**: "/conselho dia" mostra o conselho fixo de hoje`;
     }
 
     // Save advice
@@ -2088,9 +2123,17 @@
     const category = detectCategory(text);
     if (category && isEmotionalVent(text)) return buildVentingResponse(category);
 
-    // Advice fallback
+    // Advice fallback (respeita o modo "apenas ouvir")
     if (wantsAdvice(text) || category) {
+      if (state.settings.listenOnly) {
+        return buildComfortResponse(text) || 'Estou aqui para te ouvir, sem julgamentos. O que aconteceu? Conte no seu ritmo.';
+      }
       return buildAdviceResponse(category, text);
+    }
+
+    // Desabafar direto na linguagem natural (sem comando slash)
+    if (/desabaf/.test(n) || /preciso (falar|contar|descarregar)/.test(n)) {
+      return buildComfortResponse(text) || 'Estou aqui para te ouvir, sem julgamentos. O que aconteceu? Conte no seu ritmo.';
     }
 
     return buildNaturalResponse(text);
@@ -2628,7 +2671,10 @@
     if (name === 'tarefa') return generateResponseCore(`tarefa ${rest}`.trim());
     if (name === 'anotar' || name === 'nota') return generateResponseCore(`anotar ${rest}`.trim());
     if (name === 'lembrar' || name === 'lembrete') return generateResponseCore(`lembrar ${rest}`.trim());
-    if (name === 'conselho') return generateResponseCore(rest ? `me dê um conselho sobre ${rest}` : 'me dê um conselho');
+    if (name === 'conselho') {
+      if (rest === 'dia' || rest === 'do dia') return getAdviceOfTheDayResponse();
+      return generateResponseCore(rest ? `me dê um conselho sobre ${rest}` : 'me dê um conselho');
+    }
     if (name === 'musica') return generateResponseCore('música do dia');
     if (name === 'horoscopo') return generateResponseCore('meu horóscopo');
     if (name === 'checkin') { showView('today'); return 'Abri o check-in na tela **Hoje**. Escolha seu humor, energia e sono.'; }
@@ -2644,7 +2690,15 @@
     }
     if (name === 'perfil') return generateResponseCore('meu perfil');
     if (name === 'backup') return generateResponseCore('exportar backup');
+    if (name === 'ouvir') {
+      state.settings.listenOnly = !state.settings.listenOnly;
+      saveState();
+      return state.settings.listenOnly
+        ? 'Modo "apenas ouvir" ativado. Vou acolher você sem dar conselhos automáticos. Pode desativar a qualquer hora com /ouvir.'
+        : 'Modo "apenas ouvir" desativado. Agora posso dar conselhos novamente quando você pedir.';
+    }
     if (name === 'diagnostico') { showView('settings'); return 'Abri o **diagnóstico** em Configurações. Ele mostra versão, permissões, push, alarms e dados locais.'; }
+    if (name === 'desabafar') return buildComfortResponse(text) || 'Estou aqui para te ouvir, sem julgamentos. O que aconteceu? Conte no seu ritmo.';
     if (name === 'ajuda') return generateResponseCore('ajuda');
     if (name === 'limpar') return '__CLEAR_CHAT__';
     return `Não reconheci o comando **/${name || ''}**. Digite **/ajuda** para ver todos os comandos disponíveis.`;
