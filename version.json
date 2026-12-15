@@ -1,6 +1,6 @@
 {
-  "version": "2.0.1",
+  "version": "2.1.0",
   "name": "Luna",
-  "releaseNotes": "Luna 2.0.1: conselhos mais contextuais; pedidos como ‘Eu quero ser amada’ recebem uma resposta acolhedora e a Luna não desvia a conversa para tarefas pendentes.",
+  "releaseNotes": "Luna 2.1.0: conselhos mais adequados ao tema, desabafos com escuta em vez de tarefas, humor e continuações mais precisos e acolhimento imediato em mensagens de crise.",
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }

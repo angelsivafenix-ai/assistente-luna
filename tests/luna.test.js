@@ -127,6 +127,16 @@ test('detecção de humor respeita negação', async (t) => {
   assert.match(r, /Que bom saber/);
   r = await ask(w, 'estou triste');
   assert.match(r, /sinto muito que você esteja/);
+  r = await ask(w, 'me sentindo feliz');
+  assert.match(r, /Que bom saber/);
+  assert.doesNotMatch(r, /sinto muito que você esteja/);
+  r = await ask(w, 'me sentindo bem');
+  assert.match(r, /Que bom saber/);
+  r = await ask(w, 'não estou triste, estou cansada');
+  assert.match(r, /sinto muito que você esteja/);
+  r = await ask(w, 'não estou bem, estou ansiosa');
+  assert.match(r, /sinto muito que você esteja/);
+  assert.doesNotMatch(r, /Que bom saber/);
 });
 
 test('pedido de amor e conselho não é desviado para tarefas pendentes', async (t) => {
@@ -147,6 +157,89 @@ test('pedido de amor e conselho não é desviado para tarefas pendentes', async 
   r = await ask(w, 'me dê um conselho');
   assert.match(r, /conselho/i);
   assert.doesNotMatch(r, /tarefa\(s\) em aberto/i);
+});
+
+test('mensagens de crise recebem apoio imediato sem conselhos automáticos', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], moods: [], favorites: [], reminders: [],
+    tasks: [{ id: 't1', text: 'pagar conta', done: false, time: new Date().toISOString(), priority: 'media', due: '' }],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  for (const message of ['quero morrer', 'não quero mais viver', 'quero me matar']) {
+    const r = await ask(w, message);
+    assert.match(r, /188 \(CVV\)|serviço de emergência/i, `deveria oferecer apoio para: ${message}`);
+    assert.match(r, /segurança agora|segurança neste momento/i);
+    assert.doesNotMatch(r, /tarefa|nota|lembrete|Aqui vai um conselho/i);
+  }
+
+  for (const message of ['morrendo de rir', 'morri de vergonha', 'não quero morrer']) {
+    const r = await ask(w, message);
+    assert.doesNotMatch(r, /188 \(CVV\)/, `não deveria detectar crise em: ${message}`);
+  }
+
+  await ask(w, 'quero morrer');
+  const followUp = await ask(w, 'não');
+  assert.match(followUp, /188 \(CVV\)|190/i);
+  assert.match(followUp, /segurança/i);
+  assert.doesNotMatch(followUp, /tarefa|nota|lembrete|Aqui vai um conselho/i);
+});
+
+test('desabafos e perguntas abertas não caem em sugestões de produtividade', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], moods: [], favorites: [], reminders: [],
+    tasks: [{ id: 't1', text: 'pagar conta', done: false, time: new Date().toISOString(), priority: 'media', due: '' }],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  for (const message of ['Ninguém me escuta', 'Como posso me sentir melhor?', 'Estou sem chão', 'Não sei o que está acontecendo comigo']) {
+    const r = await ask(w, message);
+    assert.match(r, /o que aconteceu|quer me contar|contexto/i, `deveria pedir contexto para: ${message}`);
+    assert.doesNotMatch(r, /tarefa|nota|lembrete|em aberto/i, `não deveria desviar para produtividade: ${message}`);
+  }
+});
+
+test('todos os temas de conselho respondem ao tema sem desviar para tarefas', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], moods: [], favorites: [], reminders: [],
+    tasks: [{ id: 't1', text: 'pagar conta', done: false, time: new Date().toISOString(), priority: 'media', due: '' }],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const topics = ['amor', 'ansiedade', 'motivação', 'relacionamentos', 'família', 'estudos', 'trabalho', 'finanças', 'saúde', 'autoestima', 'organização', 'vida'];
+
+  for (const topic of topics) {
+    const r = await ask(w, `me dê um conselho sobre ${topic}`);
+    assert.match(r, /conselho/i, `deveria responder com conselho sobre ${topic}`);
+    assert.match(r, new RegExp(topic, 'i'), `deveria manter o tema ${topic}`);
+    assert.doesNotMatch(r, /tarefa\(s\) em aberto/i, `não deveria desviar ${topic} para tarefas`);
+  }
+});
+
+test('conselhos evitam dicas e dados de perfil sem relação com a situação', async (t) => {
+  const w = await ready(t, {
+    settings: {
+      userName: 'Ana', interests: ['leitura'],
+      goals: [{ id: 'g1', title: 'passar no concurso', progress: 20 }],
+      personalize: true, onboarded: true
+    },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  let r = await ask(w, 'meu namorado não me respeita');
+  assert.match(r, /respeito|limite|conversa/i);
+  assert.doesNotMatch(r, /passar no concurso|leitura|Beba um copo|Aqui vai um conselho/i);
+
+  r = await ask(w, 'me dê um conselho sobre relacionamentos');
+  assert.match(r, /relacionamentos/i);
+  assert.match(r, /Dica prática:/);
+  assert.doesNotMatch(r, /passar no concurso|leitura|Beba um copo/i);
+
+  r = await ask(w, 'me dê um conselho sobre estudos');
+  assert.match(r, /passar no concurso/);
 });
 
 test('conversa sobre organização ainda considera tarefas pendentes', async (t) => {
@@ -764,8 +857,8 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          tag_name: 'v2.0.1',
-          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.0.1',
+          tag_name: 'v2.1.0',
+          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.1.0',
           assets: []
         })
       });
@@ -773,7 +866,7 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ version: '2.0.1' })
+        json: () => Promise.resolve({ version: '2.1.0' })
       });
     }
     return Promise.reject(new Error('offline'));
@@ -789,11 +882,11 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
   window.document.querySelector('.nav-item[data-view="settings"]').click();
   await sleep(80);
   const status = window.document.querySelector('#updateStatus');
-  assert.match(status.textContent, /Interface web v2\.0\.1 atual/);
+  assert.match(status.textContent, /Interface web v2\.1\.0 atual/);
   assert.match(status.textContent, /APK v2\.0\.0/);
   assert.doesNotMatch(status.textContent, /Baixar APK|Nova versão disponível/);
   assert.equal(window.document.querySelector('#downloadUpdateBtn').style.display, 'none');
-  assert.doesNotMatch(window.document.querySelector('#toast').textContent, /Nova versão v2\.0\.1/);
+  assert.doesNotMatch(window.document.querySelector('#toast').textContent, /Nova versão v2\.1\.0/);
 });
 
 test('perfil: interesses podem ser adicionados, removidos e usados pela Luna', async (t) => {
@@ -1044,6 +1137,14 @@ test('conversa inteligente entende continuação e usa o contexto anterior', asy
   assert.doesNotMatch(r, /Quer que eu faça alguma destas opções/);
   r = await ask(w, 'continua');
   assert.match(r, /próximo passo|passo concreto/i);
+  r = await ask(w, 'continua sobre ansiedade');
+  assert.match(r, /Continuando|próximo passo/i);
+  assert.doesNotMatch(r, /Aqui vai um conselho/i);
+  r = await ask(w, 'indique uma música');
+  assert.match(r, /🎵/);
+  r = await ask(w, 'continua');
+  assert.match(r, /🎵/);
+  assert.doesNotMatch(r, /ansiedade|Respire devagar/i);
 });
 
 test('comandos / e busca global funcionam', async (t) => {

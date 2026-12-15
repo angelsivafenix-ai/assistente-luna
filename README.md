@@ -7,7 +7,8 @@ Assistente virtual completa (em português) com painel do dia, conversa contextu
 
 ## Recursos
 - **Hoje**: painel inicial com tarefas de hoje, lembretes, música, horóscopo, conselho, meta do dia, adicionar rápido, check-in, hábitos e timer de foco.
-- **Conversa contextual**: a Luna entende comandos em linguagem natural, continua o assunto ("e eu?", "continua"), usa o contexto anterior e oferece passos práticos.
+- **Conversa contextual**: a Luna entende comandos em linguagem natural, continua o assunto ("e eu?", "continua"), diferencia conselhos de desabafos, usa o contexto anterior e oferece um próximo passo adequado ao tema.
+- **Acolhimento e segurança**: mensagens que indicam crise ou risco de autoagressão recebem orientação imediata para buscar ajuda profissional e de emergência, sem conselhos aleatórios ou sugestões de tarefas.
 - **Busca global e comandos `/`**: lupa para encontrar tudo e menu de atalhos (`/hoje`, `/tarefas`, `/conselho`, `/timer`, `/buscar`...) dentro do chat.
 - **Check-in e insights**: humor, energia, sono e gratidão por dia, com histórico e padrões detectados automaticamente.
 - **Hábitos**: sequência de dias, calendário de 7 dias, lembrete opcional por horário e integração com alarmes nativos no APK.
@@ -75,7 +76,7 @@ Depois abra no navegador: `http://localhost:8765`
 5. Daqui em diante as atualizações chegam sozinhas: ao abrir o app aparece **"Nova versão disponível — toque aqui para atualizar"** e basta tocar no aviso.
 
 ## APK oficial (GitHub Releases)
-O arquivo `luna-<versão>.apk` (por exemplo, `luna-2.0.0.apk`) está anexado às releases que trazem mudanças nativas. Releases somente de interface, como a `v2.0.1`, são publicadas pelo GitHub Pages e não exigem outro APK. O APK é uma casca simples (WebView) que carrega a PWA publicada, então:
+O arquivo `luna-<versão>.apk` (por exemplo, `luna-2.0.0.apk`) está anexado às releases que trazem mudanças nativas. Releases somente de interface, como a `v2.1.0`, são publicadas pelo GitHub Pages e não exigem outro APK. O APK é uma casca simples (WebView) que carrega a PWA publicada, então:
 - **Atualiza junto com a PWA**: não precisa baixar APK a cada versão nova.
 - **Offline**: usa a cópia embutida no APK quando não há internet.
 - Assinatura: chave de debug mantida em `~/.config/.android/luna-debug.keystore` (fora do repositório) — **todas** as versões do APK usam a mesma chave, então atualizam por cima sem conflito.

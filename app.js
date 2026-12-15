@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.0.1';
+  const APP_VERSION = '2.1.0';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -769,13 +769,20 @@
     financas: 'Finanças'
   };
 
-  const GENERAL_TIPS = [
-    "Beba um copo de água agora. Cuidar do básico ajuda mais do que parece.",
-    "Faça uma pausa de 2 minutos para alongar o corpo e respirar fundo.",
-    "Escreva as 3 prioridades do seu dia. Clareza reduz estresse.",
-    "Se algo está te incomodando, tente dar um pequeno passo para resolver hoje.",
-    "Desconecte-se por alguns minutos das telas e observe ao seu redor."
-  ];
+  const CATEGORY_TIPS = {
+    motivacao: 'Escolha uma ação que leve até 10 minutos e defina quando você vai fazê-la.',
+    ansiedade: 'Faça três respirações lentas e nomeie uma coisa que está ao seu alcance agora.',
+    relacionamentos: 'Descreva o ocorrido sem acusar e diga como você se sente e de qual limite precisa.',
+    estudos: 'Reserve 25 minutos para um único assunto e termine explicando o que aprendeu com suas palavras.',
+    trabalho: 'Defina a entrega mais importante agora e, se precisar, negocie prazo ou peça apoio.',
+    vida: 'Escolha um cuidado básico para hoje e, se estiver pesado, procure alguém de confiança para conversar.',
+    autoestima: 'Anote uma qualidade sua e uma situação em que ela apareceu, por menor que pareça.',
+    organizacao: 'Escolha no máximo três prioridades e transforme a primeira em um passo pequeno e concreto.',
+    amor: 'Observe se existe reciprocidade e, quando for seguro, converse com clareza sobre o que você precisa.',
+    familia: 'Escolha um momento calmo e explique o que você sente sem acusar, começando com “eu me sinto...”.',
+    saude: 'Escolha um cuidado simples para hoje; se um sintoma persistir ou preocupar, procure um profissional de saúde.',
+    financas: 'Anote os gastos recentes e separe o essencial do que pode esperar antes da próxima decisão.'
+  };
 
   function getRandomAdvice(category) {
     if (category && ADVICE[category]) {
@@ -962,6 +969,24 @@
     return { amigavel, direta, motivacional }[t] || amigavel;
   }
 
+  function isCrisisMessage(text) {
+    const n = normalize(text);
+    if (/\bnao (quero|vou|pretendo) (morrer|me matar|tirar minha vida)\b/.test(n) ||
+        /\bquero morrer de (rir|amor|vergonha|medo)\b/.test(n)) return false;
+    const crisisKeys = [
+      'quero me matar', 'vou me matar', 'pretendo me matar',
+      'quero tirar minha vida', 'vou tirar minha vida', 'quero acabar com minha vida',
+      'nao quero mais viver', 'nao quero continuar vivendo',
+      'pensando em me matar', 'penso em me matar', 'pensando em suicidio'
+    ];
+    return /\bquero morrer\b/.test(n) || crisisKeys.some(k => hasKeyword(n, k));
+  }
+
+  function buildCrisisResponse() {
+    const name = getDisplayName();
+    return `${name ? name + ', ' : ''}sinto muito que você esteja sentindo uma dor tão grande. **Você não precisa passar por isso sozinho(a), e sua vida importa.** Você está em segurança agora?\n\nSe houver risco imediato, ligue para o serviço de emergência (190 no Brasil) ou vá ao pronto-socorro e avise alguém de confiança. Se estiver no Brasil, você também pode ligar para **188 (CVV)**, que oferece apoio emocional 24 horas; fora do Brasil, procure o serviço de emergência do seu país.\n\nSe puder, afaste-se de qualquer coisa que possa usar para se ferir e fique perto de alguém. Me responda, por favor: **você está em segurança neste momento?**`;
+  }
+
   function detectCategory(text) {
     const n = normalize(text);
     const map = [
@@ -1009,6 +1034,26 @@
     return desireKeys.some(k => hasKeyword(n, k));
   }
 
+  function isEmotionalVent(text) {
+    if (wantsAdvice(text) || /[?？]\s*$/.test(String(text).trim())) return false;
+    const n = normalize(text);
+    const ventKeys = [
+      'nao me respeita', 'me desrespeita', 'me humilha', 'me ignora',
+      'me trata mal', 'me magoou', 'me traiu', 'ninguem me escuta',
+      'ninguem me entende', 'me sinto sozinho', 'me sinto sozinha',
+      'nao aguento mais', 'estou sem chao'
+    ];
+    return ventKeys.some(k => hasKeyword(n, k));
+  }
+
+  function buildVentingResponse(category) {
+    const name = getDisplayName();
+    if (category === 'relacionamentos' || category === 'amor' || category === 'familia') {
+      return `${name ? name + ', ' : ''}sinto muito que você esteja passando por isso. **Você merece respeito e não precisa aceitar quem te machuca.** Se for seguro, escolha um momento calmo para explicar como você se sente e qual limite precisa colocar, usando frases como “eu me sinto...” em vez de acusações.\n\nQuer me contar o que aconteceu? Assim eu posso ajudar com a sua situação, sem assumir nada.`;
+    }
+    return `${name ? name + ', ' : ''}estou aqui para te ouvir sem julgamentos. Não preciso transformar o que você sente em uma solução imediata.\n\nQuer me contar o que aconteceu e desde quando você está se sentindo assim?`;
+  }
+
   function isGreeting(text) {
     const n = normalize(text);
     return /^(oi|ola|oie|opa|bom dia|boa tarde|boa noite|eai|e ai|hey|hello)\b/.test(n);
@@ -1041,20 +1086,30 @@
 
   function detectMoodState(text) {
     const n = normalize(text);
-    const negated = /\bnao (estou|me sinto|to|estava)\b/.test(n);
     const map = [
-      { mood: 'feliz', keys: ['estou feliz', 'me sinto feliz', 'to feliz'] },
-      { mood: 'bem', keys: ['estou bem', 'me sinto bem', 'to bem'] },
-      { mood: 'triste', keys: ['estou triste', 'me sinto triste', 'to triste'] },
-      { mood: 'ansioso', keys: ['estou ansioso', 'estou ansiosa', 'me sinto ansioso', 'me sinto ansiosa'] },
-      { mood: 'cansado', keys: ['estou cansado', 'estou cansada', 'me sinto cansado', 'me sinto cansada'] },
-      { mood: 'mal', keys: ['estou mal', 'me sinto mal', 'to mal'] }
+      { mood: 'feliz', words: 'feliz' },
+      { mood: 'bem', words: 'bem' },
+      { mood: 'triste', words: 'triste' },
+      { mood: 'ansioso', words: '(?:ansioso|ansiosa)' },
+      { mood: 'cansado', words: '(?:cansado|cansada)' },
+      { mood: 'mal', words: 'mal' }
     ];
+    const matches = [];
     for (const item of map) {
-      if (item.keys.some(k => hasKeyword(n, k))) return { mood: item.mood, negated };
+      const re = new RegExp(`\\b(?:estou|me sinto|to|me sentindo)\\s+${item.words}\\b`, 'g');
+      let match;
+      while ((match = re.exec(n)) !== null) {
+        matches.push({
+          mood: item.mood,
+          negated: /\bnao\s+$/.test(n.slice(0, match.index)),
+          index: match.index
+        });
+      }
     }
-    if (hasKeyword(n, 'me sentindo')) return { mood: 'mal', negated };
-    return null;
+    if (!matches.length) return null;
+    matches.sort((a, b) => a.index - b.index);
+    const affirmed = matches.filter(match => !match.negated);
+    return affirmed.length ? affirmed[affirmed.length - 1] : matches[matches.length - 1];
   }
 
   function extractAfter(text, patterns) {
@@ -1076,6 +1131,7 @@
   function inferConversationIntent(text, reply) {
     const n = normalize(text);
     const r = String(reply || '');
+    if (isCrisisMessage(text)) return 'crisis';
     if (n.startsWith('tarefa ') || n.includes('adicionar tarefa') || r.includes('Tarefa adicionada')) return 'task';
     if (n.startsWith('anotar ') || n.startsWith('anote ') || r.includes('Anotado')) return 'note';
     if (n.startsWith('lembrar') || n.startsWith('lembrete') || r.includes('Lembrete criado')) return 'reminder';
@@ -1089,11 +1145,14 @@
 
   function updateConversationMemory(userText, reply) {
     const text = String(userText || '');
-    const n = normalize(text);
-    const topic = detectCategory(text) || (lastAdviceCategory || '') || detectCategory(reply) || conversationMemory.topic || '';
+    const intent = inferConversationIntent(text, reply);
+    const keepTopic = ['advice', 'mood', 'chat', 'crisis'].includes(intent);
+    const topic = keepTopic
+      ? detectCategory(text) || lastAdviceCategory || detectCategory(reply) || conversationMemory.topic || ''
+      : '';
     conversationMemory = {
       topic,
-      intent: inferConversationIntent(text, reply),
+      intent,
       lastUserText: text,
       lastReply: String(reply || '')
     };
@@ -1101,15 +1160,19 @@
 
   function isConversationFollowUp(text) {
     const n = normalize(text);
-    return /^(e eu|eu no meu caso|no meu caso|isso|isso mesmo|sim|continua|continuar|mais|e agora|e depois|por que|porque|como assim|explica melhor|me explica|melhor explica)\b/.test(n);
+    return /^(e eu|eu no meu caso|no meu caso|isso|isso mesmo|sim|nao|continua|continuar|mais|e agora|e depois|por que|porque|como assim|explica melhor|me explica|melhor explica)\b/.test(n);
   }
 
   function buildFollowUpResponse(text) {
     const n = normalize(text);
-    const topic = conversationMemory.topic;
+    const topic = detectCategory(text) || conversationMemory.topic;
     const intent = conversationMemory.intent;
     const name = getDisplayName();
     const topicLabel = topic ? (CATEGORY_LABELS[topic] || 'vida').toLowerCase() : '';
+
+    if (intent === 'crisis') {
+      return `${name ? name + ', ' : ''}obrigado por continuar me contando. O mais importante agora é a sua segurança. **Você está em segurança neste momento?**\n\nSe ainda houver risco, fique perto de alguém, afaste-se de objetos que possa usar para se ferir e procure ajuda imediata: **190** para emergência no Brasil e **188 (CVV)** para apoio emocional 24 horas. Se estiver em outro país, ligue para o serviço de emergência local.`;
+    }
 
     if (intent === 'task' || conversationMemory.lastReply.includes('tarefa(s) pendente(s)')) {
       const pending = state.tasks.filter(t => !t.done).sort((a, b) => {
@@ -1135,13 +1198,15 @@
         : 'A anotação continua salva na aba **Anotações**. Quer criar uma tarefa a partir dela?';
     }
 
+    if (intent === 'music') return buildMusicResponse('aleatoria', text);
+
     if (topic) {
       const picked = getAdviceForCategory(topic);
       if (n.startsWith('por que') || n.startsWith('porque')) {
         return `A ideia é ajudar a ${topicLabel} a ficar mais leve e prático, não dar uma fórmula universal. Uma razão possível é que${topicLabel === 'trabalho' ? ' tarefas sem prioridade clara tendem a competir pela mesma atenção' : ' você está tentando resolver o próximo passo com mais clareza'}.`;
       }
       if (n.startsWith('e eu') || n.includes('no meu caso')) {
-        const goal = profilePersonalizeOn() ? nextGoal() : null;
+        const goal = profilePersonalizeOn() ? nextGoal(topic) : null;
         const goalLine = goal ? `\n\nNo seu caso, isso pode entrar como um passo da meta **${goal.title}** (${goal.progress}%).` : '';
         return `${name ? name + ', ' : ''}no seu caso, eu sugiro aplicar isto em pequena escala: escolha uma situação recente de ${topicLabel}, observe o que aconteceu e altere apenas uma parte.${goalLine}\n\n"${picked.text}"`;
       }
@@ -1157,20 +1222,21 @@
   }
 
   function buildNaturalResponse(text) {
-    const n = normalize(text);
     const pending = state.tasks.filter(t => !t.done).length;
-    if (n.endsWith('?')) {
+    const name = getDisplayName();
+    if (/[?？]\s*$/.test(String(text).trim())) {
       const topic = detectCategory(text);
       if (topic) return buildAdviceResponse(topic, text);
-      return `Entendi a sua pergunta${getDisplayName() ? ', ' + getDisplayName() : ''}. Para eu te dar uma resposta que realmente ajude, me conte um pouco mais do contexto: **o que você já tentou** e **o que você quer que aconteça**?\n\nSe preferir, eu também posso transformar isso em uma tarefa, uma nota ou um lembrete.`;
+      return `Quero entender melhor para não responder algo genérico${name ? ', ' + name : ''}. **O que aconteceu e o que você gostaria que mudasse?** Me conte um pouco mais do contexto, no seu ritmo.`;
     }
-    // Mencionar tarefas pendentes só faz sentido quando a mensagem é sobre
-    // organização. Em pedidos emocionais, como "quero ser amada", isso
-    // desviaria a conversa do assunto e pareceria uma resposta automática.
-    if (pending > 0 && isTaskPlanningRequest(text)) {
-      return `Entendi${getDisplayName() ? ', ' + getDisplayName() : ''}. Você tem ${pending} tarefa(s) em aberto; podemos separar o que é prioridade do que pode esperar. Me diga qual parte dessa ideia é a mais importante agora e eu organizo com você.`;
+    // Tarefas pendentes só entram quando a mensagem é sobre organização.
+    if (isTaskPlanningRequest(text)) {
+      if (pending > 0) {
+        return `Entendi${name ? ', ' + name : ''}. Você tem ${pending} tarefa(s) em aberto; podemos separar o que é prioridade do que pode esperar. Me diga qual parte dessa ideia é a mais importante agora e eu organizo com você.`;
+      }
+      return `Podemos organizar isso juntos. O que precisa ser feito e qual parte é mais importante agora?`;
     }
-    return `Entendi${getDisplayName() ? ', ' + getDisplayName() : ''}. Podemos transformar isso em um próximo passo claro. O que você quer que a Luna cuide primeiro: registrar uma **nota**, criar uma **tarefa** ou apenas conversar sobre isso?`;
+    return `Estou aqui para te ouvir${name ? ', ' + name : ''}, sem julgamentos. **O que aconteceu?** Se quiser, conte um pouco mais do contexto ou do que isso significa para você; eu presto atenção no que você disser.`;
   }
 
   function buildAdviceResponse(category, userText) {
@@ -1199,11 +1265,11 @@
       direta: `Se quiser, me dê mais detalhes que eu te digo um próximo passo prático.`,
       motivacional: `Quer dar mais um passo? Me conte mais detalhes e eu te ajudo a seguir em frente.`
     });
-    // sometimes add a practical tip
-    const extra = (category || wantsAdvice(userText)) ? `\n\nDica prática: ${pick(GENERAL_TIPS)}` : '';
-    const goal = profilePersonalizeOn() ? nextGoal() : null;
+    const tip = CATEGORY_TIPS[picked.category];
+    const extra = tip ? `\n\nDica prática: ${tip}` : '';
+    const goal = profilePersonalizeOn() ? nextGoal(picked.category) : null;
     const goalLine = goal ? `\n\n🎯 Lembrete da sua meta: **${goal.title}** (${goal.progress}%).` : '';
-    const personal = profilePersonalizeOn() ? pickInterestTip() : '';
+    const personal = !goal && profilePersonalizeOn() ? pickInterestTip(picked.category) : '';
     const personalLine = personal ? `\n\n${personal}` : '';
     return `${intro}\n\n"${picked.text}"${extra}${goalLine}${personalLine}\n\n${follow}`;
   }
@@ -1215,6 +1281,8 @@
     if (!n) {
       return 'Pode escrever sua mensagem que eu te respondo por aqui. 🙂';
     }
+
+    if (isCrisisMessage(text)) return buildCrisisResponse();
 
     if (n.startsWith('/')) return handleSlashCommand(text);
 
@@ -1583,14 +1651,18 @@
       return `Não encontrei um conselho recente para salvar. Peça um conselho primeiro e depois diga "salvar conselho".`;
     }
 
-    // Advice fallback
+    // Continuações usam o contexto anterior antes de iniciar um novo conselho.
+    if (isConversationFollowUp(text)) return buildFollowUpResponse(text);
+
+    // Desabafos recebem escuta e uma pergunta pertinente, não uma frase aleatória.
     const category = detectCategory(text);
+    if (category && isEmotionalVent(text)) return buildVentingResponse(category);
+
+    // Advice fallback
     if (wantsAdvice(text) || category) {
       return buildAdviceResponse(category, text);
     }
 
-    // Continuação da conversa e resposta mais natural para conversa livre
-    if (isConversationFollowUp(text)) return buildFollowUpResponse(text);
     return buildNaturalResponse(text);
   }
 
@@ -4235,21 +4307,21 @@
 
   // Dicas leves que combinam com o interesse escolhido
   const INTEREST_TIPS = [
-    { keys: ['musica', 'cantor', 'canta', 'banda', 'rock', 'pop', 'sertanejo', 'forro', 'mpb', 'samba', 'pagode', 'bossa', 'trap', 'funk', 'reggae', 'classico', 'soul'], tip: 'Que tal ouvir uma música que combine com o seu gosto?' },
-    { keys: ['leitura', 'livro', 'ler', 'resenha', 'poesia'], tip: 'Uma página de leitura já muda o ritmo do dia.' },
-    { keys: ['treino', 'academia', 'musculacao', 'exercicio', 'corrida', 'caminhada', 'esporte', 'yoga', 'pilates', 'natacao'], tip: 'Um movimento de 10 minutos já conta como progresso.' },
-    { keys: ['viagem', 'turismo', 'passeio', 'rota'], tip: 'Planejar um passeio curto por aqui já vale.' },
-    { keys: ['culinaria', 'cozinhar', 'cozinha', 'receita', 'comida', 'bolo'], tip: 'Uma receita nova pode ser o plano da semana.' },
-    { keys: ['game', 'games', 'jogo', 'jogar', 'videogame'], tip: 'Uma partida rápida também pode ajudar a relaxar.' },
-    { keys: ['serie', 'filme', 'cinema', 'netflix'], tip: 'Um episódio curtinho pode adoçar o dia.' },
-    { keys: ['planta', 'plantas', 'jardim', 'natureza', 'praia', 'parque'], tip: 'Um pouco de verde faz bem para a cabeça.' },
-    { keys: ['familia', 'filho', 'filha', 'pai', 'mae', 'amigo', 'amigos'], tip: 'Um carinho para alguém que você gosta também alimenta você.' },
-    { keys: ['dinheiro', 'financas', 'economia'], tip: 'Um passo pequeno no orçamento já muda o mês.' },
-    { keys: ['estudos', 'estudar', 'curso', 'aprender'], tip: 'Meia hora de estudo focado rende mais que duas horas dispersas.' },
-    { keys: ['meditacao', 'yoga', 'respirar', 'calma'], tip: 'Um minuto de respiração agora já muda o tom do dia.' },
-    { keys: ['tecnologia', 'programar', 'codigo', 'computador'], tip: 'Uma ideia nova de projeto pode render bons dias.' },
-    { keys: ['arte', 'desenho', 'desenhar', 'pintura', 'fotografia'], tip: 'Criar alguma coisa hoje dá um eixo pro dia.' },
-    { keys: ['pets', 'cachorro', 'gato'], tip: 'Um carinho do seu pet já melhora o humor na hora.' }
+    { keys: ['musica', 'cantor', 'canta', 'banda', 'rock', 'pop', 'sertanejo', 'forro', 'mpb', 'samba', 'pagode', 'bossa', 'trap', 'funk', 'reggae', 'classico', 'soul'], categories: ['vida', 'ansiedade', 'motivacao'], tip: 'Que tal ouvir uma música que combine com o seu gosto?' },
+    { keys: ['leitura', 'livro', 'ler', 'resenha', 'poesia'], categories: ['estudos', 'vida'], tip: 'Uma página de leitura já muda o ritmo do dia.' },
+    { keys: ['treino', 'academia', 'musculacao', 'exercicio', 'corrida', 'caminhada', 'esporte', 'yoga', 'pilates', 'natacao'], categories: ['saude', 'motivacao', 'ansiedade'], tip: 'Um movimento de 10 minutos já conta como progresso.' },
+    { keys: ['viagem', 'turismo', 'passeio', 'rota'], categories: ['vida', 'motivacao'], tip: 'Planejar um passeio curto por aqui já vale.' },
+    { keys: ['culinaria', 'cozinhar', 'cozinha', 'receita', 'comida', 'bolo'], categories: ['vida', 'saude'], tip: 'Uma receita nova pode ser o plano da semana.' },
+    { keys: ['game', 'games', 'jogo', 'jogar', 'videogame'], categories: ['vida'], tip: 'Uma partida rápida também pode ajudar a relaxar.' },
+    { keys: ['serie', 'filme', 'cinema', 'netflix'], categories: ['vida'], tip: 'Um episódio curtinho pode adoçar o dia.' },
+    { keys: ['planta', 'plantas', 'jardim', 'natureza', 'praia', 'parque'], categories: ['vida', 'ansiedade', 'saude'], tip: 'Um pouco de verde faz bem para a cabeça.' },
+    { keys: ['familia', 'filho', 'filha', 'pai', 'mae', 'amigo', 'amigos'], categories: ['familia', 'relacionamentos', 'vida'], tip: 'Um carinho para alguém que você gosta também alimenta você.' },
+    { keys: ['dinheiro', 'financas', 'economia'], categories: ['financas', 'organizacao'], tip: 'Um passo pequeno no orçamento já muda o mês.' },
+    { keys: ['estudos', 'estudar', 'curso', 'aprender'], categories: ['estudos', 'trabalho', 'motivacao'], tip: 'Meia hora de estudo focado rende mais que duas horas dispersas.' },
+    { keys: ['meditacao', 'yoga', 'respirar', 'calma'], categories: ['ansiedade', 'saude', 'vida'], tip: 'Um minuto de respiração agora já muda o tom do dia.' },
+    { keys: ['tecnologia', 'programar', 'codigo', 'computador'], categories: ['trabalho', 'estudos', 'motivacao'], tip: 'Uma ideia nova de projeto pode render bons dias.' },
+    { keys: ['arte', 'desenho', 'desenhar', 'pintura', 'fotografia'], categories: ['vida', 'motivacao', 'ansiedade'], tip: 'Criar alguma coisa hoje dá um eixo pro dia.' },
+    { keys: ['pets', 'cachorro', 'gato'], categories: ['vida', 'ansiedade'], tip: 'Um carinho do seu pet já melhora o humor na hora.' }
   ];
 
   function profileInterests() {
@@ -4264,8 +4336,15 @@
     return state.settings.personalize !== false;
   }
 
-  function nextGoal() {
-    const open = profileGoals().filter(g => g.progress < 100);
+  function nextGoal(category) {
+    let open = profileGoals().filter(g => g.progress < 100);
+    if (category) {
+      open = open.filter(goal => {
+        const goalCategory = detectCategory(goal.title);
+        if (goalCategory === category) return true;
+        return category === 'motivacao' && ['estudos', 'trabalho', 'organizacao', 'saude', 'financas'].includes(goalCategory);
+      });
+    }
     if (!open.length) return null;
     return open.slice().sort((a, b) => (b.progress - a.progress) || (a.createdAt < b.createdAt ? -1 : 1))[0];
   }
@@ -4344,16 +4423,17 @@
     return days;
   }
 
-  function pickInterestTip() {
+  function pickInterestTip(category) {
     const interests = profileInterests();
     if (!interests.length) return '';
     for (const interest of interests) {
       const key = normalize(interest);
       for (const entry of INTEREST_TIPS) {
-        if (entry.keys.some(k => key.includes(k))) return entry.tip;
+        const relevant = !category || entry.categories.includes(category);
+        if (relevant && entry.keys.some(k => key.includes(k))) return entry.tip;
       }
     }
-    return `Que tal dar uma atenção para ${interests[0]} hoje?`;
+    return category ? '' : `Que tal dar uma atenção para ${interests[0]} hoje?`;
   }
 
   function interestMusicPool() {
