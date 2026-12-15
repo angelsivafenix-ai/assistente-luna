@@ -1,19 +1,20 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "name": "Luna",
-  "releaseNotes": "Luna 2.2.0: atualização da interface sem baixar outro app e um diálogo de novidades com o que foi adicionado, melhorado e corrigido.",
+  "releaseNotes": "Luna 2.3.0: orientação específica para desespero e crise existencial, com escuta, checagem de segurança e caminhos práticos tanto para a própria pessoa quanto para quem está帮她 a atravessar.",
   "requiresApk": false,
   "releaseChanges": {
     "added": [
-      "Diálogo de novidades com o que foi adicionado, melhorado e corrigido.",
-      "Atualização da interface diretamente na Luna, sem baixar outro APK."
+      "Orientação específica para desperation e crise existencial.",
+      "Resposta para orientar quem está acompanhando outra pessoa em crise."
     ],
     "improved": [
-      "A verificação de atualizações identifica releases que dispensam um novo aplicativo.",
-      "O botão Atualizar agora aplica a versão nova com um recarregamento rápido."
+      "A conversa distingue o relato pessoal do relato sobre outra pessoa.",
+      "A resposta inclui checagem de segurança, escuta sem soluções precipitadas e caminhos de apoio profissional.",
+      "As continuações mantêm o contexto de crise existencial sem desviar para tarefas."
     ],
     "fixed": [
-      "A PWA não oferece mais download de APK para uma atualização somente da interface."
+      "Desespero por motivos concretos, como conseguir uma vaga, não é confundido com crise existencial."
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"

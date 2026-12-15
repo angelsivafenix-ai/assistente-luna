@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.2.0';
+  const APP_VERSION = '2.3.0';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -987,6 +987,91 @@
     return `${name ? name + ', ' : ''}sinto muito que você esteja sentindo uma dor tão grande. **Você não precisa passar por isso sozinho(a), e sua vida importa.** Você está em segurança agora?\n\nSe houver risco imediato, ligue para o serviço de emergência (190 no Brasil) ou vá ao pronto-socorro e avise alguém de confiança. Se estiver no Brasil, você também pode ligar para **188 (CVV)**, que oferece apoio emocional 24 horas; fora do Brasil, procure o serviço de emergência do seu país.\n\nSe puder, afaste-se de qualquer coisa que possa usar para se ferir e fique perto de alguém. Me responda, por favor: **você está em segurança neste momento?**`;
   }
 
+  function isExistentialCrisisDefinitionRequest(text) {
+    const n = normalize(text);
+    const definitionPattern = /^(o que e|oq e|qual o significado|o que significa|explique|me explica|defina|definicao de|como funciona|quero entender)\b/.test(n);
+    const topicPattern = /crise existencial|crise de sentido|crise de significado|vazio existencial/.test(n);
+    return definitionPattern && topicPattern;
+  }
+
+  function isExistentialCrisisMessage(text) {
+    const n = normalize(text);
+    const existentialKeys = [
+      'crise existencial', 'crise de sentido', 'crise de significado',
+      'vazio existencial', 'perda do sentido', 'perdi o sentido',
+      'sem sentido existencial', 'vida sem sentido', 'sem sentido para a vida',
+      'nao faz sentido a vida', 'nao faz sentido minha vida',
+      'nao sei mais o sentido da vida', 'nao sei o sentido da vida',
+      'nao sei mais porque vivo', 'nao sei para que vivo',
+      'nao sei para que estou vivo', 'nao sei o que fazer da vida',
+      'nao sei quem eu sou', 'nao tenho proposito'
+    ];
+    const despairKeys = [
+      'desesperado', 'desesperada', 'sem esperanca', 'sem motivo',
+      'sem futuro', 'nao vejo futuro', 'nao vejo um futuro',
+      'nao aguento mais a vida', 'nao suporto mais a vida'
+    ];
+    const lifeContextKeys = [
+      'vida', 'futuro', 'sentido', 'proposito', 'mundo', 'existir', 'viver'
+    ];
+    const hasExistentialLanguage = existentialKeys.some(k => hasKeyword(n, k));
+    const hasDespair = despairKeys.some(k => hasKeyword(n, k));
+    const hasLifeContext = lifeContextKeys.some(k => hasKeyword(n, k));
+    const subject = existentialCrisisSubject(text);
+    const isDefinitionRequest = isExistentialCrisisDefinitionRequest(text);
+
+    if (isDefinitionRequest && !subject) return false;
+    if (subject) return hasExistentialLanguage || (hasDespair && hasLifeContext);
+    if (hasExistentialLanguage && wantsAdvice(text)) return true;
+    return hasExistentialLanguage && !/[?？]\s*$/.test(String(text).trim());
+  }
+
+  function existentialCrisisSubject(text) {
+    const n = normalize(text);
+    const firstPersonPatterns = [
+      /\b(?:estou|to)\s+(?:muito\s+)?desesperad[oa]\b/,
+      /\b(?:estou|to)\s+(?:em|numa|com)\s+(?:uma\s+)?crise existencial\b/,
+      /\bme sinto\s+(?:desesperad[oa]|em crise existencial|com crise existencial)\b/,
+      /\bme sentindo\s+(?:desesperad[oa]|em crise existencial)\b/,
+      /\bpasso por\s+(?:uma\s+)?crise existencial\b/,
+      /\btenho\s+(?:uma\s+)?crise existencial\b/,
+      /\b(?:estou|to)\s+sem esperanca\b/,
+      /\bme sinto\s+sem esperanca\b/
+    ];
+    if (firstPersonPatterns.some(re => re.test(n))) return 'self';
+
+    const thirdPersonKeys = [
+      'outra parte', 'outro lado', 'ela', 'ele', 'alguem',
+      'meu namorado', 'minha namorada', 'meu parceiro', 'minha parceira',
+      'meu marido', 'minha esposa', 'meu amigo', 'minha amiga',
+      'meu pai', 'minha mae', 'meu filho', 'minha filha',
+      'meu irmao', 'minha irma', 'meu sogro', 'minha sogra',
+      'meu primo', 'minha prima', 'meu tio', 'minha tia',
+      'meu chefe', 'minha chefe', 'meu colega', 'minha colega',
+      'pessoa que eu amo', 'pessoa que eu gosto'
+    ];
+    return thirdPersonKeys.some(k => hasKeyword(n, k)) ? 'other' : '';
+  }
+
+  function existentialCrisisPerspective(text) {
+    return existentialCrisisSubject(text) || 'self';
+  }
+
+  function buildExistentialCrisisExplanation() {
+    return `Uma **crise existencial** é um período em que a pessoa questiona profundamente o sentido da vida, o propósito, a identidade ou o futuro e sente muita angústia ou desespero. Ela não significa automaticamente risco de suicídio, mas merece acolhimento e cuidado.\n\nSe for sobre você, comece confirmando se você está em segurança e procure apoio de alguém de confiança e de um profissional de saúde mental. Se for sobre outra pessoa, escute sem dar soluções precipitadas, pergunte se ela está em segurança e ajude a buscar apoio. No Brasil, o **188 (CVV)** oferece apoio emocional 24 horas e o **190** atende emergências.`;
+  }
+
+  function buildExistentialCrisisResponse(text) {
+    const name = getDisplayName();
+    const prefix = name ? name + ', ' : '';
+
+    if (existentialCrisisPerspective(text) === 'other') {
+      return `${prefix}se a outra pessoa está desesperada e em crise existencial, o conselho mais importante é **escutar sem tentar explicar depressa o sentido da vida**.\n\nPrimeiro, valide o que a pessoa sente: “faz sentido estar assim; eu estou aqui com você”. Depois, pergunte com calma e clareza: **“Você está em segurança agora? Está pensando em se machucar ou tirar sua vida?”**\n\nSe houver risco, não deixe a pessoa sozinha: acione alguém de confiança e ligue para o **190** (emergência no Brasil) ou para o serviço de emergência local. Para apoio emocional 24 horas no Brasil, use o **188 (CVV)**. Se a pessoa estiver segura, combine apenas um próximo cuidado: ficar presente hoje e conversar com um psicólogo ou outro profissional de saúde mental.\n\nVocê não precisa carregar isso só. No momento, vocês estão juntos e a pessoa consegue confirmar se está em segurança?`;
+    }
+
+    return `${prefix}uma crise existencial não se resolve tentando responder “qual é o sentido da vida” de uma vez. Primeiro, segurança; depois, clareza.\n\n**Você está em segurança agora?** Se houver risco imediato, ligue para o **190** (emergência no Brasil) ou vá ao pronto-socorro, fique perto de alguém e afaste-se do que possa usar para se ferir. Para apoio emocional 24 horas no Brasil, você pode ligar para o **188 (CVV)**.\n\nUm conselho prático para atravessar este momento:\n- Nomeie o que mais pesa: “o que está difícil agora é ___”.\n- Separe o que é impossível resolver hoje do que ainda pode ser acolhido hoje.\n- Escolha um valor que importa para você — segurança, liberdade, pertencimento ou criação — e identifique uma ação pequena que respeite esse valor.\n- Diga a alguém de confiança: “Estou em crise existencial e preciso de companhia agora”.\n\nVocê prefere me contar o que mais pesa — falta de sentido, solidão ou medo do futuro — para eu ajudar a olhar essa parte com você?`;
+  }
+
   function detectCategory(text) {
     const n = normalize(text);
     const map = [
@@ -1126,12 +1211,14 @@
   }
 
   let lastAdviceCategory = '';
-  let conversationMemory = { topic: '', intent: '', lastUserText: '', lastReply: '' };
+  let conversationMemory = { topic: '', intent: '', perspective: '', lastUserText: '', lastReply: '' };
 
   function inferConversationIntent(text, reply) {
     const n = normalize(text);
     const r = String(reply || '');
     if (isCrisisMessage(text)) return 'crisis';
+    if (isExistentialCrisisMessage(text)) return 'existential';
+    if (conversationMemory.intent === 'existential' && isConversationFollowUp(text)) return 'existential';
     if (n.startsWith('tarefa ') || n.includes('adicionar tarefa') || r.includes('Tarefa adicionada')) return 'task';
     if (n.startsWith('anotar ') || n.startsWith('anote ') || r.includes('Anotado')) return 'note';
     if (n.startsWith('lembrar') || n.startsWith('lembrete') || r.includes('Lembrete criado')) return 'reminder';
@@ -1146,13 +1233,19 @@
   function updateConversationMemory(userText, reply) {
     const text = String(userText || '');
     const intent = inferConversationIntent(text, reply);
-    const keepTopic = ['advice', 'mood', 'chat', 'crisis'].includes(intent);
+    const keepTopic = ['advice', 'mood', 'chat', 'crisis', 'existential'].includes(intent);
     const topic = keepTopic
       ? detectCategory(text) || lastAdviceCategory || detectCategory(reply) || conversationMemory.topic || ''
+      : '';
+    const perspective = intent === 'existential'
+      ? (conversationMemory.perspective && isConversationFollowUp(text)
+        ? conversationMemory.perspective
+        : existentialCrisisPerspective(text))
       : '';
     conversationMemory = {
       topic,
       intent,
+      perspective,
       lastUserText: text,
       lastReply: String(reply || '')
     };
@@ -1160,7 +1253,9 @@
 
   function isConversationFollowUp(text) {
     const n = normalize(text);
-    return /^(e eu|eu no meu caso|no meu caso|isso|isso mesmo|sim|nao|continua|continuar|mais|e agora|e depois|por que|porque|como assim|explica melhor|me explica|melhor explica)\b/.test(n);
+    const directFollowUp = /^(e eu|eu no meu caso|no meu caso|isso|isso mesmo|sim|nao|continua|continuar|mais|e agora|e depois|por que|porque|como assim|explica melhor|me explica|melhor explica)\b/.test(n);
+    const contextualFollowUp = /^(o que eu faco|como eu faco|como eu ajudo|como posso ajudar|e se)\b/.test(n);
+    return directFollowUp || (contextualFollowUp && !!conversationMemory.intent);
   }
 
   function buildFollowUpResponse(text) {
@@ -1172,6 +1267,13 @@
 
     if (intent === 'crisis') {
       return `${name ? name + ', ' : ''}obrigado por continuar me contando. O mais importante agora é a sua segurança. **Você está em segurança neste momento?**\n\nSe ainda houver risco, fique perto de alguém, afaste-se de objetos que possa usar para se ferir e procure ajuda imediata: **190** para emergência no Brasil e **188 (CVV)** para apoio emocional 24 horas. Se estiver em outro país, ligue para o serviço de emergência local.`;
+    }
+
+    if (intent === 'existential') {
+      if (conversationMemory.perspective === 'other') {
+        return `${name ? name + ', ' : ''}agora o foco continua sendo presença e segurança, não encontrar uma resposta definitiva sobre o sentido da vida. Diga com calma: “eu acredito em você e quero estar por perto”. Confirme **se a pessoa está em segurança** e se há risco de se ferir. Se houver risco, não deixe a pessoa sozinha: liguem para o **190** ou para a emergência local e acione alguém de confiança; o **188 (CVV)** oferece apoio emocional 24 horas no Brasil.\n\nDepois desse cuidado imediato, ajude a combinar uma conversa com um psicólogo ou profissional de saúde mental. Você está com essa pessoa agora?`;
+      }
+      return `${name ? name + ', ' : ''}não tente resolver toda a sua vida agora. Continue com um cuidado por vez: primeiro confirme que **você está em segurança**, depois nomeie o que mais pesa e escolha uma pessoa de confiança para estar com você hoje. Se oizo persistir ou você sentir que não consegue atravessar isso sozinho, procure um psicólogo; no Brasil, o **188 (CVV)** atende emocionalmente 24 horas e o **190** atende emergências.\n\nQual destas partes está mais pesada agora: falta de sentido, solidão ou medo do futuro?`;
     }
 
     if (intent === 'task' || conversationMemory.lastReply.includes('tarefa(s) pendente(s)')) {
@@ -1283,6 +1385,8 @@
     }
 
     if (isCrisisMessage(text)) return buildCrisisResponse();
+    if (isExistentialCrisisDefinitionRequest(text)) return buildExistentialCrisisExplanation();
+    if (isExistentialCrisisMessage(text)) return buildExistentialCrisisResponse(text);
 
     if (n.startsWith('/')) return handleSlashCommand(text);
 

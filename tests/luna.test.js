@@ -186,6 +186,45 @@ test('mensagens de crise recebem apoio imediato sem conselhos automáticos', asy
   assert.doesNotMatch(followUp, /tarefa|nota|lembrete|Aqui vai um conselho/i);
 });
 
+test('desespero e crise existencial recebem orientação específica e checagem de segurança', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], moods: [], favorites: [], reminders: [],
+    tasks: [{ id: 't1', text: 'pagar conta', done: false, time: new Date().toISOString(), priority: 'media', due: '' }],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  let r = await ask(w, 'estou desesperada e em crise existencial');
+  assert.match(r, /sentido da vida/i);
+  assert.match(r, /você está em segurança agora/i);
+  assert.match(r, /188 \(CVV\)/i);
+  assert.match(r, /falta de sentido|solidão|medo do futuro/i);
+  assert.doesNotMatch(r, /tarefa|nota|lembrete|Aqui vai um conselho/i);
+
+  r = await ask(w, 'a outra parte disse que está desesperada e em crise existencial, o que eu faço?');
+  assert.match(r, /outra pessoa/i);
+  assert.match(r, /escutar sem tentar explicar/i);
+  assert.match(r, /não deixe a pessoa sozinha/i);
+  assert.match(r, /em segurança/i);
+  assert.doesNotMatch(r, /tarefa|nota|lembrete|Aqui vai um conselho/i);
+
+  r = await ask(w, 'como eu ajudo?');
+  assert.match(r, /presença e segurança/i);
+  assert.match(r, /a pessoa está em segurança/i);
+  assert.doesNotMatch(r, /tarefa|nota|lembrete/i);
+
+  r = await ask(w, 'estou desesperada para conseguir uma vaga');
+  assert.doesNotMatch(r, /188 \(CVV\)|crise existencial/i);
+
+  r = await ask(w, 'o que é crise existencial?');
+  assert.match(r, /não significa automaticamente risco de suicídio/i);
+  assert.doesNotMatch(r, /afaste-se do que possa usar/i);
+
+  r = await ask(w, 'me dê um conselho sobre crise existencial');
+  assert.match(r, /conselho prático/i);
+  assert.match(r, /você está em segurança agora/i);
+});
+
 test('desabafos e perguntas abertas não caem em sugestões de produtividade', async (t) => {
   const w = await ready(t, {
     settings: { userName: 'Ana', onboarded: true },
@@ -857,8 +896,8 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          tag_name: 'v2.2.0',
-          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.2.0',
+          tag_name: 'v2.3.0',
+          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.3.0',
           assets: []
         })
       });
@@ -866,7 +905,7 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ version: '2.2.0' })
+        json: () => Promise.resolve({ version: '2.3.0' })
       });
     }
     return Promise.reject(new Error('offline'));
@@ -882,11 +921,11 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
   window.document.querySelector('.nav-item[data-view="settings"]').click();
   await sleep(80);
   const status = window.document.querySelector('#updateStatus');
-  assert.match(status.textContent, /Interface web v2\.2\.0 atual/);
+  assert.match(status.textContent, /Interface web v2\.3\.0 atual/);
   assert.match(status.textContent, /APK v2\.0\.0/);
   assert.doesNotMatch(status.textContent, /Baixar APK|Nova versão disponível/);
   assert.equal(window.document.querySelector('#downloadUpdateBtn').style.display, 'none');
-  assert.doesNotMatch(window.document.querySelector('#toast').textContent, /Nova versão v2\.2\.0/);
+  assert.doesNotMatch(window.document.querySelector('#toast').textContent, /Nova versão v2\.3\.0/);
 });
 
 test('após atualizar, a Luna mostra as novidades da versão instalada', async (t) => {
@@ -905,14 +944,14 @@ test('após atualizar, a Luna mostra as novidades da versão instalada', async (
     if (String(url).includes('/releases/latest')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ tag_name: 'v2.2.0', html_url: 'https://example.com/v2.2.0', assets: [] })
+        json: () => Promise.resolve({ tag_name: 'v2.3.0', html_url: 'https://example.com/v2.3.0', assets: [] })
       });
     }
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          version: '2.2.0',
+          version: '2.3.0',
           releaseChanges: {
             added: ['Diálogo de novidades da atualização.'],
             improved: ['Atualização sem baixar outro app.']
@@ -935,7 +974,7 @@ test('após atualizar, a Luna mostra as novidades da versão instalada', async (
   assert.match(modal.textContent, /já está instalada/);
   assert.match(modal.textContent, /Diálogo de novidades/);
   assert.match(window.document.querySelector('#updateNowBtn').textContent, /Continuar/);
-  assert.equal(window.localStorage.getItem('luna_changelog_seen_2.2.0'), '1');
+  assert.equal(window.localStorage.getItem('luna_changelog_seen_2.3.0'), '1');
 
   window.document.querySelector('#updateNowBtn').click();
   await sleep(50);
@@ -959,10 +998,10 @@ test('nova versão da interface abre diálogo de novidades sem baixar APK', asyn
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          tag_name: 'v2.3.0',
-          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.3.0',
+          tag_name: 'v2.4.0',
+          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.4.0',
           body: 'Uma nova interface com melhorias.',
-          assets: [{ name: 'luna-2.3.0.apk', browser_download_url: 'https://example.com/luna-2.3.0.apk' }]
+          assets: [{ name: 'luna-2.4.0.apk', browser_download_url: 'https://example.com/luna-2.4.0.apk' }]
         })
       });
     }
@@ -970,7 +1009,7 @@ test('nova versão da interface abre diálogo de novidades sem baixar APK', asyn
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          version: '2.3.0',
+          version: '2.4.0',
           releaseNotes: 'Uma nova interface com melhorias.',
           releaseChanges: {
             added: ['Diálogo de novidades da atualização.'],
@@ -994,7 +1033,7 @@ test('nova versão da interface abre diálogo de novidades sem baixar APK', asyn
   const changes = window.document.querySelector('#updateModalChanges');
   const updateBtn = window.document.querySelector('#downloadUpdateBtn');
   assert.notEqual(modal.style.display, 'none');
-  assert.match(window.document.querySelector('#updateModalVersion').textContent, /2\.3\.0/);
+  assert.match(window.document.querySelector('#updateModalVersion').textContent, /2\.4\.0/);
   assert.match(changes.textContent, /Adicionado/);
   assert.match(changes.textContent, /Diálogo de novidades/);
   assert.match(changes.textContent, /Melhorias/);
@@ -1006,7 +1045,7 @@ test('nova versão da interface abre diálogo de novidades sem baixar APK', asyn
   window.document.querySelector('#updateLaterBtn').click();
   await sleep(80);
   assert.equal(modal.style.display, 'none');
-  assert.equal(window.localStorage.getItem('luna_update_dialog_dismissed_2.3.0'), '1');
+  assert.equal(window.localStorage.getItem('luna_update_dialog_dismissed_2.4.0'), '1');
 
   window.document.querySelector('.nav-item[data-view="settings"]').click();
   window.document.querySelector('#checkUpdateBtn').click();
@@ -1036,8 +1075,8 @@ test('APK antigo recebe atualização da interface sem novo download', async (t)
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          tag_name: 'v2.3.0',
-          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.3.0',
+          tag_name: 'v2.4.0',
+          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.4.0',
           body: 'Atualização somente da interface.',
           assets: []
         })
@@ -1046,7 +1085,7 @@ test('APK antigo recebe atualização da interface sem novo download', async (t)
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ version: '2.3.0', releaseChanges: { improved: ['Nova interface aplicada dentro do APK.'] } })
+        json: () => Promise.resolve({ version: '2.4.0', releaseChanges: { improved: ['Nova interface aplicada dentro do APK.'] } })
       });
     }
     return Promise.reject(new Error('offline'));
@@ -1061,7 +1100,7 @@ test('APK antigo recebe atualização da interface sem novo download', async (t)
 
   const modal = window.document.querySelector('#updateModal');
   assert.notEqual(modal.style.display, 'none');
-  assert.match(modal.textContent, /2\.3\.0/);
+  assert.match(modal.textContent, /2\.4\.0/);
   assert.match(modal.textContent, /Nova interface aplicada dentro do APK/);
   assert.doesNotMatch(modal.textContent, /Baixar APK/);
   assert.match(window.document.querySelector('#updateStatus').textContent, /sem baixar outro APK/i);
