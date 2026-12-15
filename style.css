@@ -1630,6 +1630,58 @@ body.light .daily-card { background: rgba(246, 211, 101, 0.16); }
 .modal-icon { width:52px; height:52px; border-radius:16px; display:flex; align-items:center; justify-content:center; background: var(--primary-soft); font-size:1.5rem; margin-bottom:10px; }
 .modal-sub { color: var(--text-muted); margin-top: -4px; margin-bottom: 16px; }
 
+/* Diálogo de atualização */
+.update-modal-card {
+  width: min(580px, 100%);
+  max-height: min(86vh, 720px);
+  overflow-y: auto;
+}
+.update-modal-icon {
+  background: linear-gradient(135deg, var(--primary-soft), rgba(246, 211, 101, 0.14));
+}
+.update-modal-changes {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+}
+.update-change-section {
+  padding: 13px 15px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elev-2);
+}
+.update-change-title {
+  margin: 0 0 7px;
+  font-size: 0.86rem;
+  color: var(--primary-2);
+}
+.update-change-list {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.update-change-list li + li { margin-top: 4px; }
+.update-safe-note {
+  margin: 0 0 16px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.update-modal-actions {
+  margin-top: 0;
+}
+.update-modal-actions .btn { min-width: 132px; }
+@media (max-width: 560px) {
+  .update-modal-card { padding: 20px; }
+  .update-modal-actions { flex-direction: column; }
+  .update-modal-actions .btn { width: 100%; }
+}
+
 /* Install button / misc */
 .install-btn { margin-left:auto; margin-right:8px; }
 .topbar { gap: 10px; }

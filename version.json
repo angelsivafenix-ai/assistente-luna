@@ -1,6 +1,20 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "name": "Luna",
-  "releaseNotes": "Luna 2.1.0: conselhos mais adequados ao tema, desabafos com escuta em vez de tarefas, humor e continuações mais precisos e acolhimento imediato em mensagens de crise.",
+  "releaseNotes": "Luna 2.2.0: atualização da interface sem baixar outro app e um diálogo de novidades com o que foi adicionado, melhorado e corrigido.",
+  "requiresApk": false,
+  "releaseChanges": {
+    "added": [
+      "Diálogo de novidades com o que foi adicionado, melhorado e corrigido.",
+      "Atualização da interface diretamente na Luna, sem baixar outro APK."
+    ],
+    "improved": [
+      "A verificação de atualizações identifica releases que dispensam um novo aplicativo.",
+      "O botão Atualizar agora aplica a versão nova com um recarregamento rápido."
+    ],
+    "fixed": [
+      "A PWA não oferece mais download de APK para uma atualização somente da interface."
+    ]
+  },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }

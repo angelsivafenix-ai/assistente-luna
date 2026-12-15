@@ -28,6 +28,7 @@ Assistente virtual completa (em português) com painel do dia, conversa contextu
 - **Onboarding**: primeiro uso com nome e signo, editável depois em Configurações.
 - **Tags personalizadas**: crie, renome e exclua tags; elas valem para notas e tarefas e alimentam os filtros e as sugestões.
 - **Backup automático local**: pontos de restauração automáticos (até 5) que você pode criar na hora, restaurar ou excluir; a Luna também lembra de exportar uma cópia.
+- **Atualização sem APK**: novas versões da interface são aplicadas dentro do próprio app; um diálogo mostra o que foi adicionado, melhorado e corrigido antes da atualização.
 - **Notificações push (reais)**: os lembretes chegam no celular **mesmo com o app fechado**, via Web Push (VAPID). Ative em *Configurações > Notificações push*.
 - **Seus dados**: exportar/importar backup em JSON, verificar atualizações e apagar tudo.
 - **Ícone novo**: lua crescent dourada sobre fundo roxo na PWA e no Android, mantendo o avatar ilustrado atual no chat, menu e perfil.
@@ -76,7 +77,7 @@ Depois abra no navegador: `http://localhost:8765`
 5. Daqui em diante as atualizações chegam sozinhas: ao abrir o app aparece **"Nova versão disponível — toque aqui para atualizar"** e basta tocar no aviso.
 
 ## APK oficial (GitHub Releases)
-O arquivo `luna-<versão>.apk` (por exemplo, `luna-2.0.0.apk`) está anexado às releases que trazem mudanças nativas. Releases somente de interface, como a `v2.1.0`, são publicadas pelo GitHub Pages e não exigem outro APK. O APK é uma casca simples (WebView) que carrega a PWA publicada, então:
+O arquivo `luna-<versão>.apk` (por exemplo, `luna-2.0.0.apk`) está anexado às releases que trazem mudanças nativas. Releases somente de interface, como a `v2.2.0`, são publicadas pelo GitHub Pages e não exigem outro APK. O APK é uma casca simples (WebView) que carrega a PWA publicada, então:
 - **Atualiza junto com a PWA**: não precisa baixar APK a cada versão nova.
 - **Offline**: usa a cópia embutida no APK quando não há internet.
 - Assinatura: chave de debug mantida em `~/.config/.android/luna-debug.keystore` (fora do repositório) — **todas** as versões do APK usam a mesma chave, então atualizam por cima sem conflito.

@@ -866,10 +866,10 @@
           <div class="card settings-card">
             <h3 class="card-title">Sobre a Luna</h3>
             <p class="about-text">Luna é uma assistente virtual feita para te acompanhar no dia a dia. Ela organiza seu painel de hoje, conversa, dá conselhos, acompanha hábitos, ajuda com tarefas e anotações, e guarda tudo localmente no seu aparelho.</p>
-            <p class="about-text muted">Versão <span id="appVersionLabel">2.1.0</span> • Funciona offline • Seus dados ficam só com você.</p>
+            <p class="about-text muted">Versão <span id="appVersionLabel">2.2.0</span> • Funciona offline • Seus dados ficam só com você.</p>
             <div class="update-row">
               <button class="btn ghost" id="checkUpdateBtn">Verificar atualizações</button>
-              <button class="btn primary" id="downloadUpdateBtn" style="display:none">Baixar atualização</button>
+              <button class="btn primary" id="downloadUpdateBtn" style="display:none">Atualizar interface</button>
               <span class="update-status" id="updateStatus"></span>
             </div>
             <div class="form-actions">
@@ -939,6 +939,20 @@
       <div class="form-actions" style="margin-top:16px;">
         <button class="btn primary" id="onboardingSaveBtn">Começar</button>
         <button class="btn ghost" id="onboardingSkipBtn">Pular</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="updateModal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+    <div class="modal-card update-modal-card">
+      <div class="modal-icon update-modal-icon">✨</div>
+      <h2 id="updateModalTitle">Novidades da Luna</h2>
+      <p class="modal-sub" id="updateModalVersion"></p>
+      <div class="update-modal-changes" id="updateModalChanges"></div>
+      <p class="update-safe-note">A atualização acontece direto na interface, sem baixar outro app. Seus dados, notas, tarefas e configurações continuam no aparelho.</p>
+      <div class="form-actions update-modal-actions">
+        <button class="btn primary" id="updateNowBtn" type="button">Atualizar agora</button>
+        <button class="btn ghost" id="updateLaterBtn" type="button">Agora não</button>
       </div>
     </div>
   </div>

@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.2.0';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -1758,6 +1758,11 @@
   const downloadUpdateBtn = $('#downloadUpdateBtn');
   const updateStatus = $('#updateStatus');
   const appVersionLabel = $('#appVersionLabel');
+  const updateModal = $('#updateModal');
+  const updateModalVersion = $('#updateModalVersion');
+  const updateModalChanges = $('#updateModalChanges');
+  const updateNowBtn = $('#updateNowBtn');
+  const updateLaterBtn = $('#updateLaterBtn');
   const accentSelect = $('#accentSelect');
   const notifToggle = $('#notifToggle');
   const remindersList = $('#remindersList');
@@ -1859,6 +1864,7 @@
   let toastTimer = null;
   let toastAction = null;
   let pendingUpdate = null;
+  let pendingWebUpdate = null;
   function showToast(msg, action) {
     toastEl.textContent = msg;
     toastEl.classList.add('show');
@@ -3972,6 +3978,7 @@
     if (!onboardingModal) return;
     onboardingModal.style.display = 'none';
     if (markDone) { state.settings.onboarded = true; saveState(); }
+    setTimeout(() => { showCurrentReleaseDialog(); }, 300);
   }
   function saveOnboarding() {
     const name = onboardingName ? onboardingName.value.trim().slice(0,40) : '';
@@ -5086,6 +5093,150 @@
     updateStatus.className = `update-status ${type || ''}`.trim();
   }
 
+  function releaseItems(value) {
+    if (Array.isArray(value)) {
+      return value.map(item => String(item || '').trim()).filter(Boolean);
+    }
+    const text = String(value || '').trim();
+    if (!text) return [];
+    return text.split(/\r?\n/).map(item => item
+      .replace(/^\s*[-*]\s+/, '')
+      .replace(/^\s*#+\s*/, '')
+      .replace(/\*\*/g, '')
+      .trim()
+    ).filter(Boolean);
+  }
+
+  function renderUpdateModalChanges(info) {
+    if (!updateModalChanges) return;
+    updateModalChanges.innerHTML = '';
+    const changes = info && info.releaseChanges && typeof info.releaseChanges === 'object'
+      ? info.releaseChanges
+      : {};
+    const groups = [
+      { title: 'Adicionado', items: releaseItems(changes.added) },
+      { title: 'Melhorias', items: releaseItems(changes.improved) },
+      { title: 'Correções', items: releaseItems(changes.fixed) }
+    ];
+    let hasGroups = false;
+
+    for (const group of groups) {
+      if (!group.items.length) continue;
+      hasGroups = true;
+      const section = document.createElement('section');
+      section.className = 'update-change-section';
+      const title = document.createElement('h3');
+      title.className = 'update-change-title';
+      title.textContent = group.title;
+      const list = document.createElement('ul');
+      list.className = 'update-change-list';
+      for (const item of group.items) {
+        const li = document.createElement('li');
+        li.textContent = item;
+        list.appendChild(li);
+      }
+      section.appendChild(title);
+      section.appendChild(list);
+      updateModalChanges.appendChild(section);
+    }
+
+    if (!hasGroups) {
+      const notes = releaseItems(info && (info.releaseNotes || info.release_notes));
+      const section = document.createElement('section');
+      section.className = 'update-change-section';
+      const title = document.createElement('h3');
+      title.className = 'update-change-title';
+      title.textContent = 'O que mudou';
+      const list = document.createElement('ul');
+      list.className = 'update-change-list';
+      const items = notes.length ? notes : ['Uma nova versão da interface está disponível.'];
+      for (const item of items) {
+        const li = document.createElement('li');
+        li.textContent = item;
+        list.appendChild(li);
+      }
+      section.appendChild(title);
+      section.appendChild(list);
+      updateModalChanges.appendChild(section);
+    }
+  }
+
+  function openUpdateModal(latest, info, installed) {
+    pendingWebUpdate = { version: normalizeVersion(latest), info: info || {}, installed: !!installed };
+    if (updateModalVersion) {
+      updateModalVersion.textContent = pendingWebUpdate.installed
+        ? `A versão ${pendingWebUpdate.version} já está instalada. Veja as novidades desta atualização.`
+        : `A versão ${pendingWebUpdate.version} já está disponível. Veja o que mudou e atualize sem baixar outro app.`;
+    }
+    renderUpdateModalChanges(pendingWebUpdate.info);
+    if (updateNowBtn) {
+      updateNowBtn.disabled = false;
+      updateNowBtn.textContent = pendingWebUpdate.installed ? 'Continuar' : 'Atualizar agora';
+    }
+    try {
+      if (pendingWebUpdate.installed) {
+        localStorage.setItem(`luna_changelog_seen_${pendingWebUpdate.version}`, '1');
+      } else {
+        localStorage.setItem(`luna_update_changelog_shown_${pendingWebUpdate.version}`, '1');
+      }
+    } catch (e) { /* ignore */ }
+    if (updateModal) updateModal.style.display = 'flex';
+  }
+
+  function closeUpdateModal(dismiss) {
+    if (dismiss && pendingWebUpdate) {
+      try {
+        if (pendingWebUpdate.installed) {
+          localStorage.setItem(`luna_changelog_seen_${pendingWebUpdate.version}`, '1');
+        } else {
+          localStorage.setItem(`luna_update_dialog_dismissed_${pendingWebUpdate.version}`, '1');
+        }
+      } catch (e) { /* ignore */ }
+    }
+    if (updateModal) updateModal.style.display = 'none';
+  }
+
+  function webUpdateDismissed(version) {
+    try { return localStorage.getItem(`luna_update_dialog_dismissed_${normalizeVersion(version)}`) === '1'; }
+    catch (e) { return false; }
+  }
+
+  async function fetchWebReleaseInfo() {
+    try {
+      const res = await fetch(`./version.json?ts=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return {};
+      return await res.json();
+    } catch (e) {
+      return {};
+    }
+  }
+
+  async function showWebUpdateDialog(latest, info, manual) {
+    const version = normalizeVersion(latest);
+    if (!version || compareVersions(version, APP_VERSION) <= 0) return false;
+    setUpdateStatus(`Atualização da interface v${version} disponível — atualize sem baixar outro APK.`, 'warn');
+    if (!manual && webUpdateDismissed(version)) return false;
+    checkServiceWorkerUpdate(true);
+    openUpdateModal(version, info || {});
+    if (downloadUpdateBtn) {
+      downloadUpdateBtn.style.display = '';
+      downloadUpdateBtn.textContent = 'Atualizar interface';
+    }
+    return true;
+  }
+
+  async function showCurrentReleaseDialog() {
+    if (onboardingModal && onboardingModal.style.display !== 'none') return;
+    const info = await fetchWebReleaseInfo();
+    const version = normalizeVersion(info.version || '');
+    if (!version || version !== APP_VERSION) return;
+    try {
+      if (localStorage.getItem(`luna_changelog_seen_${version}`) === '1' ||
+          localStorage.getItem(`luna_update_changelog_shown_${version}`) === '1') return;
+    } catch (e) { /* ignore */ }
+    openUpdateModal(version, info, true);
+  }
+
   // Versão realmente instalada: no APK é a versão do pacote Android;
   // na PWA é a versão do app.js.
   function getNativeAppVersion() {
@@ -5169,6 +5320,7 @@
   }
 
   function hideUpdateAvailable() {
+    pendingWebUpdate = null;
     if (downloadUpdateBtn) downloadUpdateBtn.style.display = 'none';
   }
 
@@ -5197,31 +5349,18 @@
       const data = await res.json();
       const latest = normalizeVersion(data.version || '');
       if (!latest || compareVersions(latest, APP_VERSION) <= 0) return;
-      showToast(`Nova versão do app (v${latest}) — toque para atualizar`, {
-        label: 'Atualizar',
-        onClick: () => {
-          checkServiceWorkerUpdate(true);
-          setTimeout(() => window.location.reload(), 600);
-        }
-      });
+      await showWebUpdateDialog(latest, data, false);
     } catch (e) { /* offline: nada a fazer */ }
   }
 
-  function handleWebOnlyRelease(latest, nativeVersion, manual) {
+  async function handleWebOnlyRelease(latest, nativeVersion, manual) {
     const webIsNewer = compareVersions(latest, APP_VERSION) > 0;
     checkServiceWorkerUpdate(true);
 
     if (webIsNewer) {
+      const info = await fetchWebReleaseInfo();
       setUpdateStatus(`Atualização da interface v${latest} disponível. Seu APK v${nativeVersion} não precisa de nova instalação.`, 'warn');
-      if (manual) {
-        showToast(`Atualização da interface v${latest} disponível!`, {
-          label: 'Atualizar',
-          onClick: () => {
-            checkServiceWorkerUpdate(true);
-            setTimeout(reloadApp, 600);
-          }
-        });
-      }
+      await showWebUpdateDialog(latest, info, manual);
       return;
     }
 
@@ -5254,10 +5393,21 @@
       }
       if (!latest) throw new Error('no version');
 
+      // A interface da PWA e as releases sem APK podem ser atualizadas no
+      // próprio app. Só exigimos outro APK quando a release realmente trouxer
+      // uma versão nativa nova para o aplicativo Android.
+      const webUpdateAvailable = compareVersions(latest, APP_VERSION) > 0;
+      if (webUpdateAvailable && (!nativeVersion || !apkUrl)) {
+        const info = await fetchWebReleaseInfo();
+        if (!info.releaseChanges && data.body) info.releaseNotes = data.body;
+        await showWebUpdateDialog(latest, info, manual);
+        return;
+      }
+
       // Uma release somente da interface não traz APK novo. No app Android,
       // isso não deve ser tratado como obrigação de baixar outro pacote.
       if (nativeVersion && !apkUrl && compareVersions(latest, current) > 0) {
-        handleWebOnlyRelease(latest, nativeVersion, manual);
+        await handleWebOnlyRelease(latest, nativeVersion, manual);
         return;
       }
 
@@ -5287,13 +5437,18 @@
           const local = await res2.json();
           const latestLocal = normalizeVersion(local.version || '');
           if (latestLocal && compareVersions(latestLocal, current) > 0) {
-            if (nativeVersion) {
-              handleWebOnlyRelease(latestLocal, nativeVersion, manual);
+            const requiresApk = local.requiresApk === true;
+            if (nativeVersion && requiresApk) {
+              const guess = `https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v${latestLocal}/luna-${latestLocal}.apk`;
+              pendingUpdate = { version: latestLocal, url: guess, apkUrl: guess };
+              renderUpdateAvailable(latestLocal, guess, guess);
+            } else if (nativeVersion) {
+              await handleWebOnlyRelease(latestLocal, nativeVersion, manual);
+              return;
+            } else {
+              await showWebUpdateDialog(latestLocal, local, manual);
               return;
             }
-            const guess = `https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v${latestLocal}/luna-${latestLocal}.apk`;
-            pendingUpdate = { version: latestLocal, url: guess, apkUrl: guess };
-            renderUpdateAvailable(latestLocal, guess, guess);
           } else {
             setUpdateStatus(`Versão atual: v${current}. (Sem conexão para verificar online)`, 'muted');
           }
@@ -5574,7 +5729,15 @@
       });
     }
     if (checkUpdateBtn) checkUpdateBtn.addEventListener('click', () => checkForUpdates(true));
-    if (downloadUpdateBtn) downloadUpdateBtn.addEventListener('click', openUpdateDownload);
+    if (downloadUpdateBtn) downloadUpdateBtn.addEventListener('click', () => {
+      if (pendingWebUpdate) openUpdateModal(pendingWebUpdate.version, pendingWebUpdate.info);
+      else openUpdateDownload();
+    });
+    if (updateNowBtn) updateNowBtn.addEventListener('click', () => {
+      if (pendingWebUpdate && pendingWebUpdate.installed) closeUpdateModal(true);
+      else applyAppUpdate();
+    });
+    if (updateLaterBtn) updateLaterBtn.addEventListener('click', () => closeUpdateModal(true));
     if (addReminderBtn) addReminderBtn.addEventListener('click', addReminderManual);
     if (notifToggle) notifToggle.addEventListener('change', () => { if (notifToggle.checked) ensureNotificationPermission(true); });
     if (pushEnableBtn) pushEnableBtn.addEventListener('click', enablePush);
@@ -5603,6 +5766,7 @@
         closeSidebar();
         closeGlobalSearch();
         if (slashMenu) slashMenu.style.display = 'none';
+        if (updateModal && updateModal.style.display !== 'none') closeUpdateModal(true);
       }
     });
   }
@@ -5695,16 +5859,32 @@
   let waitingWorker = null;
   let reloadingForUpdate = false;
 
-  function applyAppUpdate() {
+  async function applyAppUpdate() {
     if (reloadingForUpdate) return;
-    if (!waitingWorker) {
-      checkServiceWorkerUpdate(true);
-      return;
-    }
     reloadingForUpdate = true;
-    waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-    // se o navegador não troca o controller, recarrega assim mesmo
-    setTimeout(() => window.location.reload(), 800);
+    if (updateNowBtn) {
+      updateNowBtn.disabled = true;
+      updateNowBtn.textContent = 'Atualizando...';
+    }
+    closeUpdateModal(false);
+
+    const registration = swRegistration;
+    const readyWorker = waitingWorker || (registration && registration.waiting);
+    if (readyWorker) {
+      waitingWorker = readyWorker;
+      try { readyWorker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { /* ignore */ }
+    }
+    if (registration) {
+      try { await registration.update(); } catch (e) { /* recarrega pela rede */ }
+      await new Promise(resolve => setTimeout(resolve, 250));
+      const worker = waitingWorker || registration.waiting;
+      if (worker && worker !== readyWorker) {
+        waitingWorker = worker;
+        try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch (e) { /* ignore */ }
+      }
+    }
+    // A interface usa rede antes do cache; o recarregamento já aplica a versão nova.
+    setTimeout(() => reloadApp(), 800);
   }
 
   function checkServiceWorkerUpdate(force = false) {
@@ -5716,6 +5896,7 @@
     swRegistration = reg;
     if (reg.waiting && navigator.serviceWorker.controller) {
       waitingWorker = reg.waiting;
+      checkWebUpdate();
       showToast('Nova versão disponível — toque aqui para atualizar.', { label: 'Atualizar', onClick: applyAppUpdate });
     }
     reg.addEventListener('updatefound', () => {
@@ -5724,6 +5905,7 @@
       installing.addEventListener('statechange', () => {
         if (installing.state === 'installed' && navigator.serviceWorker.controller) {
           waitingWorker = installing;
+          checkWebUpdate();
           showToast('Nova versão disponível — toque aqui para atualizar.', { label: 'Atualizar', onClick: applyAppUpdate });
         }
       });
@@ -5852,6 +6034,7 @@
     renderHoroscope(state.settings.zodiac);
     setTimeout(() => { checkForUpdates(false); }, 1200);
     setTimeout(() => { checkWebUpdate(); }, 2000);
+    setTimeout(() => { showCurrentReleaseDialog(); }, 2300);
     setTimeout(() => { checkBackupReminder(); }, 2500);
     setTimeout(() => { initPush(); }, 1800);
     startReminderLoop();
