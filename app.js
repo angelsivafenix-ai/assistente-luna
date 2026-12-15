@@ -2263,6 +2263,7 @@
   const profileHeroName = $('#profileHeroName');
   const profileHeroMeta = $('#profileHeroMeta');
   const profileBadges = $('#profileBadges');
+  const profileInsight = $('#profileInsight');
   const profileNameInput = $('#profileNameInput');
   const profileNicknameInput = $('#profileNicknameInput');
   const profileBirthDay = $('#profileBirthDay');
@@ -4838,6 +4839,17 @@
     profileBadges.innerHTML = badges.map(b => `<span class="profile-badge">${escapeHtml(b)}</span>`).join('');
   }
 
+  function renderProfileInsight() {
+    if (!profileInsight) return;
+    const insight = weeklyInsight();
+    const name = getDisplayName();
+    profileInsight.innerHTML = `
+      <div class="insight-card">
+        <div class="insight-header">${insight.title}</div>
+        <div class="insight-text">${(name ? name + ', ' : '')}${insight.text}</div>
+      </div>`;
+  }
+
   function renderProfileStats() {
     if (!profileStats) return;
     const userMsgs = state.messages.filter(m => m.role === 'user').length;
@@ -4892,6 +4904,7 @@
     if (birthday) meta.push(`🎂 ${birthday}`);
     profileHeroMeta.textContent = meta.join(' • ') || 'Preencha seus dados abaixo.';
     renderProfileBadges();
+    renderProfileInsight();
     renderProfileStats();
     renderProfileInterests();
     renderProfileGoals();
@@ -5112,6 +5125,49 @@
       cursor.setDate(cursor.getDate() - 1);
     }
     return streak;
+  }
+
+  function weeklyInsight() {
+    const days = last7DaysActivity();
+    const total = days.reduce((s, d) => s + d.count, 0);
+    const activeDays = days.filter(d => d.count > 0).length;
+    const moods7 = (state.moods || []).filter(m => {
+      const d = new Date(m.time || '');
+      return !Number.isNaN(d.getTime()) && d.getTime() > Date.now() - 7 * 86400000;
+    });
+    const moodValues = moods7.map(m => ({ otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 }[m.mood] || 0));
+    const avgMood = moodValues.length ? (moodValues.reduce((a, b) => a + b, 0) / moodValues.length).toFixed(1) : 0;
+    const done7 = state.tasks.filter(t => {
+      if (!t.doneAt) return false;
+      const d = new Date(t.doneAt);
+      return !Number.isNaN(d.getTime()) && d.getTime() > Date.now() - 7 * 86400000;
+    }).length;
+
+    if (total === 0) {
+      return { title: 'Semana tranquila', text: 'Você ainda não registrou muita atividade nesta semana. Tudo bem — a Luna está aqui quando você precisar.' };
+    }
+
+    let title = '';
+    let text = '';
+
+    if (activeDays >= 5 && avgMood >= 4) {
+      title = 'Semana de muita entrega';
+      text = `Você esteve presente em ${activeDays} dos últimos 7 dias e seu humor médio esteve bom (${avgMood}/5). Continue assim, um dia de cada vez.`;
+    } else if (activeDays >= 3 && avgMood >= 3.5) {
+      title = 'Ritmo constante';
+      text = `Você esteve ativa em ${activeDays} dos últimos 7 dias. Pequenos passos todos os dias constroem grandes mudanças.`;
+    } else if (activeDays >= 1 && avgMood < 3) {
+      title = 'Semana mais difícil';
+      text = `Você registrou ${activeDays} dia(s) de atividade e o humor esteve mais baixo (${avgMood}/5). Está tudo bem — descanse quando precisar e retome no seu ritmo.`;
+    } else if (done7 >= 3) {
+      title = 'Boa execução';
+      text = `Você concluiu ${done7} tarefa(s) nos últimos 7 dias. Foco em concluir o que importa, não em fazer tudo.`;
+    } else {
+      title = 'Começo suave';
+      text = `Você esteve presente em ${activeDays} dia(s) nesta semana. Cada pequeno registro conta.`;
+    }
+
+    return { title, text };
   }
 
   function last7DaysActivity() {

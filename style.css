@@ -1091,6 +1091,27 @@ body.light .message.user .msg-avatar {
   color: var(--text-muted);
   margin-top: 2px;
 }
+.profile-insight {
+  margin-top: 14px;
+}
+.insight-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--text);
+}
+.insight-header {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+  color: var(--primary);
+}
+.insight-text {
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
 .profile-list {
   margin: 10px 0;
   padding-left: 20px;
