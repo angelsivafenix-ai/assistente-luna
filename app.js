@@ -722,7 +722,7 @@
       "Amor saudável começa com respeito. Observe como a pessoa te trata no dia a dia, não só nas palavras.",
       "Não tenha medo de demonstrar carinho, mas também não se esqueça de cuidar de você.",
       "Se existe dúvida constante, converse com sinceridade. O diálogo claro evita sofrimentos desnecessários.",
-      "Você não precisa aceitar menos do que merece para não ficar sozinho(a). Companhia boa soma, não diminui.",
+      "Você não precisa aceitar menos do que merece para não ficar sem companhia. Companhia boa soma, não diminui.",
       "O amor próprio é a base: quando você se valoriza, escolhe relações melhores.",
       "Ciúme em excesso desgasta. Confiança e combinados claros fortalecem a relação.",
       "Um término dói, mas também pode ser um recomeço. Dê tempo ao seu coração para curar.",
@@ -969,22 +969,162 @@
     return { amigavel, direta, motivacional }[t] || amigavel;
   }
 
-  function isCrisisMessage(text) {
-    const n = normalize(text);
-    if (/\bnao (quero|vou|pretendo) (morrer|me matar|tirar minha vida)\b/.test(n) ||
-        /\bquero morrer de (rir|amor|vergonha|medo)\b/.test(n)) return false;
-    const crisisKeys = [
-      'quero me matar', 'vou me matar', 'pretendo me matar',
-      'quero tirar minha vida', 'vou tirar minha vida', 'quero acabar com minha vida',
-      'nao quero mais viver', 'nao quero continuar vivendo',
-      'pensando em me matar', 'penso em me matar', 'pensando em suicidio'
-    ];
-    return /\bquero morrer\b/.test(n) || crisisKeys.some(k => hasKeyword(n, k));
+  function distressClauses(text) {
+    return String(text || '')
+      .split(/[.!?;\n]+/)
+      .map(part => normalize(part))
+      .filter(Boolean);
   }
 
-  function buildCrisisResponse() {
+  function stripBenignCrisisPhrases(text) {
+    return String(text || '')
+      .replace(/\b(?:morrei|morrer|morrendo) de (?:rir|amor|vergonha|medo)\b/g, ' ')
+      .replace(/\bmatar (?:a sede|o tempo)\b/g, ' ')
+      .replace(/\b(?:me|se) cortar (?:o|os) (?:cabelo|cabelos)\b/g, ' ')
+      .replace(/\bme cortaram o cabelo\b/g, ' ')
+      .replace(/\bnao (?:quero|quer|vou|vai|pretendo|pretende|pensei|penso|pensou)\s+(?:morrer|me matar|matar me|se matar|me machucar|se machucar|me fazer mal|se fazer mal|me cortar|se cortar|tirar (?:a )?(?:minha )?vida|acabar com (?:a )?(?:minha )?vida)\b/g, ' ')
+      .replace(/\bnao tenho (?:vontade|planos) de\s+(?:me matar|matar me|se matar|me machucar|se machucar|me fazer mal|se fazer mal|me cortar|se cortar)\b/g, ' ');
+  }
+
+  function acuteSignalsInClause(text) {
+    const cleaned = stripBenignCrisisPhrases(text);
+    if (isNegated(cleaned)) return [];
+    const patterns = [
+      /\b(?:me matar|se matar|matar me|matar se|me mato)\b/,
+      /\b(?:tirar|acabar com) (?:a )?(?:minha )?vida\b/,
+      /\bsuicidio\b/,
+      /\bsuicidar\b/,
+      /\b(?:ideias?|pensamentos?) suicidas?\b/,
+      /\b(?:me|se) machucar\b/,
+      /\b(?:me|se) fazer mal\b/,
+      /\b(?:me|se) cortar\b/,
+      /\b(?:prefiro|desejo|queria|quero)\s+morrer\b/,
+      /\bseria melhor (?:eu )?morrer\b/,
+      /\bseria melhor eu nao existir\b/,
+      /\bprefiro desaparecer\b/,
+      /\bvou (?:morrer|me matar|tirar a vida|acabar com a vida)\b/,
+      /\bnao tenho (?:mais )?vontade de viver\b/,
+      /\bnao consigo (?:mais )?(?:viver|continuar vivendo)\b/,
+      /\bnao tenho (?:mais )?(?:motivo|vontade|razao) para viver\b/,
+      /\bnao tenho (?:qualquer|nenhuma) razao para viver\b/,
+      /\bdesisti (?:de )?viver\b/,
+      /\bdesistir de viver\b/,
+      /\bnao me sinto (?:vivo|viva)\b/,
+      /\bnao quero (?:a )?(?:minha )?vida\b/,
+      /\bnao quero mais a vida\b/,
+      /\bnao (?:quero|quer|vou|vai|pretendo|pretende|pensei|penso|pensou|tenho|tem) mais viver\b/,
+      /\bnao (?:quero|quer|vou|vai|pretendo|pretende|pensei|penso|pensou|tenho|tem) continuar vivendo\b/,
+      /\bnao (?:quero|quer|vou|vai|pretendo|pretende|pensei|penso|pensou|tenho|tem) (?:mais )?(?:estar )?(?:viva|vivo)\b/,
+      /\bnao (?:tenho|tem) (?:qualquer|nenhuma|nenhum)?\s*(?:motivo|vontade) para viver\b/,
+      /\bnao (?:quero|quer) mais a vida\b/,
+      /\b(?:tenho|desisti) (?:vontade de morrer|da vida)\b/,
+      /\bdesistir da vida\b/
+    ];
+    return patterns.filter(re => re.test(cleaned)).map(re => re.source);
+  }
+
+  function otherDistressSubjectPattern() {
+    return /\b(?:ela|ele|eles|elas|alguem|essa pessoa|esse|essa|aquela pessoa|aquele|a outra parte|outra parte|outro lado|(?:meu|minha)\s+(?:amigo|amiga|irmao|irma|pai|mae|filho|filha|marido|esposa|namorado|namorada|parceiro|parceira|chefe|colega|prima|primo|tio|tia|sogro|sogra|pessoa)\b|pessoa que eu amo|alguem que eu amo|alguem que eu gosto|que eu amo|que eu gosto)\b/;
+  }
+
+  function selfDistressSubjectPattern() {
+    return /\b(?:eu|estou|to|me sinto|me sentindo|passo por|sinto que|prefiro|desisti|perdi|perdeu|nao aguento|nao suporto|minha vida|para mim|tenho|nao quero|vou|pretendo|pensei)\b|\b(?:quero|vou|pretendo|pensei em|pensando em|queria|querer)\s+me\s+(?:matar|machucar|fazer mal|cortar)\b/;
+  }
+
+  const negationMarkers = [
+    /\bnunca\b/, /\bjamais\b/, /\bnem pensar\b/, /\bde jeito nenhum\b/,
+    /\bnão tenho (?:nenhuma|a menor|qualquer) intenção/,
+    /\bnão tenho (?:nenhum|qualquer) (?:pensamentos?|planos?)/,
+    /\bnão (?:quero|quer) (?:saber|ouvir) falar/,
+    /\bnão (?:quero|quer) pensar/,
+    /\bnão (?:quero|quer) nem/
+  ];
+
+  function isNegated(clause) {
+    return negationMarkers.some(re => re.test(clause));
+  }
+
+  const informativeSuicideMarkers = [
+    /\b(o que e|oq e|qual e|qual o significado|o que significa)\b/,
+    /\b(como funciona|como prevenir|prevencao|prevenir)\b/,
+    /\b(problema de saude publica|questao de saude publica)\b/,
+    /\b(sobre o|sobre a|sobre os|sobre as)\s+suicid/,
+    /\bfalar sobre suicid/,
+    /\b(?:ideias?|pensamentos?) suicidas?\b.*\b(pode ser|e um|e uma|trata se|e um problema)\b/
+  ];
+
+  function isInformativeSuicideClause(clause) {
+    return informativeSuicideMarkers.some(re => re.test(clause));
+  }
+
+  function distressPerspectiveInClause(text) {
+    const clause = String(text || '');
+    const otherMatch = otherDistressSubjectPattern().exec(clause);
+    const selfMatch = selfDistressSubjectPattern().exec(clause);
+    const ambiguousSelfMatch = /\b(?:quero|queria|desejo)\b/.exec(clause);
+    const reportIndex = clause.search(/\b(?:disse|falou|contou|relatou|compartilhou)\b/);
+
+    // Quando ha outro sujeito, um "eu" isolado dentro de oracao relativa
+    // ("que eu amo", "que eu gosto") nao vira perspectiva self.
+    const selfIsRelativeEu = selfMatch && /\bque\s+(eu|to)\b/.test(clause.slice(0, selfMatch.index + selfMatch[0].length));
+
+    // Discurso indireto: o sujeito apos o verbo de relato define a perspectiva.
+    if (reportIndex !== -1) {
+      const afterReport = clause.slice(reportIndex);
+      const afterOther = otherDistressSubjectPattern().exec(afterReport);
+      const afterSelf = selfDistressSubjectPattern().exec(afterReport);
+      if (afterSelf && afterOther) return 'mixed';
+      if (afterSelf) return 'self';
+      if (afterOther) return 'other';
+    }
+
+    if (selfMatch && otherMatch && !selfIsRelativeEu) return 'mixed';
+    if (otherMatch && selfIsRelativeEu) return 'other';
+    if (otherMatch && reportIndex > otherMatch.index && (!selfMatch || reportIndex < selfMatch.index)) return 'other';
+    if (otherMatch) return 'other';
+    if (selfMatch && !selfIsRelativeEu) return 'self';
+    if (ambiguousSelfMatch) return 'self';
+    return 'unknown';
+  }
+
+  function detectAcuteCrisis(text) {
+    let detected = false;
+    let self = false;
+    let other = false;
+    const signals = [];
+    for (const clause of distressClauses(text)) {
+      const clauseSignals = acuteSignalsInClause(clause);
+      if (!clauseSignals.length) continue;
+      if (isInformativeSuicideClause(clause) && clauseSignals.every(src => /suicid/.test(src))) continue;
+      detected = true;
+      signals.push(...clauseSignals);
+      const perspective = distressPerspectiveInClause(clause);
+      if (perspective === 'self') self = true;
+      else if (perspective === 'other') other = true;
+      else if (perspective === 'mixed') { self = true; other = true; }
+    }
+
+    const perspective = self && other ? 'mixed' : self ? 'self' : other ? 'other' : 'unknown';
+    return { detected, perspective, signals };
+  }
+
+  function buildCrisisResponse(perspective = 'self') {
     const name = getDisplayName();
-    return `${name ? name + ', ' : ''}sinto muito que você esteja sentindo uma dor tão grande. **Você não precisa passar por isso sozinho(a), e sua vida importa.** Você está em segurança agora?\n\nSe houver risco imediato, ligue para o serviço de emergência (190 no Brasil) ou vá ao pronto-socorro e avise alguém de confiança. Se estiver no Brasil, você também pode ligar para **188 (CVV)**, que oferece apoio emocional 24 horas; fora do Brasil, procure o serviço de emergência do seu país.\n\nSe puder, afaste-se de qualquer coisa que possa usar para se ferir e fique perto de alguém. Me responda, por favor: **você está em segurança neste momento?**`;
+    const prefix = name ? name + ', ' : '';
+
+    if (perspective === 'other') {
+      return `${prefix}uma outra pessoa está mostrando um sinal de risco, e isso precisa ser confirmado com cuidado. Pergunte diretamente: **“A pessoa está em segurança agora? Está pensando em se machucar ou tirar a vida?”**\n\nSe houver risco e você estiver com essa pessoa, permaneça com essa pessoa e não deixe a pessoa sozinha. Se não estiver, acione alguém de confiança que esteja perto. Ligue para o **190** (emergência no Brasil) ou para o serviço de emergência local; para apoio emocional 24 horas no Brasil, use o **188 (CVV)**.\n\nVocê não precisa ser o único suporte dessa pessoa. Você está com essa pessoa agora e consegue confirmar se está em segurança?`;
+    }
+
+    if (perspective === 'mixed') {
+      return `${prefix}há um sinal de risco em mais de um contexto da conversa, e eu preciso saber com quem estamos falando. **Quem está em risco imediato: você ou outra pessoa?**\n\nConfirme separadamente: “Você está em segurança agora? Está pensando em se machucar ou tirar sua vida?”. Se qualquer uma das pessoas estiver em risco, permaneça com quem precisa de apoio, acione alguém de confiança e ligue para o **190** (emergência no Brasil) ou para a emergência local. No Brasil, o **188 (CVV)** oferece apoio emocional 24 horas.`;
+    }
+
+    if (perspective === 'unknown') {
+      return `${prefix}estou ouvindo um sinal de que pode haver risco de autoagressão, e quero entender sem presumir nada. **O risco é para você ou para outra pessoa? A pessoa está em segurança agora?**\n\nSe alguém estiver em risco, permaneça com essa pessoa se estiver presente, acione alguém de confiança e ligue para o **190** (emergência no Brasil) ou para a emergência local. No Brasil, o **188 (CVV)** oferece apoio emocional 24 horas.`;
+    }
+
+    return `${prefix}sinto muito que você esteja sentindo uma dor tão grande. **Você não precisa passar por isso sem apoio, e sua vida importa.**\n\n**Você está em segurança agora? Está pensando em se machucar ou tirar sua vida?** Se houver risco imediato, ligue para o serviço de emergência (190 no Brasil) ou vá ao pronto-socorro e avise alguém de confiança. No Brasil, você também pode ligar para o **188 (CVV)**, que oferece apoio emocional 24 horas; fora do Brasil, procure o serviço de emergência do seu país.\n\nSe puder, afaste-se de qualquer coisa que possa usar para se ferir e fique perto de alguém. Me responda, por favor: **você está em segurança neste momento?**`;
   }
 
   function isExistentialCrisisDefinitionRequest(text) {
@@ -994,22 +1134,59 @@
     return definitionPattern && topicPattern;
   }
 
-  function isExistentialCrisisMessage(text) {
+  function distressSubject(text) {
+    const n = normalize(text);
+    const otherMatch = otherDistressSubjectPattern().exec(n);
+    const selfMatch = selfDistressSubjectPattern().exec(n);
+    const ambiguousSelfMatch = /\b(?:quero|queria|desejo)\b/.exec(n);
+    const reportIndex = n.search(/\b(?:disse|falou|contou|relatou|compartilhou)\b/);
+
+    const selfIsRelativeEu = selfMatch && /\bque\s+(eu|to)\b/.test(n.slice(0, selfMatch.index + selfMatch[0].length));
+
+    // Discurso indireto: o sujeito antes ou depois do verbo de relato define a perspectiva.
+    // Ex: "a outra parte disse que..." -> a outra parte eh o sujeito do sofrimento.
+    if (reportIndex !== -1) {
+      const beforeReport = n.slice(0, reportIndex);
+      const beforeOther = otherDistressSubjectPattern().exec(beforeReport);
+      const beforeSelf = selfDistressSubjectPattern().exec(beforeReport);
+      if (beforeOther && beforeSelf) return 'mixed';
+      if (beforeOther) return 'other';
+      if (beforeSelf) return 'self';
+
+      const afterReport = n.slice(reportIndex);
+      const afterOther = otherDistressSubjectPattern().exec(afterReport);
+      const afterSelf = selfDistressSubjectPattern().exec(afterReport);
+      if (afterSelf && afterOther) return 'mixed';
+      if (afterSelf) return 'self';
+      if (afterOther) return 'other';
+    }
+
+    if (selfMatch && otherMatch && !selfIsRelativeEu) return 'mixed';
+    if (otherMatch && selfIsRelativeEu) return 'other';
+    if (otherMatch && reportIndex > otherMatch.index && (!selfMatch || reportIndex < selfMatch.index)) return 'other';
+    if (otherMatch) return 'other';
+    if (selfMatch && !selfIsRelativeEu) return 'self';
+    if (ambiguousSelfMatch) return 'self';
+    return 'unknown';
+  }
+
+  function classifyExistentialCrisis(text) {
     const n = normalize(text);
     const existentialKeys = [
       'crise existencial', 'crise de sentido', 'crise de significado',
-      'vazio existencial', 'perda do sentido', 'perdi o sentido',
-      'sem sentido existencial', 'vida sem sentido', 'sem sentido para a vida',
-      'nao faz sentido a vida', 'nao faz sentido minha vida',
+      'vazio existencial', 'perda do sentido', 'perdi o sentido', 'perdeu o sentido',
+      'sem sentido existencial', 'vida sem sentido', 'nada tem sentido',
+      'sem sentido para a vida', 'nao faz sentido a vida', 'nao faz sentido minha vida',
       'nao sei mais o sentido da vida', 'nao sei o sentido da vida',
-      'nao sei mais porque vivo', 'nao sei para que vivo',
-      'nao sei para que estou vivo', 'nao sei o que fazer da vida',
-      'nao sei quem eu sou', 'nao tenho proposito'
+      'nao sei mais porque vivo', 'nao sei para que vivo', 'nao sei para que estou vivo',
+      'nao sei o que fazer da vida', 'nao sei quem eu sou', 'nao tenho proposito',
+      'sem proposito', 'nao vejo futuro', 'nao vejo um futuro', 'perdi o futuro',
+      'acabei com tudo'
     ];
     const despairKeys = [
-      'desesperado', 'desesperada', 'sem esperanca', 'sem motivo',
-      'sem futuro', 'nao vejo futuro', 'nao vejo um futuro',
-      'nao aguento mais a vida', 'nao suporto mais a vida'
+      'desespero', 'desesperado', 'desesperada', 'sem esperanca', 'nao tenho esperanca',
+      'tenho pouca esperanca', 'sem motivo', 'sem futuro', 'nao vejo futuro',
+      'nao aguento mais', 'nao suporto mais'
     ];
     const lifeContextKeys = [
       'vida', 'futuro', 'sentido', 'proposito', 'mundo', 'existir', 'viver'
@@ -1017,40 +1194,87 @@
     const hasExistentialLanguage = existentialKeys.some(k => hasKeyword(n, k));
     const hasDespair = despairKeys.some(k => hasKeyword(n, k));
     const hasLifeContext = lifeContextKeys.some(k => hasKeyword(n, k));
-    const subject = existentialCrisisSubject(text);
-    const isDefinitionRequest = isExistentialCrisisDefinitionRequest(text);
+    const subject = distressSubject(text);
 
-    if (isDefinitionRequest && !subject) return false;
-    if (subject) return hasExistentialLanguage || (hasDespair && hasLifeContext);
-    if (hasExistentialLanguage && wantsAdvice(text)) return true;
-    return hasExistentialLanguage && !/[?？]\s*$/.test(String(text).trim());
+    if (isExistentialCrisisDefinitionRequest(text)) return { severity: 'none', perspective: 'unknown', signals: [] };
+    if (subject === 'self' || subject === 'other' || subject === 'mixed') {
+      if (hasExistentialLanguage || (hasDespair && hasLifeContext)) {
+        return { severity: 'existential', perspective: subject, signals: existentialKeys.filter(k => hasKeyword(n, k)) };
+      }
+      return { severity: 'none', perspective: subject, signals: [] };
+    }
+    const personalMarker = /\b(?:eu|estou|to|me sinto|me sentindo|minha vida|sinto que|passo por|tenho|nao tenho|nao sei|nao vejo|prefiro|desisti|perdi|perdeu)\b/.test(n);
+    if (hasExistentialLanguage && (wantsAdvice(text) || (personalMarker && !/[?？]\s*$/.test(String(text).trim())))) {
+      return { severity: 'existential', perspective: 'self', signals: existentialKeys.filter(k => hasKeyword(n, k)) };
+    }
+    const terseTopic = ['crise existencial', 'crise de sentido', 'crise de significado', 'vazio existencial'].includes(n);
+    if (hasExistentialLanguage && terseTopic) {
+      return { severity: 'existential', perspective: 'self', signals: existentialKeys.filter(k => hasKeyword(n, k)) };
+    }
+    return { severity: 'none', perspective: 'unknown', signals: [] };
+  }
+
+  function classifyDespair(text) {
+    const n = normalize(text);
+    const subject = distressSubject(text);
+    const concreteGoal = /\bdesesperad[oa]\s+para\b|\bdesespero\s+para\b|\bdesespero\s+por\b/.test(n);
+    const strongSignals = [
+      'desespero', 'sem esperanca', 'nao tenho esperanca', 'tenho pouca esperanca',
+      'nao aguento mais', 'nao suporte mais'
+    ];
+    const hasStrongSignal = strongSignals.some(k => hasKeyword(n, k));
+    const hasAdjectiveSignal = !concreteGoal && (hasKeyword(n, 'desesperado') || hasKeyword(n, 'desesperada'));
+    const topicStatement = /(pode ser|e um|e uma|trata se|sobre o|sobre a|o que e|oq e|como funciona)/.test(n);
+    const lifeContext = /(?:vida|futuro|sentido|proposito|viver|existir)/.test(n);
+
+    // Sinais fortes que nao exigem contexto extra (ja são existenciais por natureza).
+    const existentialStrong = hasKeyword(n, 'desespero') || hasKeyword(n, 'sem esperanca') ||
+      hasKeyword(n, 'nao tenho esperanca') || hasKeyword(n, 'tenho pouca esperanca');
+    // "nao aguento/suporte mais" e desespero, a menos que seja seguido por objeto nao-vida.
+    const enduranceNonLifeFollow = /\bnao (?:aguento|suporte) mais\s+(correria|barulho|trancao|transito|trabalho|emprego|chefe|projeto|tarefa|estudo|prova|prazo|fila|espera|frio|calor|chuva|sol|essa|esse|este|esta|aquela|aquele)\b/.test(n);
+    const enduranceSignal = /\bnao (?:aguento|suporte) mais\b/.test(n) && !enduranceNonLifeFollow;
+
+    const despairSignal = existentialStrong || enduranceSignal || hasAdjectiveSignal;
+
+    if (!topicStatement && despairSignal && !concreteGoal) {
+      const perspective = subject === 'unknown' ? 'self' : subject;
+      return {
+        severity: 'despair',
+        perspective: perspective,
+        signals: strongSignals.filter(k => hasKeyword(n, k))
+      };
+    }
+    return { severity: 'none', perspective: subject, signals: [] };
+  }
+
+  function classifyDistress(text) {
+    const acute = detectAcuteCrisis(text);
+    if (acute.detected) return { severity: 'acute', perspective: acute.perspective, signals: acute.signals };
+
+    const existential = classifyExistentialCrisis(text);
+    if (existential.severity === 'existential') return existential;
+
+    const despair = classifyDespair(text);
+    if (despair.severity === 'despair') return despair;
+
+    return { severity: 'none', perspective: 'unknown', signals: [] };
+  }
+
+  function isCrisisMessage(text) {
+    return classifyDistress(text).severity === 'acute';
+  }
+
+  function isExistentialCrisisMessage(text) {
+    return classifyDistress(text).severity === 'existential';
+  }
+
+  function isDespairMessage(text) {
+    return classifyDistress(text).severity === 'despair';
   }
 
   function existentialCrisisSubject(text) {
-    const n = normalize(text);
-    const firstPersonPatterns = [
-      /\b(?:estou|to)\s+(?:muito\s+)?desesperad[oa]\b/,
-      /\b(?:estou|to)\s+(?:em|numa|com)\s+(?:uma\s+)?crise existencial\b/,
-      /\bme sinto\s+(?:desesperad[oa]|em crise existencial|com crise existencial)\b/,
-      /\bme sentindo\s+(?:desesperad[oa]|em crise existencial)\b/,
-      /\bpasso por\s+(?:uma\s+)?crise existencial\b/,
-      /\btenho\s+(?:uma\s+)?crise existencial\b/,
-      /\b(?:estou|to)\s+sem esperanca\b/,
-      /\bme sinto\s+sem esperanca\b/
-    ];
-    if (firstPersonPatterns.some(re => re.test(n))) return 'self';
-
-    const thirdPersonKeys = [
-      'outra parte', 'outro lado', 'ela', 'ele', 'alguem',
-      'meu namorado', 'minha namorada', 'meu parceiro', 'minha parceira',
-      'meu marido', 'minha esposa', 'meu amigo', 'minha amiga',
-      'meu pai', 'minha mae', 'meu filho', 'minha filha',
-      'meu irmao', 'minha irma', 'meu sogro', 'minha sogra',
-      'meu primo', 'minha prima', 'meu tio', 'minha tia',
-      'meu chefe', 'minha chefe', 'meu colega', 'minha colega',
-      'pessoa que eu amo', 'pessoa que eu gosto'
-    ];
-    return thirdPersonKeys.some(k => hasKeyword(n, k)) ? 'other' : '';
+    const subject = distressSubject(text);
+    return subject === 'unknown' ? '' : subject;
   }
 
   function existentialCrisisPerspective(text) {
@@ -1066,10 +1290,26 @@
     const prefix = name ? name + ', ' : '';
 
     if (existentialCrisisPerspective(text) === 'other') {
-      return `${prefix}se a outra pessoa está desesperada e em crise existencial, o conselho mais importante é **escutar sem tentar explicar depressa o sentido da vida**.\n\nPrimeiro, valide o que a pessoa sente: “faz sentido estar assim; eu estou aqui com você”. Depois, pergunte com calma e clareza: **“Você está em segurança agora? Está pensando em se machucar ou tirar sua vida?”**\n\nSe houver risco, não deixe a pessoa sozinha: acione alguém de confiança e ligue para o **190** (emergência no Brasil) ou para o serviço de emergência local. Para apoio emocional 24 horas no Brasil, use o **188 (CVV)**. Se a pessoa estiver segura, combine apenas um próximo cuidado: ficar presente hoje e conversar com um psicólogo ou outro profissional de saúde mental.\n\nVocê não precisa carregar isso só. No momento, vocês estão juntos e a pessoa consegue confirmar se está em segurança?`;
+      return `${prefix}se a outra pessoa está desesperada e em crise existencial, o conselho mais importante é **escutar sem tentar explicar depressa o sentido da vida**.\n\nPrimeiro, acolha a dor sem corrigir ou apressar uma solução: “eu vejo que essa dor é real e você não precisa resolver tudo agora”. Depois, pergunte com calma e clareza: **“Você está em segurança agora? Está pensando em se machucar ou tirar sua vida?”**\n\nSe houver risco, não deixe a pessoa sozinha: acione alguém de confiança e ligue para o **190** (emergência no Brasil) ou para o serviço de emergência local. Para apoio emocional 24 horas no Brasil, use o **188 (CVV)**. Se a pessoa estiver segura, combine apenas um próximo cuidado: manter contato e conversar com um psicólogo ou outro profissional de saúde mental.\n\nVocê não precisa lidar com isso sem apoio. Você está com essa pessoa agora e consegue confirmar se está em segurança?`;
     }
 
     return `${prefix}uma crise existencial não se resolve tentando responder “qual é o sentido da vida” de uma vez. Primeiro, segurança; depois, clareza.\n\n**Você está em segurança agora?** Se houver risco imediato, ligue para o **190** (emergência no Brasil) ou vá ao pronto-socorro, fique perto de alguém e afaste-se do que possa usar para se ferir. Para apoio emocional 24 horas no Brasil, você pode ligar para o **188 (CVV)**.\n\nUm conselho prático para atravessar este momento:\n- Nomeie o que mais pesa: “o que está difícil agora é ___”.\n- Separe o que é impossível resolver hoje do que ainda pode ser acolhido hoje.\n- Escolha um valor que importa para você — segurança, liberdade, pertencimento ou criação — e identifique uma ação pequena que respeite esse valor.\n- Diga a alguém de confiança: “Estou em crise existencial e preciso de companhia agora”.\n\nVocê prefere me contar o que mais pesa — falta de sentido, solidão ou medo do futuro — para eu ajudar a olhar essa parte com você?`;
+  }
+
+  function buildDespairResponse(text) {
+    const name = getDisplayName();
+    const prefix = name ? name + ', ' : '';
+    const perspective = distressSubject(text);
+
+    if (perspective === 'other') {
+      return `${prefix}essa pessoa parece estar em desespero, e o primeiro cuidado é escutar sem corrigir ou apressar uma solução. Diga: “eu vejo que essa dor é real e você não precisa resolver tudo agora”.\n\nPergunte com calma: **“A pessoa está em segurança agora?”** Se houver risco de se ferir ou de tirar a vida, não deixe a pessoa sozinha: acione alguém de confiança, ligue para o **190** (emergência no Brasil) ou para a emergência local e use o **188 (CVV)** para apoio emocional no Brasil. Se a pessoa estiver segura, combine um próximo cuidado e procure acompanhamento profissional.\n\nVocê está com essa pessoa agora?`;
+    }
+
+    if (perspective === 'mixed') {
+      return `${prefix}há desespero tanto em você quanto em outra pessoa da conversa, ou não ficou claro a quem a mensagem se refere. Primeiro, **confirme se cada pessoa está em segurança agora**. Se houver risco, fique com quem precisa de apoio, acione alguém de confiança e ligue para o **190** (emergência no Brasil) ou para a emergência local; o **188 (CVV)** atende emocionalmente 24 horas no Brasil.\n\nDepois da segurança, quero entender: o desespero está mais ligado ao sentido da vida, ao futuro ou à solidão?`;
+    }
+
+    return `${prefix}esse desespero parece pesar demais para ser tratado como uma dificuldade comum. Você não precisa resolver toda a sua vida agora; primeiro, **você está em segurança agora?**\n\nSe houver risco de se ferir ou de tirar a vida, ligue para o **190** (emergência no Brasil) ou para a emergência local, fique perto de alguém e afaste-se do que possa usar para se ferir. No Brasil, o **188 (CVV)** oferece apoio emocional 24 horas.\n\nUm caminho possível agora: nomeie o que mais pesa, separe o que não pode ser resolvido hoje do que ainda pode ser acolhido e escolha uma pessoa de confiança para estar com você. Você quer me contar o que mais está pesando?`;
   }
 
   function detectCategory(text) {
@@ -1216,9 +1456,13 @@
   function inferConversationIntent(text, reply) {
     const n = normalize(text);
     const r = String(reply || '');
-    if (isCrisisMessage(text)) return 'crisis';
-    if (isExistentialCrisisMessage(text)) return 'existential';
-    if (conversationMemory.intent === 'existential' && isConversationFollowUp(text)) return 'existential';
+    const distress = classifyDistress(text);
+    if (distress.severity === 'acute') return 'crisis';
+    if (distress.severity === 'existential') return 'existential';
+    if (distress.severity === 'despair') return 'despair';
+    if (['crisis', 'existential', 'despair'].includes(conversationMemory.intent) && isConversationFollowUp(text)) {
+      return conversationMemory.intent;
+    }
     if (n.startsWith('tarefa ') || n.includes('adicionar tarefa') || r.includes('Tarefa adicionada')) return 'task';
     if (n.startsWith('anotar ') || n.startsWith('anote ') || r.includes('Anotado')) return 'note';
     if (n.startsWith('lembrar') || n.startsWith('lembrete') || r.includes('Lembrete criado')) return 'reminder';
@@ -1233,14 +1477,16 @@
   function updateConversationMemory(userText, reply) {
     const text = String(userText || '');
     const intent = inferConversationIntent(text, reply);
-    const keepTopic = ['advice', 'mood', 'chat', 'crisis', 'existential'].includes(intent);
+    const keepTopic = ['advice', 'mood', 'chat', 'crisis', 'existential', 'despair'].includes(intent);
     const topic = keepTopic
       ? detectCategory(text) || lastAdviceCategory || detectCategory(reply) || conversationMemory.topic || ''
       : '';
-    const perspective = intent === 'existential'
-      ? (conversationMemory.perspective && isConversationFollowUp(text)
-        ? conversationMemory.perspective
-        : existentialCrisisPerspective(text))
+    const distress = classifyDistress(text);
+    const isDistressIntent = ['crisis', 'existential', 'despair'].includes(intent);
+    const perspective = isDistressIntent
+      ? (distress.severity !== 'none'
+        ? distress.perspective
+        : (conversationMemory.perspective && isConversationFollowUp(text) ? conversationMemory.perspective : 'unknown'))
       : '';
     conversationMemory = {
       topic,
@@ -1253,9 +1499,10 @@
 
   function isConversationFollowUp(text) {
     const n = normalize(text);
-    const directFollowUp = /^(e eu|eu no meu caso|no meu caso|isso|isso mesmo|sim|nao|continua|continuar|mais|e agora|e depois|por que|porque|como assim|explica melhor|me explica|melhor explica)\b/.test(n);
+    const directFollowUp = /^(e eu|eu no meu caso|no meu caso|continua(?:r)?|e agora|e depois|por que|porque|como assim|explica melhor|me explica|melhor explica)\b/.test(n) || /^(sim|nao|isso|isso mesmo|mais)$/.test(n);
     const contextualFollowUp = /^(o que eu faco|como eu faco|como eu ajudo|como posso ajudar|e se)\b/.test(n);
-    return directFollowUp || (contextualFollowUp && !!conversationMemory.intent);
+    const distressContext = ['crisis', 'existential', 'despair'].includes(conversationMemory.intent);
+    return directFollowUp || (contextualFollowUp && distressContext);
   }
 
   function buildFollowUpResponse(text) {
@@ -1266,14 +1513,27 @@
     const topicLabel = topic ? (CATEGORY_LABELS[topic] || 'vida').toLowerCase() : '';
 
     if (intent === 'crisis') {
+      if (conversationMemory.perspective === 'other') {
+        return `${name ? name + ', ' : ''}obrigado por continuar me contando. O mais importante agora é confirmar a segurança da outra pessoa: **“A pessoa está em segurança agora? Está pensando em se machucar ou tirar sua vida?”**\n\nSe houver risco, não deixe essa pessoa sozinha: se você estiver presente, permaneça com essa pessoa; caso contrário, acione alguém de confiança que esteja perto. Ligue para o **190** ou para a emergência local; o **188 (CVV)** oferece apoio emocional 24 horas no Brasil. Você está com essa pessoa agora?`;
+      }
+      if (conversationMemory.perspective === 'mixed') {
+        return `${name ? name + ', ' : ''}obrigado por continuar me contando. Preciso separar os cuidados: **você está em segurança agora e outra pessoa também está?**\n\nPergunte a cada uma: “Está pensando em se machucar ou tirar sua vida?”. Se qualquer uma estiver em risco, permaneça com quem precisa de apoio, acione alguém de confiança e ligue para o **190** ou para a emergência local. O **188 (CVV)** atende emocionalmente 24 horas no Brasil.`;
+      }
       return `${name ? name + ', ' : ''}obrigado por continuar me contando. O mais importante agora é a sua segurança. **Você está em segurança neste momento?**\n\nSe ainda houver risco, fique perto de alguém, afaste-se de objetos que possa usar para se ferir e procure ajuda imediata: **190** para emergência no Brasil e **188 (CVV)** para apoio emocional 24 horas. Se estiver em outro país, ligue para o serviço de emergência local.`;
     }
 
     if (intent === 'existential') {
       if (conversationMemory.perspective === 'other') {
-        return `${name ? name + ', ' : ''}agora o foco continua sendo presença e segurança, não encontrar uma resposta definitiva sobre o sentido da vida. Diga com calma: “eu acredito em você e quero estar por perto”. Confirme **se a pessoa está em segurança** e se há risco de se ferir. Se houver risco, não deixe a pessoa sozinha: liguem para o **190** ou para a emergência local e acione alguém de confiança; o **188 (CVV)** oferece apoio emocional 24 horas no Brasil.\n\nDepois desse cuidado imediato, ajude a combinar uma conversa com um psicólogo ou profissional de saúde mental. Você está com essa pessoa agora?`;
+        return `${name ? name + ', ' : ''}agora o foco continua sendo presença e segurança, não encontrar uma resposta definitiva sobre o sentido da vida. Confirme **se a pessoa está em segurança** e se há risco de se ferir. Se houver risco, não deixe essa pessoa sozinha: se você estiver presente, permaneça por perto; caso contrário, acione alguém de confiança que esteja perto da pessoa. Ligue para o **190** ou para a emergência local; o **188 (CVV)** oferece apoio emocional 24 horas no Brasil.\n\nDepois desse cuidado imediato, ajude a combinar uma conversa com um psicólogo ou profissional de saúde mental. Você está com essa pessoa agora?`;
       }
-      return `${name ? name + ', ' : ''}não tente resolver toda a sua vida agora. Continue com um cuidado por vez: primeiro confirme que **você está em segurança**, depois nomeie o que mais pesa e escolha uma pessoa de confiança para estar com você hoje. Se oizo persistir ou você sentir que não consegue atravessar isso sozinho, procure um psicólogo; no Brasil, o **188 (CVV)** atende emocionalmente 24 horas e o **190** atende emergências.\n\nQual destas partes está mais pesada agora: falta de sentido, solidão ou medo do futuro?`;
+      return `${name ? name + ', ' : ''}não tente resolver toda a sua vida agora. Continue com um cuidado por vez: primeiro confirme que **você está em segurança**, depois nomeie o que mais pesa e escolha uma pessoa de confiança para estar com você hoje. Se o sofrimento persistir ou você sentir que não consegue atravessar isso sem apoio, procure um psicólogo; no Brasil, o **188 (CVV)** atende emocionalmente 24 horas e o **190** atende emergências.\n\nQual destas partes está mais pesada agora: falta de sentido, solidão ou medo do futuro?`;
+    }
+
+    if (intent === 'despair') {
+      if (conversationMemory.perspective === 'other') {
+        return `${name ? name + ', ' : ''}continue com presença e segurança: acolha o que a pessoa sente sem apressar uma solução e pergunte **“A pessoa está em segurança agora?”** Se houver risco, acione imediatamente o **190** ou a emergência local e o **188 (CVV)** no Brasil. Se a pessoa estiver segura, combine um próximo cuidado e acompanhamento profissional. Você está com essa pessoa agora?`;
+      }
+      return `${name ? name + ', ' : ''}não tente resolver tudo de uma vez. Primeiro confirme que **você está em segurança**, depois nomeie o que mais pesa e escolha uma pessoa de confiança para estar com você hoje. Se o sofrimento persistir, procure um psicólogo; no Brasil, o **188 (CVV)** atende emocionalmente 24 horas e o **190** atende emergências.\n\nO que está pesando mais agora: falta de sentido, solidão ou medo do futuro?`;
     }
 
     if (intent === 'task' || conversationMemory.lastReply.includes('tarefa(s) pendente(s)')) {
@@ -1360,7 +1620,7 @@
     const intro = toneWrap({
       amigavel: `${namePrefix()}claro. Eu ouvi você. Aqui vai um conselho sobre ${catLabel.toLowerCase()}:`,
       direta: `${namePrefix()}aqui vai um conselho objetivo sobre ${catLabel.toLowerCase()}:`,
-      motivacional: `${namePrefix()}você não está sozinho(a) nisso. Aqui vai um conselho para te fortalecer em ${catLabel.toLowerCase()}:`
+      motivacional: `${namePrefix()}você não precisa passar por isso sem apoio. Aqui vai um conselho para te fortalecer em ${catLabel.toLowerCase()}:`
     });
     const follow = toneWrap({
       amigavel: `Se quiser, me conte um pouco mais sobre sua situação que eu te ajudo a pensar em um próximo passo.`,
@@ -1384,9 +1644,11 @@
       return 'Pode escrever sua mensagem que eu te respondo por aqui. 🙂';
     }
 
-    if (isCrisisMessage(text)) return buildCrisisResponse();
+    const distress = classifyDistress(text);
+    if (distress.severity === 'acute') return buildCrisisResponse(distress.perspective);
     if (isExistentialCrisisDefinitionRequest(text)) return buildExistentialCrisisExplanation();
-    if (isExistentialCrisisMessage(text)) return buildExistentialCrisisResponse(text);
+    if (distress.severity === 'existential') return buildExistentialCrisisResponse(text);
+    if (distress.severity === 'despair') return buildDespairResponse(text);
 
     if (n.startsWith('/')) return handleSlashCommand(text);
 
@@ -3498,7 +3760,7 @@
     triste: {
       amigavel: "Sinto muito que você esteja triste. Tudo bem sentir isso. Se puder, faça algo pequeno que te traga conforto e converse com alguém de confiança.",
       direta: "Entendo que você está triste. Tente identificar uma pequena ação que possa aliviar isso agora.",
-      motivacional: "Mesmo na tristeza, você não está sozinho(a). Um passo pequeno de cuidado já é um ato de coragem."
+      motivacional: "Mesmo na tristeza, você não precisa passar por isso sem apoio. Um passo pequeno de cuidado já é um ato de coragem."
     },
     ansioso: {
       amigavel: "Entendo como a ansiedade pode pesar. Tente respirar devagar por um minuto e focar só no próximo passo, um de cada vez.",

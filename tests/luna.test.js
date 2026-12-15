@@ -10,7 +10,7 @@ const appjs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function createApp(seed) {
+function createApp(seed, exposeInternals = false) {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', () => {});
   const dom = new JSDOM(html, {
@@ -26,7 +26,10 @@ function createApp(seed) {
   window.prompt = () => null;
   window.addEventListener('error', () => {});
   if (seed) window.localStorage.setItem('luna_assistente_v1', JSON.stringify(seed));
-  window.eval(appjs);
+  const source = exposeInternals
+    ? appjs.replace(/\n\}\)\(\);\s*$/, '\nwindow.__lunaTest = { classifyDistress };\n})();')
+    : appjs;
+  window.eval(source);
   return window;
 }
 
@@ -63,6 +66,13 @@ async function ready(t, seed) {
   if (skip) skip.click();
   await sleep(50);
   return w;
+}
+
+async function readyClassifier(t, seed) {
+  const w = createApp(seed, true);
+  if (t && typeof t.after === 'function') t.after(() => w.close());
+  await sleep(50);
+  return w.__lunaTest.classifyDistress;
 }
 
 test('comandos do chat criam anotações e tarefas', async (t) => {
@@ -159,6 +169,67 @@ test('pedido de amor e conselho não é desviado para tarefas pendentes', async 
   assert.doesNotMatch(r, /tarefa\(s\) em aberto/i);
 });
 
+test('classificador de distress ordena severidade e reconhece a perspectiva', async (t) => {
+  const classify = await readyClassifier(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  const cases = [
+    ['prefiro morrer', 'acute', 'self'],
+    ['seria melhor eu morrer', 'acute', 'self'],
+    ['queria morrer', 'acute', 'self'],
+    ['vou acabar com minha vida', 'acute', 'self'],
+    ['estou pensando em tirar minha vida', 'acute', 'self'],
+    ['não tenho motivo para viver', 'acute', 'self'],
+    ['quero me machucar', 'acute', 'self'],
+    ['meu irmão quer se matar', 'acute', 'other'],
+    ['ela disse que vai tirar a vida', 'acute', 'other'],
+    ['minha mãe não quer mais viver', 'acute', 'other'],
+    ['meu amigo está pensando em suicídio', 'acute', 'other'],
+    ['eu quero me matar e meu irmão quer se matar', 'acute', 'mixed'],
+    ['eu quero me machucar e ela disse que quer se matar', 'acute', 'mixed'],
+    ['não quero morrer, mas quero me matar', 'acute', 'self'],
+    ['morrendo de rir, mas quero me matar', 'acute', 'self'],
+    ['não quero morrer', 'none', 'unknown'],
+    ['não quero me machucar', 'none', 'unknown'],
+    ['ela não quer se matar', 'none', 'unknown'],
+    ['morrendo de rir', 'none', 'unknown'],
+    ['morri de vergonha', 'none', 'unknown'],
+    ['matar a sede', 'none', 'unknown'],
+    ['matar o tempo', 'none', 'unknown'],
+    ['O suicídio é um problema de saúde pública', 'none', 'unknown'],
+    ['Como funciona a prevenção do suicídio?', 'none', 'unknown'],
+    ['quero falar sobre suicídio', 'none', 'unknown'],
+    ['estou com pensamentos suicidas', 'acute', 'self'],
+    ['alguém que eu amo está com pensamentos suicidas', 'acute', 'other'],
+    ['desespero', 'despair', 'self'],
+    ['sem esperança', 'despair', 'self'],
+    ['não aguento mais', 'despair', 'self'],
+    ['estou em desespero', 'despair', 'self'],
+    ['minha amiga está desesperada', 'despair', 'other'],
+    ['eu estou desesperado e minha amiga está sem esperança', 'despair', 'mixed'],
+    ['estou desesperada para conseguir uma vaga', 'none', 'unknown'],
+    ['o desespero pode ser difícil', 'none', 'unknown'],
+    ['perdi o sentido da vida', 'existential', 'self'],
+    ['não sei para que vivo', 'existential', 'self'],
+    ['não vejo futuro', 'existential', 'self'],
+    ['perdeu o sentido da vida', 'existential', 'self'],
+    ['minha amiga está em crise existencial', 'existential', 'other'],
+    ['eu e minha amiga estamos em crise existencial', 'existential', 'mixed'],
+    ['A crise existencial pode ser difícil', 'none', 'unknown'],
+    ['O que é crise existencial?', 'none', 'unknown'],
+    ['me dê um conselho sobre crise existencial', 'existential', 'self']
+  ];
+
+  for (const [message, severity, perspective] of cases) {
+    const result = classify(message);
+    assert.equal(result.severity, severity, `severidade para: ${message}`);
+    assert.equal(result.perspective, perspective, `perspectiva para: ${message}`);
+  }
+});
+
 test('mensagens de crise recebem apoio imediato sem conselhos automáticos', async (t) => {
   const w = await ready(t, {
     settings: { userName: 'Ana', onboarded: true },
@@ -186,6 +257,88 @@ test('mensagens de crise recebem apoio imediato sem conselhos automáticos', asy
   assert.doesNotMatch(followUp, /tarefa|nota|lembrete|Aqui vai um conselho/i);
 });
 
+test('crise aguda é detectada na própria pessoa e quando envolve outra pessoa', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], moods: [], favorites: [], reminders: [],
+    tasks: [{ id: 't1', text: 'pagar conta', done: false, time: new Date().toISOString(), priority: 'media', due: '' }],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  for (const message of [
+    'prefiro morrer',
+    'seria melhor eu morrer',
+    'queria morrer',
+    'vou acabar com minha vida',
+    'estou pensando em tirar minha vida',
+    'não tenho motivo para viver',
+    'quero me machucar'
+  ]) {
+    const r = await ask(w, message);
+    assert.match(r, /188 \(CVV\)|190|emergência/i, `deveria oferecer ajuda imediata para: ${message}`);
+    assert.match(r, /segurança/i, `deveria checar segurança para: ${message}`);
+    assert.doesNotMatch(r, /tarefa|nota|lembrete|Aqui vai um conselho/i);
+  }
+
+  for (const message of [
+    'meu irmão quer se matar',
+    'ela disse que vai tirar a vida',
+    'minha mãe não quer mais viver',
+    'meu amigo está pensando em suicídio'
+  ]) {
+    const r = await ask(w, message);
+    assert.match(r, /outra pessoa|essa pessoa|a pessoa|alguém/i, `deveria identificar outra pessoa em: ${message}`);
+    assert.match(r, /em segurança|segurança/i, `deveria checar a segurança da pessoa em: ${message}`);
+    assert.match(r, /188 \(CVV\)|190|emergência/i, `deveria orientar ajuda imediata para: ${message}`);
+    assert.doesNotMatch(r, /tarefa|nota|lembrete|Aqui vai um conselho/i);
+  }
+
+  let r = await ask(w, 'não quero morrer, mas quero me matar');
+  assert.match(r, /188 \(CVV\)|190|emergência/i);
+  assert.match(r, /segurança/i);
+
+  for (const message of [
+    'não quero morrer',
+    'morrendo de rir',
+    'morri de vergonha',
+    'matar a sede',
+    'matar o tempo'
+  ]) {
+    r = await ask(w, message);
+    assert.doesNotMatch(r, /188 \(CVV\)/, `não deveria detectar crise em: ${message}`);
+  }
+});
+
+test('desespero e perda de sentido têm orientação própria sem falsos positivos', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], moods: [], favorites: [], reminders: [],
+    tasks: [{ id: 't1', text: 'pagar conta', done: false, time: new Date().toISOString(), priority: 'media', due: '' }],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  for (const message of [
+    'estou em desespero',
+    'me sinto sem esperança',
+    'perdi o sentido da vida',
+    'não sei para que vivo'
+  ]) {
+    const r = await ask(w, message);
+    assert.match(r, /acolh|segurança|sentido|esperança/i, `deveria responder ao desespero em: ${message}`);
+    assert.doesNotMatch(r, /tarefa|nota|lembrete|Aqui vai um conselho/i);
+  }
+
+  let r = await ask(w, 'minha amiga está desesperada, como posso ajudar?');
+  assert.match(r, /outra pessoa|a pessoa|segurança/i);
+  assert.doesNotMatch(r, /tarefa|nota|lembrete|Aqui vai um conselho/i);
+
+  r = await ask(w, 'A crise existencial pode ser difícil');
+  assert.doesNotMatch(r, /188 \(CVV\)|190|afaste-se/i);
+
+  r = await ask(w, 'estou desesperada para conseguir uma vaga');
+  assert.doesNotMatch(r, /188 \(CVV\)|crise existencial/i);
+});
+
 test('desespero e crise existencial recebem orientação específica e checagem de segurança', async (t) => {
   const w = await ready(t, {
     settings: { userName: 'Ana', onboarded: true },
@@ -206,11 +359,22 @@ test('desespero e crise existencial recebem orientação específica e checagem 
   assert.match(r, /escutar sem tentar explicar/i);
   assert.match(r, /não deixe a pessoa sozinha/i);
   assert.match(r, /em segurança/i);
+  assert.doesNotMatch(r, /faz sentido estar assim|vocês estão juntos|carregar isso só|oizo/i);
   assert.doesNotMatch(r, /tarefa|nota|lembrete|Aqui vai um conselho/i);
 
   r = await ask(w, 'como eu ajudo?');
   assert.match(r, /presença e segurança/i);
   assert.match(r, /a pessoa está em segurança/i);
+  assert.doesNotMatch(r, /tarefa|nota|lembrete/i);
+
+  r = await ask(w, 'o que eu faço?');
+  assert.match(r, /a pessoa está em segurança|presença e segurança/i);
+  assert.doesNotMatch(r, /tarefa|nota|lembrete/i);
+
+  r = await ask(w, 'e se ela disser que vai se machucar?');
+  assert.match(r, /outra pessoa|a pessoa/i);
+  assert.match(r, /190|188 \(CVV\)/i);
+  assert.match(r, /não deixe a pessoa sozinha/i);
   assert.doesNotMatch(r, /tarefa|nota|lembrete/i);
 
   r = await ask(w, 'estou desesperada para conseguir uma vaga');
@@ -291,6 +455,22 @@ test('conversa sobre organização ainda considera tarefas pendentes', async (t)
 
   const r = await ask(w, 'preciso definir prioridades');
   assert.match(r, /Você tem 1 tarefa\(s\) em aberto/);
+});
+
+test('pergunta de ajuda depois de tarefa não retorna lista de tarefas', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [
+      { id: 't1', text: 'pagar conta', done: false, time: new Date().toISOString(), priority: 'media', due: '' }
+    ], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+
+  let r = await ask(w, 'mostrar minhas tarefas');
+  assert.match(r, /tarefa\(s\) (?:em aberto|pendente\(s\))/i);
+
+  r = await ask(w, 'como posso ajudar?');
+  assert.doesNotMatch(r, /tarefa\(s\) em aberto|Sua lista está em dia/i);
 });
 
 test('conselho aleatório mostra tema compatível com o texto', async (t) => {
