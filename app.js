@@ -726,7 +726,12 @@
       "O amor próprio é a base: quando você se valoriza, escolhe relações melhores.",
       "Ciúme em excesso desgasta. Confiança e combinados claros fortalecem a relação.",
       "Um término dói, mas também pode ser um recomeço. Dê tempo ao seu coração para curar.",
-      "Gestos pequenos de cuidado mantêm o amor vivo: ouvir, apoiar e agradecer fazem diferença."
+      "Gestos pequenos de cuidado mantêm o amor vivo: ouvir, apoiar e agradecer fazem diferença.",
+      "Se alguém dizia te amar e deu um vácuo — sumiu, parou de responder, se afastou sem explicação — acredite no silêncio, não nas palavras antigas. Amor se mostra com presença, não com promessas do passado.",
+      "Não corra atrás de quem some. Quem te ama de verdade não deixa você ficar no vácuo se perguntando o que fez de errado.",
+      "Palavras de amor sem atitude são só palavras. Observe o que a pessoa faz, não só o que diz.",
+      "Você merece alguém que escolha ficar, que responda, que esteja presente. Não aceite migalhas de atenção como se fosse amor.",
+      "Um vácuo repentino dói, mas não é reflexo do seu valor. É uma escolha da outra pessoa, não um julgamento sobre você."
     ],
     familia: [
       "Família nem sempre concorda em tudo, mas respeito e escuta podem evitar feridas desnecessárias.",
@@ -778,7 +783,7 @@
     vida: 'Escolha um cuidado básico para hoje e, se estiver pesado, procure alguém de confiança para conversar.',
     autoestima: 'Anote uma qualidade sua e uma situação em que ela apareceu, por menor que pareça.',
     organizacao: 'Escolha no máximo três prioridades e transforme a primeira em um passo pequeno e concreto.',
-    amor: 'Observe se existe reciprocidade e, quando for seguro, converse com clareza sobre o que você precisa.',
+    amor: 'Observe se existe reciprocidade e, quando for seguro, converse com clareza sobre o que você precisa. Se alguém deu um vácuo, acredite no silêncio: não corra atrás de quem some.',
     familia: 'Escolha um momento calmo e explique o que você sente sem acusar, começando com “eu me sinto...”.',
     saude: 'Escolha um cuidado simples para hoje; se um sintoma persistir ou preocupar, procure um profissional de saúde.',
     financas: 'Anote os gastos recentes e separe o essencial do que pode esperar antes da próxima decisão.'
@@ -1315,7 +1320,7 @@
   function detectCategory(text) {
     const n = normalize(text);
     const map = [
-      { cat: 'amor', keys: ['amor', 'amores', 'paixao', 'crush', 'ficante', 'ex namorado', 'ex namorada', 'romance', 'coracao partido', 'apaixonado', 'apaixonada', 'ser amada', 'ser amado', 'me sentir amada', 'me sentir amado', 'quero ser amada', 'quero ser amado', 'quiser ser amada', 'quiser ser amado', 'desejo ser amada', 'desejo ser amado', 'preciso ser amada', 'preciso ser amado', 'como ser amada', 'como ser amado', 'fazer com que me amem', 'encontrar alguem que me ame'] },
+      { cat: 'amor', keys: ['amor', 'amores', 'paixao', 'crush', 'ficante', 'ex namorado', 'ex namorada', 'romance', 'coracao partido', 'apaixonado', 'apaixonada', 'ser amada', 'ser amado', 'me sentir amada', 'me sentir amado', 'quero ser amada', 'quero ser amado', 'quiser ser amada', 'quiser ser amado', 'desejo ser amada', 'desejo ser amado', 'preciso ser amada', 'preciso ser amado', 'como ser amada', 'como ser amado', 'fazer com que me amem', 'encontrar alguem que me ame', 'vacuo', 'vácuo', 'deu vacuo', 'deu vácuo', 'sumiu', 'parou de responder', 'parou de me responder', 'afastou', 'distancia', 'sem explicacao', 'nao responde mais', 'ignora minhas mensagens', 'me deu vácuo', 'me deu vácuo'] },
       { cat: 'ansiedade', keys: ['ansiedade', 'ansiedades', 'ansioso', 'ansiosa', 'nervoso', 'nervosa', 'preocupado', 'preocupada', 'medo', 'panico', 'estresse', 'estressado', 'estressada', 'angustia'] },
       { cat: 'motivacao', keys: ['motivacao', 'motivacoes', 'motivar', 'desmotivado', 'desmotivada', 'desanimado', 'desanimada', 'preguica', 'forca', 'desistir'] },
       { cat: 'relacionamentos', keys: ['relacionamento', 'relacionamentos', 'namoro', 'namorado', 'namorada', 'amigo', 'amiga', 'briga', 'termino', 'conversa dificil', 'ciume', 'casamento'] },
