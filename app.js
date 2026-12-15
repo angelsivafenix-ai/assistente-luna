@@ -5616,8 +5616,11 @@
     return '';
   }
 
+  // Versão da interface web (app.js), sempre a versão publicada da PWA.
+  // No APK esta é a versão da interface carregada dentro da WebView;
+  // a versão nativa do pacote Android fica em getNativeAppVersion().
   function currentAppVersion() {
-    return getNativeAppVersion() || APP_VERSION;
+    return APP_VERSION;
   }
 
   // Abre o download da nova versão: no APK usa a ponte nativa (baixa pelo
