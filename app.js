@@ -223,6 +223,7 @@
       toneMotivational: 'Motivacional',
       themeDark: 'Escuro',
       themeLight: 'Claro',
+      themeAuto: 'Automático',
       fontSmall: 'Pequeno',
       fontNormal: 'Normal',
       fontLarge: 'Grande',
@@ -391,6 +392,7 @@
       toneMotivational: 'Motivational',
       themeDark: 'Dark',
       themeLight: 'Light',
+      themeAuto: 'Automatic',
       fontSmall: 'Small',
       fontNormal: 'Normal',
       fontLarge: 'Large',
@@ -559,6 +561,7 @@
       toneMotivational: 'Motivacional',
       themeDark: 'Oscuro',
       themeLight: 'Claro',
+      themeAuto: 'Automático',
       fontSmall: 'Pequeño',
       fontNormal: 'Normal',
       fontLarge: 'Grande',
@@ -3276,7 +3279,11 @@
   }
 
   function applyTheme() {
-    const theme = state.settings.theme || 'dark';
+    let theme = state.settings.theme || 'dark';
+    if (theme === 'auto') {
+      const h = new Date().getHours();
+      theme = h >= 7 && h < 19 ? 'light' : 'dark';
+    }
     document.body.classList.toggle('light', theme === 'light');
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#6c4fd6');
