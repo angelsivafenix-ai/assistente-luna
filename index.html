@@ -564,7 +564,7 @@
           </div>
 
           <div class="card settings-card">
-            <h3 class="card-title">Seus dados</h3>
+            <h3 class="card-title" data-i18n="yourData">Seus dados</h3>
 
             <div class="setting-row">
               <div>
@@ -685,71 +685,83 @@
       <section class="view" id="view-settings">
         <div class="page">
           <div class="page-header">
-            <h2>Configurações</h2>
-            <p>Personalize a Luna do seu jeito.</p>
+            <h2 data-i18n="settings">Configurações</h2>
+            <p data-i18n="settingsHint">Personalize a Luna do seu jeito.</p>
           </div>
 
           <div class="card settings-card">
             <div class="setting-row">
               <div>
-                <label class="field-label" for="userNameInput">Seu nome</label>
-                <p class="field-hint">A Luna vai usar seu nome nas conversas.</p>
+                <label class="field-label" data-i18n="yourName" for="userNameInput">Seu nome</label>
+                <p class="field-hint" data-i18n="yourNameHint">A Luna vai usar seu nome nas conversas.</p>
               </div>
-              <input id="userNameInput" class="input input-compact" type="text" placeholder="Como quer ser chamado(a)?" />
+              <input id="userNameInput" class="input input-compact" type="text" data-i18n-placeholder="yourName" placeholder="Como quer ser chamado(a)?" />
             </div>
 
             <div class="setting-row">
               <div>
-                <label class="field-label" for="toneSelect">Tom da assistente</label>
-                <p class="field-hint">Define o estilo das respostas da Luna.</p>
+                <label class="field-label" data-i18n="tone" for="toneSelect">Tom da assistente</label>
+                <p class="field-hint" data-i18n="toneHint">Define o estilo das respostas da Luna.</p>
               </div>
               <select id="toneSelect" class="input input-compact">
-                <option value="amigavel">Amigável e acolhedora</option>
-                <option value="direta">Direta e objetiva</option>
-                <option value="motivacional">Motivacional</option>
+                <option value="amigavel" data-i18n="toneFriendly">Amigável e acolhedora</option>
+                <option value="direta" data-i18n="toneDirect">Direta e objetiva</option>
+                <option value="motivacional" data-i18n="toneMotivational">Motivacional</option>
               </select>
             </div>
 
             <div class="setting-row">
               <div>
-                <label class="field-label" for="themeSelect">Aparência</label>
-                <p class="field-hint">Escolha entre tema escuro ou claro.</p>
+                <label class="field-label" for="languageSelect">Idioma</label>
+                <p class="field-hint">Escolha o idioma da interface da Luna.</p>
+              </div>
+              <select id="languageSelect" class="input input-compact">
+                <option value="pt">Português</option>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" data-i18n="appearance" for="themeSelect">Aparência</label>
+                <p class="field-hint" data-i18n="appearanceHint">Escolha entre tema escuro ou claro.</p>
               </div>
               <select id="themeSelect" class="input input-compact">
-                <option value="dark">Escuro</option>
-                <option value="light">Claro</option>
+                <option value="dark" data-i18n="themeDark">Escuro</option>
+                <option value="light" data-i18n="themeLight">Claro</option>
               </select>
             </div>
 
             <div class="setting-row">
               <div>
-                <label class="field-label" for="fontSizeSelect">Tamanho do texto</label>
-                <p class="field-hint">Ajuste o tamanho da fonte para melhor leitura.</p>
+                <label class="field-label" data-i18n="fontSize" for="fontSizeSelect">Tamanho do texto</label>
+                <p class="field-hint" data-i18n="fontSizeHint">Ajuste o tamanho da fonte para melhor leitura.</p>
               </div>
               <select id="fontSizeSelect" class="input input-compact">
-                <option value="small">Pequeno</option>
-                <option value="normal">Normal</option>
-                <option value="large">Grande</option>
+                <option value="small" data-i18n="fontSmall">Pequeno</option>
+                <option value="normal" data-i18n="fontNormal">Normal</option>
+                <option value="large" data-i18n="fontLarge">Grande</option>
               </select>
             </div>
 
             <div class="setting-row">
               <div>
-                <label class="field-label" for="accentSelect">Cor de destaque</label>
-                <p class="field-hint">Personalize a cor principal da Luna.</p>
+                <label class="field-label" data-i18n="accentColor" for="accentSelect">Cor de destaque</label>
+                <p class="field-hint" data-i18n="accentColorHint">Personalize a cor principal da Luna.</p>
               </div>
               <select id="accentSelect" class="input input-compact">
-                <option value="roxo">Roxo (padrão)</option>
-                <option value="azul">Azul</option>
-                <option value="verde">Verde</option>
-                <option value="rosa">Rosa</option>
+                <option value="roxo" data-i18n="accentPurple">Roxo (padrão)</option>
+                <option value="azul" data-i18n="accentBlue">Azul</option>
+                <option value="verde" data-i18n="accentGreen">Verde</option>
+                <option value="rosa" data-i18n="accentPink">Rosa</option>
               </select>
             </div>
 
             <div class="setting-row">
               <div>
-                <label class="field-label" for="ttsToggle">Voz da Luna (falar respostas)</label>
-                <p class="field-hint">Quando ativado, a Luna lê as respostas em voz alta (quando suportado pelo dispositivo).</p>
+                <label class="field-label" data-i18n="tts" for="ttsToggle">Voz da Luna (falar respostas)</label>
+                <p class="field-hint" data-i18n="ttsHint">Quando ativado, a Luna lê as respostas em voz alta (quando suportado pelo dispositivo).</p>
               </div>
               <label class="toggle">
                 <input type="checkbox" id="ttsToggle" />
@@ -759,8 +771,8 @@
 
             <div class="setting-row">
               <div>
-                <label class="field-label" for="notifToggle">Notificações do navegador</label>
-                <p class="field-hint">Permite avisos de lembrete quando o navegador permitir (além do aviso no app).</p>
+                <label class="field-label" data-i18n="browserNotif" for="notifToggle">Notificações do navegador</label>
+                <p class="field-hint" data-i18n="browserNotifHint">Permite avisos de lembrete quando o navegador permitir (além do aviso no app).</p>
               </div>
               <label class="toggle">
                 <input type="checkbox" id="notifToggle" />
@@ -771,10 +783,10 @@
             <div class="reminders-block">
               <div class="reminders-head">
                 <div>
-                  <label class="field-label">Lembretes</label>
-                  <p class="field-hint">Crie vários lembretes e ative/desative individualmente. Os avisos aparecem quando o app estiver aberto (ou por notificação do navegador, se permitida).</p>
+                  <label class="field-label" data-i18n="reminders">Lembretes</label>
+                  <p class="field-hint" data-i18n="remindersHint">Crie vários lembretes e ative/desative individualmente. Os avisos aparecem quando o app estiver aberto (ou por notificação do navegador, se permitida).</p>
                 </div>
-                <button class="btn ghost small" id="addReminderBtn" type="button">+ Lembrete</button>
+                <button class="btn ghost small" id="addReminderBtn" type="button" data-i18n="addReminder">+ Lembrete</button>
               </div>
               <div id="remindersList" class="reminders-list"></div>
             </div>
@@ -782,20 +794,20 @@
             <div class="reminders-block push-block">
               <div class="reminders-head">
                 <div>
-                  <label class="field-label">Notificações push (celular)</label>
-                  <p class="field-hint">Receba os lembretes mesmo com o app fechado. No Android, use o Chrome e instale a Luna na tela inicial para o push funcionar.</p>
+                  <label class="field-label" data-i18n="pushNotif">Notificações push (celular)</label>
+                  <p class="field-hint" data-i18n="pushNotifHint">Receba os lembretes mesmo com o app fechado. No Android, use o Chrome e instale a Luna na tela inicial para o push funcionar.</p>
                 </div>
               </div>
               <p class="field-hint" id="pushStatus">Verificando suporte a push...</p>
               <div class="form-actions">
-                <button class="btn primary" id="pushEnableBtn" type="button" style="display:none">Ativar push</button>
-                <button class="btn ghost" id="pushDisableBtn" type="button" style="display:none">Desativar</button>
-                <button class="btn ghost" id="pushTestBtn" type="button" style="display:none">Enviar notificação de teste</button>
+                <button class="btn primary" id="pushEnableBtn" type="button" style="display:none" data-i18n="enablePush">Ativar push</button>
+                <button class="btn ghost" id="pushDisableBtn" type="button" style="display:none" data-i18n="disablePush">Desativar</button>
+                <button class="btn ghost" id="pushTestBtn" type="button" style="display:none" data-i18n="checkPushSupport">Enviar notificação de teste</button>
               </div>
             </div>
 
             <div class="form-actions">
-              <button class="btn primary" id="saveSettingsBtn">Salvar configurações</button>
+              <button class="btn primary" id="saveSettingsBtn" data-i18n="saveSettings">Salvar configurações</button>
             </div>
           </div>
 
