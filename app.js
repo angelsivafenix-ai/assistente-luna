@@ -129,6 +129,8 @@
       accentColorHint: 'Personalize a cor principal da Luna.',
       tts: 'Voz da Luna (falar respostas)',
       ttsHint: 'Quando ativado, a Luna lê as respostas em voz alta (quando suportado pelo dispositivo).',
+      listenOnly: 'Ouvir apenas',
+      listenOnlyHint: 'A Luna acolhe você sem dar conselhos automáticos, apenas escuta e acompanha.',
       browserNotif: 'Notificações do navegador',
       browserNotifHint: 'Permite avisos de lembrete quando o navegador permitir (além do aviso no app).',
       language: 'Idioma',
@@ -298,6 +300,8 @@
       accentColorHint: 'Personalize Luna\'s main color.',
       tts: 'Luna\'s voice (speak responses)',
       ttsHint: 'When on, Luna reads responses out loud (when supported by the device).',
+      listenOnly: 'Listen only',
+      listenOnlyHint: 'Luna welcomes you without giving automatic advice, just listens and accompanies.',
       browserNotif: 'Browser notifications',
       browserNotifHint: 'Allows reminder alerts when the browser allows (in addition to in-app alerts).',
       language: 'Language',
@@ -467,6 +471,8 @@
       accentColorHint: 'Personaliza el color principal de Luna.',
       tts: 'Voz de Luna (leer respuestas)',
       ttsHint: 'Cuando está activado, Luna lee las respuestas en voz alta (cuando lo soporta el dispositivo).',
+      listenOnly: 'Solo escuchar',
+      listenOnlyHint: 'Luna te acoge sin dar consejos automáticos, solo escucha y acompaña.',
       browserNotif: 'Notificaciones del navegador',
       browserNotifHint: 'Permite avisos de recordatorio cuando el navegador lo permita (además del aviso en la app).',
       language: 'Idioma',
@@ -6344,6 +6350,8 @@
     if (accentSelect) accentSelect.value = state.settings.accent || 'roxo';
     const ttsToggle = document.getElementById('ttsToggle');
     if (ttsToggle) ttsToggle.checked = !!state.settings.tts;
+    const listenOnlyToggle = document.getElementById('listenOnlyToggle');
+    if (listenOnlyToggle) listenOnlyToggle.checked = !!state.settings.listenOnly;
     const notifToggle = document.getElementById('notifToggle');
     if (notifToggle) notifToggle.checked = !!state.settings.notificationsEnabled;
     const autoBackupToggle = document.getElementById('autoBackupToggle');
@@ -6370,6 +6378,8 @@
     if (accentSelect) state.settings.accent = accentSelect.value;
     const ttsToggle = document.getElementById('ttsToggle');
     if (ttsToggle) state.settings.tts = ttsToggle.checked;
+    const listenOnlyToggle = document.getElementById('listenOnlyToggle');
+    if (listenOnlyToggle) state.settings.listenOnly = listenOnlyToggle.checked;
     const notifToggle = document.getElementById('notifToggle');
     if (notifToggle) state.settings.notificationsEnabled = notifToggle.checked;
     const autoBackupToggle = document.getElementById('autoBackupToggle');
