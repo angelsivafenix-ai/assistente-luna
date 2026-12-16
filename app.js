@@ -2778,6 +2778,13 @@
   const userNameInput = $('#userNameInput');
   const toneSelect = $('#toneSelect');
   const languageSelect = $('#languageSelect');
+  if (languageSelect) {
+    languageSelect.addEventListener('change', () => {
+      setLang(languageSelect.value);
+      applyTranslations();
+      if (languageSelect) languageSelect.value = getLang();
+    });
+  }
   const themeSelect = $('#themeSelect');
   const saveSettingsBtn = $('#saveSettingsBtn');
   const resetDataBtn = $('#resetDataBtn');
@@ -7363,6 +7370,7 @@
     syncNativeReminders();
     watchNativeReminders();
     maybeShowOnboarding(false);
+    applyTranslations();
   }
 
   if (document.readyState === 'loading') {
