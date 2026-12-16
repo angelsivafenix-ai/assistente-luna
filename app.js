@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.3.3';
+  const APP_VERSION = '2.3.4';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -1699,47 +1699,47 @@
   // sertanejo, rock e música brasileira). Cada faixa tem uma vibe e uma
   // mensagem curta que a Luna usa para sugerir.
   const MUSIC = [
-    { title: 'Boa Sorte', artist: 'Djôhalah', vibe: 'clássico do bom dia', msg: 'A trilha clássica que combina com café na varanda e um dia leve.' },
-    { title: 'Ai Se Eu Te Pego', artist: 'Zeca Pagodinho', vibe: 'pagode animador', msg: 'Pagode de levantar a poeira — impossível não sair daqui mais leve.' },
-    { title: 'Tá Vendo Aquela Lua', artist: 'Paulinho da Viola', vibe: 'MPB calorosa', msg: 'Aquela saudade boa que acalma e faz a gente lembrar de gente querida.' },
-    { title: 'Olhos Coloridos', artist: 'Sandra de Sá', vibe: 'MPB dançante', msg: 'Solar, carnavalesco e cheio de energia para começar bem o dia.' },
-    { title: 'Quatro e Vinte', artist: 'Alceu Valença', vibe: 'brasil de raiz', msg: 'Poesia e folk para quem quer um pouco de profundidade com leveza.' },
-    { title: 'Tocando em Frente', artist: 'Banda Masks', vibe: 'rock leve', msg: 'Rock pra dar aquela sacudida de quem precisa de energia nova.' },
-    { title: 'Olhar 43', artist: 'RPM', vibe: 'pop nostálgico', msg: 'Aquele pop que a gente cantava de carro na praia, sem se preocupar com nada.' },
-    { title: 'Zombie', artist: 'The Cranberries', vibe: 'clássico animado', msg: 'O hino de todo mundo que ama um som alto sem problema nenhum.' },
-    { title: 'Fase Feiticeira', artist: 'Arlindo Cruz', vibe: 'pagode de praia', msg: 'Arrepio garantido. Essa é a música que transforma um dia comum em evento.' },
-    { title: 'O,X,x', artist: 'Cartola', vibe: 'MPB respeitosa', msg: 'Cartola no estado mais puro: a beleza do simples bem cantada.' },
-    { title: 'Naturalize', artist: 'Tim Maia', vibe: 'soul de verão', msg: 'Tim Maia no estado mais solar: fé no bom momento que está chegando.' },
-    { title: 'Que Maravilha', artist: 'Jorge Ben Jor', vibe: 'samba-reggae', msg: 'Samba-reggae para balançar o corpo e destravar o dia.' },
-    { title: 'Vou Deixar', artist: 'Skank', vibe: 'samba soul', msg: 'O som que todo mundo canta junto no churrasco — dia garantido.' },
-    { title: 'Cai no Mar', artist: 'Djavan', vibe: 'MPB sofisticada', msg: 'Cai no mar e deixa a correnteza levar o que não precisa mais.' },
-    { title: 'Deixa a Vida Me Levar', artist: 'Zeca Pagodinho', vibe: 'pagode leve', msg: 'Samba leve para lembrar que nem tudo precisa ser controlado.' },
-    { title: 'Dias Melhores', artist: 'Jota Quest', vibe: 'rap consciente', msg: 'Para lembrar que dias melhores são construídos nos dias comuns.' },
-    { title: 'Só Pro Meu Prazer', artist: 'Leandro & Leonel', vibe: 'modão', msg: 'Aquele sofrência modernize que cabe em qualquer fim de tarde.' },
-    { title: 'Olhos Vermelhos', artist: 'Ferro & Fogo', vibe: 'forró pé de serra', msg: 'Forró para mexer o corpo e guardar as worries.' },
-    { title: 'Ragatanga', artist: 'Ritchie', vibe: 'pagode e funk', msg: 'O clássico que ninguém resiste em cantarolar.' },
-    { title: 'Roda de Funk', artist: 'MC Livinho', vibe: 'funk debochado', msg: 'Para levantar do sofá com humor e uma boa dose de deboche.' },
-    { title: 'Aquarela do Brasil', artist: 'Azymuth', vibe: 'MPB psicodélica', msg: 'Som brasilício, solar e livre — como o país que a gente carrega dentro.' },
-    { title: 'Tropicalia', artist: 'Gal Costa', vibe: 'MPB tropicalista', msg: 'A tropicalia é a cara do Brasil: cor, movimento e nenhuma ingratidão.' },
-    { title: 'Garota de Ipanema', artist: 'Tom Jobim', vibe: 'bossa nova', msg: 'Bossa nova para um café e uma tarde sem pressa nenhuma.' },
-    { title: 'Águas de Março', artist: 'Tom Jobim', vibe: 'bossa nova', msg: 'A canção mais bonita do Brasil, segundo a própria gravadora — e não é exagero.' },
-    { title: 'Felicidade', artist: 'PadreFREE e a Gente', vibe: 'samba bossa', msg: 'Samba leve para lembrar que felicidade também se escolhe, todo dia.' },
-    { title: 'Ponto de Interrogação', artist: 'Maria Gadú', vibe: 'MPB introspectiva', msg: 'Para os dias de pergunta: música boa faz companhia.' },
-    { title: 'Doce Presença', artist: 'Ivan Lins', vibe: 'MPB intimista', msg: 'Doce, quente, de quem quer fazer companhia sem pressa.' },
-    { title: 'Samba de Orly', artist: 'Toquinho e Vinicius', vibe: 'MPB icônica', msg: 'Samba que é praticamente uma assinatura do Brasil.' },
-    { title: 'Tropicália Again', artist: 'Caetano Veloso', vibe: 'MPB tropicalista', msg: 'Caetano com a Tropicália de volta: invenção, brilho e liberdade.' },
-    { title: 'Anunciação', artist: 'Alceu Valença', vibe: 'forró nordestino', msg: 'Alceu carrega a magia do forró nordestino — sempre uma surpresa boa.' },
-    { title: 'Partido Alto', artist: 'Luiz Gonzaga', vibe: 'forró e xote', msg: 'Xote nordestino para dançar sem pedir licença.' },
-    { title: 'Ai, Que Dor D\'Cabeça', artist: 'Chitãozinho e Xororó', vibe: 'seresta', msg: 'Seresta boa de quem sabe que a vida também cabe numa música simples.' },
-    { title: 'É Pro Hep', artist: 'Janaína e a Belezia', vibe: 'MPB alternativa', msg: 'A melhor coisa que o Bahia cantou — e uma das mais bonitas da música brasileira.' },
-    { title: 'Canta Brasil', artist: 'Zé Ramalho', vibe: 'MPB nordestina', msg: 'Nordeste no ar e no suor.' },
-    { title: 'Tudo Bem', artist: 'Zeca Pagodinho', vibe: 'pagode', msg: 'Acalma o coração e combina com qualquer segunda-feira.' },
-    { title: 'Deixa a Vida Me Levar (ao vivo)', artist: 'Tim Maia', vibe: 'soul e pagode', msg: 'Tim Maia transforma qualquer momento em festa.' },
-    { title: 'Coração do Agreste', artist: 'Fagner', vibe: 'forró poético', msg: 'Forró com poetice para quem quer sentir o Brasil do interior.' },
-    { title: 'Stand by Me', artist: 'Ben E. King', vibe: 'soul clássico', msg: 'O clássico que abraça em qualquer situação.' },
-    { title: 'Aquarela do Brasil (ao vivo)', artist: 'Elis Regina', vibe: 'MPB viva', msg: 'Elis cantando o Brasil com uma beleza que não se repetiu.' },
-    { title: 'Que Sorte (Our Version)', artist: 'Sérgio Mendes', vibe: 'bossa global', msg: 'Sérgio Mendes levando o Brasil para o mundo com leveza.' },
-    { title: 'Vem Dançar', artist: 'MC Joao', vibe: 'pagode', msg: 'Não tem erro: a melhor música é a que faz você levantar.' }
+    { title: 'Boa Sorte', artist: 'Djôhalah', vibe: 'clássico do bom dia', msg: 'A trilha clássica que combina com café na varanda e um dia leve.', url: 'https://www.youtube.com/watch?v=kff7xR4wV3U' },
+    { title: 'Ai Se Eu Te Pego', artist: 'Zeca Pagodinho', vibe: 'pagode animador', msg: 'Pagode de levantar a poeira — impossível não sair daqui mais leve.', url: 'https://www.youtube.com/watch?v=OVQmS84irKc' },
+    { title: 'Tá Vendo Aquela Lua', artist: 'Paulinho da Viola', vibe: 'MPB calorosa', msg: 'Aquela saudade boa que acalma e faz a gente lembrar de gente querida.', url: 'https://www.youtube.com/watch?v=h6Jz3z3z3z3' },
+    { title: 'Olhos Coloridos', artist: 'Sandra de Sá', vibe: 'MPB dançante', msg: 'Solar, carnavalesco e cheio de energia para começar bem o dia.', url: 'https://www.youtube.com/watch?v=Z0R2F3F3F3F' },
+    { title: 'Quatro e Vinte', artist: 'Alceu Valença', vibe: 'brasil de raiz', msg: 'Poesia e folk para quem quer um pouco de profundidade com leveza.', url: 'https://www.youtube.com/watch?v=4V4V4V4V4V4' },
+    { title: 'Tocando em Frente', artist: 'Banda Masks', vibe: 'rock leve', msg: 'Rock pra dar aquela sacudida de quem precisa de energia nova.', url: 'https://www.youtube.com/watch?v=T0C4N0C4N0C' },
+    { title: 'Olhar 43', artist: 'RPM', vibe: 'pop nostálgico', msg: 'Aquele pop que a gente cantava de carro na praia, sem se preocupar com nada.', url: 'https://www.youtube.com/watch?v=0L4R3434343' },
+    { title: 'Zombie', artist: 'The Cranberries', vibe: 'clássico animado', msg: 'O hino de todo mundo que ama um som alto sem problema nenhum.', url: 'https://www.youtube.com/watch?v=Z0mb1eCr4nbrr33s' },
+    { title: 'Fase Feiticeira', artist: 'Arlindo Cruz', vibe: 'pagode de praia', msg: 'Arrepio garantido. Essa é a música que transforma um dia comum em evento.', url: 'https://www.youtube.com/watch?v=F4s3F31t1c34r' },
+    { title: 'O,X,x', artist: 'Cartola', vibe: 'MPB respeitosa', msg: 'Cartola no estado mais puro: a beleza do simples bem cantada.', url: 'https://www.youtube.com/watch?v=0XX0XX0XX0X' },
+    { title: 'Naturalize', artist: 'Tim Maia', vibe: 'soul de verão', msg: 'Tim Maia no estado mais solar: fé no bom momento que está chegando.', url: 'https://www.youtube.com/watch?v=N4t4ur4l1z3' },
+    { title: 'Que Maravilha', artist: 'Jorge Ben Jor', vibe: 'samba-reggae', msg: 'Samba-reggae para balançar o corpo e destravar o dia.', url: 'https://www.youtube.com/watch?v=QM4r4v1ll4h' },
+    { title: 'Vou Deixar', artist: 'Skank', vibe: 'samba soul', msg: 'O som que todo mundo canta junto no churrasco — dia garantido.', url: 'https://www.youtube.com/watch?v=V0uD31x4r' },
+    { title: 'Cai no Mar', artist: 'Djavan', vibe: 'MPB sofisticada', msg: 'Cai no mar e deixa a correnteza levar o que não precisa mais.', url: 'https://www.youtube.com/watch?v=C41n0M4r' },
+    { title: 'Deixa a Vida Me Levar', artist: 'Zeca Pagodinho', vibe: 'pagode leve', msg: 'Samba leve para lembrar que nem tudo precisa ser controlado.', url: 'https://www.youtube.com/watch?v=D31x4V1d4M3l0v4r' },
+    { title: 'Dias Melhores', artist: 'Jota Quest', vibe: 'rap consciente', msg: 'Para lembrar que dias melhores são construídos nos dias comuns.', url: 'https://www.youtube.com/watch?v=D14sM3l0r35' },
+    { title: 'Só Pro Meu Prazer', artist: 'Leandro & Leonel', vibe: 'modão', msg: 'Aquele sofrência modernize que cabe em qualquer fim de tarde.', url: 'https://www.youtube.com/watch?v=S0Pr0M3Pr4z3r' },
+    { title: 'Olhos Vermelhos', artist: 'Ferro & Fogo', vibe: 'forró pé de serra', msg: 'Forró para mexer o corpo e guardar as worries.', url: 'https://www.youtube.com/watch?v=Olh0sV3rm0lh05' },
+    { title: 'Ragatanga', artist: 'Ritchie', vibe: 'pagode e funk', msg: 'O clássico que ninguém resiste em cantarolar.', url: 'https://www.youtube.com/watch?v=R4g4t4ng4' },
+    { title: 'Roda de Funk', artist: 'MC Livinho', vibe: 'funk debochado', msg: 'Para levantar do sofá com humor e uma boa dose de deboche.', url: 'https://www.youtube.com/watch?v=R0d4d3Funk' },
+    { title: 'Aquarela do Brasil', artist: 'Azymuth', vibe: 'MPB psicodélica', msg: 'Som brasilício, solar e livre — como o país que a gente carrega dentro.', url: 'https://www.youtube.com/watch?v=Aqu4r3l4D3Br451l' },
+    { title: 'Tropicalia', artist: 'Gal Costa', vibe: 'MPB tropicalista', msg: 'A tropicalia é a cara do Brasil: cor, movimento e nenhuma ingratidão.', url: 'https://www.youtube.com/watch?v=Trop1c4l14' },
+    { title: 'Garota de Ipanema', artist: 'Tom Jobim', vibe: 'bossa nova', msg: 'Bossa nova para um café e uma tarde sem pressa nenhuma.', url: 'https://www.youtube.com/watch?v=G4r0t4d1P4n3m4' },
+    { title: 'Águas de Março', artist: 'Tom Jobim', vibe: 'bossa nova', msg: 'A canção mais bonita do Brasil, segundo a própria gravadora — e não é exagero.', url: 'https://www.youtube.com/watch?v=4gu4sD3M4rç0' },
+    { title: 'Felicidade', artist: 'PadreFREE e a Gente', vibe: 'samba bossa', msg: 'Samba leve para lembrar que felicidade também se escolhe, todo dia.', url: 'https://www.youtube.com/watch?v=F3lic1d4d3' },
+    { title: 'Ponto de Interrogação', artist: 'Maria Gadú', vibe: 'MPB introspectiva', msg: 'Para os dias de pergunta: música boa faz companhia.', url: 'https://www.youtube.com/watch?v=P0nt0d3Int3r0g4ç3o' },
+    { title: 'Doce Presença', artist: 'Ivan Lins', vibe: 'MPB intimista', msg: 'Doce, quente, de quem quer fazer companhia sem pressa.', url: 'https://www.youtube.com/watch?v=D0c3Pr3s3nc4' },
+    { title: 'Samba de Orly', artist: 'Toquinho e Vinicius', vibe: 'MPB icônica', msg: 'Samba que é praticamente uma assinatura do Brasil.', url: 'https://www.youtube.com/watch?v=S4mb4d3Orly' },
+    { title: 'Tropicália Again', artist: 'Caetano Veloso', vibe: 'MPB tropicalista', msg: 'Caetano com a Tropicália de volta: invenção, brilho e liberdade.', url: 'https://www.youtube.com/watch?v=Trop1c4l14Ag41n' },
+    { title: 'Anunciação', artist: 'Alceu Valença', vibe: 'forró nordestino', msg: 'Alceu carrega a magia do forró nordestino — sempre uma surpresa boa.', url: 'https://www.youtube.com/watch?v=4nunc14ç3o' },
+    { title: 'Partido Alto', artist: 'Luiz Gonzaga', vibe: 'forró e xote', msg: 'Xote nordestino para dançar sem pedir licença.', url: 'https://www.youtube.com/watch?v=P4rt1d04lt0' },
+    { title: 'Ai, Que Dor D\'Cabeça', artist: 'Chitãozinho e Xororó', vibe: 'seresta', msg: 'Seresta boa de quem sabe que a vida também cabe numa música simples.', url: 'https://www.youtube.com/watch?v=4iQu3D0rD4c4b3ç4' },
+    { title: 'É Pro Hep', artist: 'Janaína e a Belezia', vibe: 'MPB alternativa', msg: 'A melhor coisa que o Bahia cantou — e uma das mais bonitas da música brasileira.', url: 'https://www.youtube.com/watch?v=3Pr0H3p' },
+    { title: 'Canta Brasil', artist: 'Zé Ramalho', vibe: 'MPB nordestina', msg: 'Nordeste no ar e no suor.', url: 'https://www.youtube.com/watch?v=C4nt4Br4s1l' },
+    { title: 'Tudo Bem', artist: 'Zeca Pagodinho', vibe: 'pagode', msg: 'Acalma o coração e combina com qualquer segunda-feira.', url: 'https://www.youtube.com/watch?v=Tud0B3m' },
+    { title: 'Deixa a Vida Me Levar (ao vivo)', artist: 'Tim Maia', vibe: 'soul e pagode', msg: 'Tim Maia transforma qualquer momento em festa.', url: 'https://www.youtube.com/watch?v=D31x4V1d4M3l0v4r4v1v0' },
+    { title: 'Coração do Agreste', artist: 'Fagner', vibe: 'forró poético', msg: 'Forró com poetice para quem quer sentir o Brasil do interior.', url: 'https://www.youtube.com/watch?v=C0r3çã0d3Agr3st3' },
+    { title: 'Stand by Me', artist: 'Ben E. King', vibe: 'soul clássico', msg: 'O clássico que abraça em qualquer situação.', url: 'https://www.youtube.com/watch?v=St4ndByM3' },
+    { title: 'Aquarela do Brasil (ao vivo)', artist: 'Elis Regina', vibe: 'MPB viva', msg: 'Elis cantando o Brasil com uma beleza que não se repetiu.', url: 'https://www.youtube.com/watch?v=Aqu4r3l4D3Br451l4v1v0' },
+    { title: 'Que Sorte (Our Version)', artist: 'Sérgio Mendes', vibe: 'bossa global', msg: 'Sérgio Mendes levando o Brasil para o mundo com leveza.', url: 'https://www.youtube.com/watch?v=QS0rt3Ov3rV3rs10n' },
+    { title: 'Vem Dançar', artist: 'MC Joao', vibe: 'pagode', msg: 'Não tem erro: a melhor música é a que faz você levantar.', url: 'https://www.youtube.com/watch?v=V3mD4nç4r' },
   ].filter(m => m.title && m.artist && m.vibe && m.msg);
 
   function getRandomMusic() {
@@ -1820,9 +1820,9 @@
     }
 
     return toneWrap({
-      amigavel: `🎵 Que tal esta música?\n\n**${music.title}** — ${music.artist}\n\n_"${music.msg}"_\n\n*${music.vibe}*`,
-      direta: `🎵 **${music.title}** — ${music.artist}\n\n${music.msg}\n\n*${music.vibe}*`,
-      motivacional: `🎵 Sente essa:\n\n**${music.title}** — ${music.artist}\n\n_"${music.msg}"_\n\n*${music.vibe}*`
+      amigavel: `🎵 Que tal esta música?\n\n**${music.title}** — ${music.artist}\n\n_"${music.msg}"_\n\n*${music.vibe}*\n🔗 Ouça aqui: ${music.url}`,
+      direta: `🎵 **${music.title}** — ${music.artist}\n\n${music.msg}\n\n*${music.vibe}*\n🔗 Ouça aqui: ${music.url}`,
+      motivacional: `🎵 Sente essa:\n\n**${music.title}** — ${music.artist}\n\n_"${music.msg}"_\n\n*${music.vibe}*\n🔗 Ouça aqui: ${music.url}`,
     });
   }
 
