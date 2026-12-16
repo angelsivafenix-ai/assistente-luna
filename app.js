@@ -2135,7 +2135,10 @@
     const concreteGoal = /\bdesesperad[oa]\s+para\b|\bdesespero\s+para\b|\bdesespero\s+por\b/.test(n);
     const strongSignals = [
       'desespero', 'sem esperanca', 'nao tenho esperanca', 'tenho pouca esperanca',
-      'nao aguento mais', 'nao suporte mais'
+      'nao aguento mais', 'nao suporte mais', 'ninguém me ama', 'ninguem me ama',
+      'ninguém me quer', 'ninguem me quer', 'ninguém se importa', 'ninguem se importa',
+      'ninguém gosta de mim', 'ninguem gosta de mim', 'estou sozinho', 'estou sozinha',
+      'sou sozinho', 'sou sozinha'
     ];
     const hasStrongSignal = strongSignals.some(k => hasKeyword(n, k));
     const hasAdjectiveSignal = !concreteGoal && (hasKeyword(n, 'desesperado') || hasKeyword(n, 'desesperada'));
@@ -2533,7 +2536,11 @@
       'nao consigo mais', 'peso', 'pesado', 'pesada', 'sobrecarregado',
       'sobrecarregada', 'desilusao', 'desilusão', 'decepcao', 'decepção',
       'muitas coisas', 'varias coisas', 'várias coisas', 'muitos problemas',
-      'aconteceu de tudo', 'aconteceram muitas coisas', 'tudo deu errado'
+      'aconteceu de tudo', 'aconteceram muitas coisas', 'tudo deu errado',
+      'ninguém me ama', 'ninguem me ama', 'ninguém me quer', 'ninguem me quer',
+      'ninguém se importa', 'ninguem se importa', 'ninguém gosta de mim',
+      'ninguem gosta de mim', 'estou sozinho', 'estou sozinha', 'sou sozinho',
+      'sou sozinha', 'estou sozinha aqui', 'sozinha no mundo', 'sozinho no mundo'
     ];
     const isComfort = comfortKeys.some(k => hasKeyword(n, k)) ||
       /desanim/.test(n) || /desmotiv/.test(n) || /sem (vontade|forca|energia)/.test(n);
