@@ -438,7 +438,7 @@ test('conselhos evitam dicas e dados de perfil sem relação com a situação', 
 
   r = await ask(w, 'me dê um conselho sobre relacionamentos');
   assert.match(r, /relacionamentos/i);
-  assert.match(r, /Dica:/);
+  assert.match(r, /Dica prática:/);
   assert.doesNotMatch(r, /passar no concurso|leitura|Beba um copo/i);
 
   r = await ask(w, 'me dê um conselho sobre estudos');
