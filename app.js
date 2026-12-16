@@ -1807,7 +1807,7 @@
     // "música do dia" -> música estável do dia
     if (kind === 'dia' || n.includes('musica do dia') || n.includes('som do dia')) {
       music = getMusicOfTheDay();
-      return `🎵 **Música do dia**\n\n**${music.title}** — ${music.artist}\n\n_"${music.msg}"_\n\n*${music.vibe}*`;
+      return `🎵 **Música do dia**\n\n**${music.title}** — ${music.artist}\n\n_"${music.msg}"_\n\n*${music.vibe}*\n🔗 Ouça aqui: ${music.url}`;
     }
 
     // pede por vibe específica
