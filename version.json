@@ -1,5 +1,5 @@
 {
-  "version": "2.3.3",
+  "version": "2.3.1",
   "name": "Luna",
   "releaseNotes": "Luna 2.3.1: corrige reconhecimento de crise aguda sobre outra pessoa e em primeira/terceira pessoa, exclui exceções benignas que mascaram sinais concorrentes, detecta desespero como substantivo e variantes sem vida, adiciona perspectiva mista e continuações restritas a crise/crise existencial/desespero. Textos revisados: remove vocês estão juntos, validação excessiva e sozinho(a).",
   "requiresApk": false,
