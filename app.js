@@ -1223,7 +1223,12 @@
         "Não espere se sentir pronto para agir. A ação é o que cria a prontidão.",
         "Errar faz parte do caminho. O importante é aprender rápido e continuar andando.",
         "Compare-se com quem você era ontem, não com o destaque dos outros.",
-        "Um dia ruim não cancela o seu esforço. Descanse, ajuste a rota e siga."
+        "Um dia ruim não cancela o seu esforço. Descanse, ajuste a rota e siga.",
+        "Defina uma micro-tarefa de 5 minutos para começar agora: beber água, abrir o documento, colocar a roupa de academia.",
+        "Se estiver travado, mude de lugar por 10 minutos. Uma nova posição física pode destravar sua mente.",
+        "Não espere a inspiração chegar. Sentar e começar é o que chama a inspiração.",
+        "Marque no calendário um horário fixo para a tarefa mais importante. Compromisso consigo mesmo conta.",
+        "Quando parecer impossível, divida em partes tão pequenas que dar errado fica difícil."
       ],
       ansiedade: [
         "Respire devagar: inspire por 4 segundos, segure por 4 e solte por 6. Repita algumas vezes para acalmar o corpo.",
@@ -1233,7 +1238,11 @@
         "Falar sobre o que sente com alguém de confiança pode aliviar mais do que guardar tudo.",
         "Se estiver sobrecarregado, faça uma pausa curta. Água, alongamento e um respiro já ajudam.",
         "Você não precisa controlar tudo. Concentre sua energia no que está ao seu alcance.",
-        "Seja gentil com você. Ansiedade não é fraqueza; é um sinal de que você precisa de cuidado."
+        "Seja gentil com você. Ansiedade não é fraqueza; é um sinal de que você precisa de cuidado.",
+        "Nomeie o que sente: 'estou ansioso porque...'. Dar nome ao sentimento reduz o poder dele.",
+        "Liste 5 coisas que você vê, 4 que ouve, 3 que toca, 2 que cheira e 1 que prova. Isso te traz de volta ao presente.",
+        "Não precisa resolver tudo hoje. Só precisa passar pelos próximos 30 minutos.",
+        "Reduza o consumo de notícias e redes sociais por hoje. El costumam amplificar a preocupação."
       ],
       relacionamentos: [
         "Comunicação clara evita muitos mal-entendidos. Diga o que você sente com calma e respeito.",
@@ -1243,7 +1252,11 @@
         "Peça desculpas quando errar. Um pedido sincero fortalece a confiança.",
         "Valorize quem demonstra cuidado com atitudes, não só com palavras.",
         "Nem toda relação precisa ser mantida. Se faz mal constantemente, é ok se afastar.",
-        "Elogie e agradeça mais. Pequenos gestos de carinho mantêm boas conexões vivas."
+        "Elogie e agradeça mais. Pequenos gestos de carinho mantêm boas conexões vivas.",
+        "Se alguém te machuca repetidamente, perdoar não significa aceitar de volta. Proteja seu espaço.",
+        "Não espere que o outro adivinhe o que você precisa. Diga com palavras.",
+        "Se estiver com raiva, espere 10 minutos antes de responder. Fale depois, não no impulso.",
+        "Relações boas não exigem que você se anule para caber nelas."
       ],
     estudos: [
       "Estude em blocos curtos e focados (25 a 40 minutos) e faça pausas. Seu cérebro aprende melhor assim.",
@@ -1253,7 +1266,9 @@
       "Faça exercícios práticos. Errar nos treinos é o que prepara você para acertar na prova.",
       "Um lugar organizado e com menos distrações faz diferença real no rendimento.",
       "Dormir bem é parte do estudo. O descanso ajuda a fixar o que você aprendeu.",
-      "Constância vale mais que maratona. Um pouco todo dia supera muito de vez em quando."
+      "Constância vale mais que maratona. Um pouco todo dia supera muito de vez em quando.",
+        "Se não conseguiu estudar hoje, não abandone tudo. Volte amanhã com 15 minutos.",
+        "Apague as notificações do celular enquanto estuda. Cada aviso custa tempo de foco."
     ],
     trabalho: [
       "Defina a tarefa mais importante do dia e faça ela primeiro. Isso dá direção e alívio.",
@@ -1263,7 +1278,9 @@
       "Documente o que você faz. Isso evita retrabalho e mostra seu progresso.",
       "Erros acontecem. Foque em entender a causa e melhorar o processo, não em se culpar.",
       "Faça pausas curtas ao longo do dia. Mente descansada trabalha melhor.",
-      "Invista em aprender um pouco sempre. Pequenas melhorias de habilidade abrem grandes portas."
+      "Invista em aprender um pouco sempre. Pequenas melhorias de habilidade abrem grandes portas.",
+        "No trabalho, foque em uma tarefa de cada vez. Multitarefa reduz a qualidade e aumenta o estresse.",
+        "Se estiver sem energia para algo grande, faça apenas a parte mínima. Algo é melhor que nada."
     ],
     vida: [
       "Nem tudo precisa ser resolvido hoje. Algumas respostas chegam com o tempo e com calma.",
@@ -1273,7 +1290,9 @@
       "Proteja seu tempo. Dizer sim para tudo pode significar dizer não para você.",
       "A vida não é uma corrida. Respeite seu ritmo e seu processo.",
       "Escolhas pequenas e consistentes moldam o seu futuro mais do que grandes decisões raras.",
-      "Permita-se sentir. Emoções passam com mais facilidade quando são acolhidas, não ignoradas."
+      "Permita-se sentir. Emoções passam com mais facilidade quando são acolhidas, não ignoradas.",
+        "Não espere o momento perfeito para começar algo. O momento perfeito é agora, mesmo que imperfeito.",
+        "Cuidar de você não é egoísmo. É manutenção necessária para seguir em frente."
     ],
     autoestima: [
       "Fale com você mesmo com o mesmo respeito que usaria com alguém que você ama.",
@@ -1283,7 +1302,9 @@
       "Você tem qualidades reais. Tente listar três coisas que você faz bem.",
       "Errar não te torna um erro. É só uma parte do aprendizado.",
       "Cuidar da aparência, do espaço e da saúde também é uma forma de carinho próprio.",
-      "Você não precisa ser perfeito para ser digno de respeito e amor."
+      "Você não precisa ser perfeito para ser digno de respeito e amor.",
+        "Dizer 'não' para os outros às vezes é dizer 'sim' para si mesmo.",
+        "Suas qualidades existem mesmo quando ninguém as reconhece."
     ],
     organizacao: [
       "Anote tudo que está na sua cabeça. Tirar da mente e colocar no papel já traz clareza.",
@@ -1293,7 +1314,9 @@
       "Use um horário fixo para revisar suas tarefas e ajustar o plano.",
       "Organização não é rigidez. Um bom sistema é aquele que você consegue manter.",
       "Guarde cada coisa em um lugar definido. Isso economiza tempo e energia.",
-      "Se estiver perdido, comece pelo básico: o que é mais importante e o que é mais urgente?"
+      "Se estiver perdido, comece pelo básico: o que é mais importante e o que é mais urgente?",
+        "Limpe uma gaveta ou uma mesa hoje. Um espaço externo organizado acalma a mente interna.",
+        "Escreva suas tarefas em uma lista. Ver riscado dá satisfação e clareza."
     ],
     amor: [
       "Amor saudável começa com respeito. Observe como a pessoa te trata no dia a dia, não só nas palavras.",
@@ -1308,7 +1331,9 @@
       "Não corra atrás de quem some. Quem te ama de verdade não deixa você ficar no vácuo se perguntando o que fez de errado.",
       "Palavras de amor sem atitude são só palavras. Observe o que a pessoa faz, não só o que diz.",
       "Você merece alguém que escolha ficar, que responda, que esteja presente. Não aceite migalhas de atenção como se fosse amor.",
-      "Um vácuo repentino dói, mas não é reflexo do seu valor. É uma escolha da outra pessoa, não um julgamento sobre você."
+      "Um vácuo repentino dói, mas não é reflexo do seu valor. É uma escolha da outra pessoa, não um julgamento sobre você.",
+        "No amor, actions falam mais alto que promessas. Observe o que a pessoa faz, não só o que diz.",
+        "Relações saudáveis não exigem que você se anule para agradar o outro."
     ],
     familia: [
       "Família nem sempre concorda em tudo, mas respeito e escuta podem evitar feridas desnecessárias.",
@@ -1316,7 +1341,9 @@
       "Valorize os momentos simples juntos. Pequenas memórias constroem laços fortes.",
       "Colocar limites também é uma forma de cuidado, inclusive com quem amamos.",
       "Perdoar pode aliviar, mas não significa aceitar desrespeito. Proteja sua paz.",
-      "Quando possível, demonstre carinho com atitudes: uma ligação, uma mensagem, um abraço."
+      "Quando possível, demonstre carinho com atitudes: uma ligação, uma mensagem, um abraço.",
+        "Conversar sobre o que incomoda evita ressentimentos acumulados.",
+        "Você pode amar a família e ainda ter limites saudáveis com eles."
     ],
     saude: [
       "Cuide do básico todos os dias: água, sono e alimentação equilibrada fazem muita diferença.",
@@ -1324,7 +1351,9 @@
       "Ouça os sinais do seu corpo. Descanso também é parte da saúde.",
       "Pequenos hábitos consistentes valem mais do que mudanças radicais que não duram.",
       "Sua saúde mental importa tanto quanto a física. Permita-se pedir ajuda quando precisar.",
-      "Se algo persistir ou preocupar, procure um profissional de saúde. Cuidar cedo é melhor."
+      "Se algo persistir ou preocupar, procure um profissional de saúde. Cuidar cedo é melhor.",
+        "Desligue as telas pelo menos 30 minutos antes de dormir. Ajuda na qualidade do sono.",
+        "Beba água ao acordar. Seu corpo precisa de hidratação depois de horas de sono."
     ],
     financas: [
       "Anote seus gastos. Saber para onde o dinheiro vai é o primeiro passo para ter controle.",
@@ -1332,7 +1361,9 @@
       "Se puder, guarde um pouco todo mês, mesmo que seja pouco. Constância faz diferença.",
       "Evite dívidas que não cabem no seu orçamento. Paz financeira vale mais que status.",
       "Defina uma meta simples: economizar para algo específico ajuda a manter o foco.",
-      "Separe o que é necessidade do que é desejo. Isso ajuda a fazer escolhas melhores."
+      "Separe o que é necessidade do que é desejo. Isso ajuda a fazer escolhas melhores.",
+        "Não espere sobrar dinheiro para economizar. Separe a poupança no início do mês.",
+        "Antes de comprar por impulso, espere 48 horas. Muitas vezes o desejo passa."
     ]
   },
   en: {
@@ -1344,7 +1375,11 @@
       "Don't wait until you feel ready to act. Action is what creates readiness.",
       "Making mistakes is part of the path. The important thing is to learn quickly and keep moving forward.",
       "Compare yourself with who you were yesterday, not with others' highlights.",
-      "A bad day doesn't cancel your effort. Rest, adjust course, and keep going."
+      "A bad day doesn't cancel your effort. Rest, adjust course, and keep going.",
+        "Set a micro-task of 5 minutes to start now: drink water, open the document, put on your workout clothes.",
+        "If you're stuck, change location for 10 minutes. A new physical position can unlock your mind.",
+        "Don't wait for inspiration to arrive. Sitting down and starting is what calls inspiration.",
+        "Mark a fixed time on your calendar for your most important task. A commitment to yourself counts."
     ],
     ansiedade: [
       "Breathe slowly: inhale for 4 seconds, hold for 4 and exhale for 6. Repeat a few times to calm your body.",
