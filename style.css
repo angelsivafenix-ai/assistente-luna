@@ -2217,3 +2217,125 @@ body.light .bottom-tabs {
   .bottom-tabs { display: flex; }
   .main { padding-bottom: 78px; }
 }
+
+/* ========== Melhorias: Perfil espacial ========== */
+.profile-hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--bg-elev) 0%, var(--bg-elev-2) 100%);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.profile-hero-glow {
+  position: absolute;
+  inset: -50%;
+  background: radial-gradient(circle at 30% 30%, rgba(168, 85, 247, 0.18), transparent 50%),
+              radial-gradient(circle at 80% 70%, rgba(34, 211, 238, 0.12), transparent 50%);
+  animation: heroGlowPulse 6s infinite alternate ease-in-out;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes heroGlowPulse {
+  0% { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.15); opacity: 0.3; }
+}
+.profile-avatar-wrap {
+  position: relative;
+  z-index: 2;
+}
+.profile-avatar {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg-elev-2);
+  border: 3px solid var(--primary-soft);
+  box-shadow: 0 0 0 1px var(--border);
+  position: relative;
+  z-index: 2;
+}
+.profile-avatar::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top: 2px solid var(--accent);
+  border-left: 2px solid var(--primary);
+  animation: avatarSpin 2s linear infinite;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.profile-avatar.has-photo::after { opacity: 0.8; }
+.profile-avatar-edit {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  cursor: pointer;
+  border: 2px solid var(--bg-elev);
+  z-index: 3;
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.4);
+}
+.profile-avatar-edit:hover {
+  background: var(--primary-2);
+  transform: scale(1.05);
+}
+.profile-avatar-initials {
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--primary-2);
+  background: linear-gradient(135deg, var(--primary-soft), var(--bg-elev-2));
+  letter-spacing: 1px;
+  border: 3px solid var(--primary-soft);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.profile-hero-info {
+  position: relative;
+  z-index: 2;
+}
+.profile-hero-info h3 {
+  margin: 0 0 4px;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  background: linear-gradient(90deg, var(--primary-2), var(--accent));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.profile-hero-meta, .profileHeroMeta {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+.bio-counter {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  text-align: right;
+}
+.bio-counter.limit { color: var(--danger); font-weight: 600; }
+
+/* Estatísticas do perfil com ícones */
+.profile-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.profile-stat { text-align: center; }
+.profile-stat-value { display: block; font-size: 1.4rem; font-weight: 700; color: var(--primary-2); }
+.profile-stat-label { display: block; font-size: 0.68rem; color: var(--text-muted); margin-top: 2px; }
+
+@media (max-width: 700px) {
+  .profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .profile-hero { flex-direction: column; align-items: center; text-align: center; }
+  .profile-hero-info h3 { text-align: center; }
+}

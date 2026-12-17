@@ -559,6 +559,7 @@
           </div>
 
           <div class="card profile-hero">
+            <div class="profile-hero-glow" aria-hidden="true"></div>
             <div class="profile-avatar-wrap">
               <img id="profileAvatarImg" class="profile-avatar" src="avatar-luna.svg" alt="Avatar do perfil" />
               <div id="profileAvatarInitials" class="profile-avatar profile-avatar-initials" hidden>•</div>
@@ -580,6 +581,39 @@
                   <button class="btn ghost" id="profileShareCopyBtn" type="button">Copiar texto</button>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- Preferências da Luna (direto no perfil) -->
+          <div class="card settings-card">
+            <h3 class="card-title">Preferências da Luna</h3>
+            <p class="field-hint">Como a Luna deve se comportar nas conversas.</p>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="profileToneSelect">Tom da assistente</label>
+                <p class="field-hint">Define o estilo das respostas da Luna.</p>
+              </div>
+              <select id="profileToneSelect" class="input input-compact">
+                <option value="amigavel">Amigável e acolhedora</option>
+                <option value="direta">Direta e objetiva</option>
+                <option value="motivacional">Motivacional</option>
+              </select>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <label class="field-label" for="profilePersonalizeToggle">Usar meu perfil nas respostas</label>
+                <p class="field-hint">Quando ligado, a Luna usa seu nome, signo, interesses e metas nas conversas.</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="profilePersonalizeToggle" />
+                <span class="toggle-ui" aria-hidden="true"></span>
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn primary" id="profileSaveBtn" type="button">Salvar perfil</button>
             </div>
           </div>
 
@@ -639,21 +673,7 @@
             <label class="field-label" for="profileBioInput" style="margin-top:6px;">Sobre você</label>
             <p class="field-hint">Gostos, momento de vida, o que te faz bem...</p>
             <textarea id="profileBioInput" class="input" rows="4" maxlength="400" placeholder="Ex.: amo música, estou aprendendo a cozinhar, procuro mais calma no dia a dia..."></textarea>
-
-            <div class="setting-row">
-              <div>
-                <label class="field-label" for="profilePersonalizeToggle">Usar meu perfil nas respostas</label>
-                <p class="field-hint">Quando ligado, a Luna usa seu nome, signo, interesses e metas nas conversas.</p>
-              </div>
-              <label class="toggle">
-                <input type="checkbox" id="profilePersonalizeToggle" />
-                <span class="toggle-ui" aria-hidden="true"></span>
-              </label>
-            </div>
-
-            <div class="form-actions">
-              <button class="btn primary" id="profileSaveBtn" type="button">Salvar perfil</button>
-            </div>
+            <div class="bio-counter" id="profileBioCounter">0/400</div>
           </div>
 
           <div class="card settings-card">

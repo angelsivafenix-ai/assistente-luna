@@ -3350,6 +3350,8 @@ const PIADAS = {
   const profileSaveBtn = $('#profileSaveBtn');
   const profileRemoveAvatarBtn = $('#profileRemoveAvatarBtn');
   const profilePersonalizeToggle = $('#profilePersonalizeToggle');
+  const profileToneSelect = $('#profileToneSelect');
+  const profileBioCounter = $('#profileBioCounter');
   const profileInterestInput = $('#profileInterestInput');
   const profileAddInterestBtn = $('#profileAddInterestBtn');
   const profileInterestsList = $('#profileInterestsList');
@@ -6132,16 +6134,19 @@ const PIADAS = {
     setBirthdayFields(state.settings.birthday);
     profileSignSelect.value = ZODIAC[state.settings.zodiac] ? state.settings.zodiac : '';
     profileBioInput.value = state.settings.bio || '';
+    if (profileBioCounter) profileBioCounter.textContent = `${(state.settings.bio || '').length}/400`;
     const hasPhoto = !!state.settings.avatar;
     if (profileAvatarImg) {
       profileAvatarImg.src = hasPhoto ? state.settings.avatar : 'avatar-luna.svg';
       profileAvatarImg.style.display = hasPhoto ? '' : 'none';
+      profileAvatarImg.classList.toggle('has-photo', hasPhoto);
     }
     if (profileAvatarInitials) {
       profileAvatarInitials.hidden = hasPhoto;
       profileAvatarInitials.textContent = profileInitials();
     }
     if (profilePersonalizeToggle) profilePersonalizeToggle.checked = profilePersonalizeOn();
+    if (profileToneSelect) profileToneSelect.value = state.settings.tone || 'amigavel';
     const display = getDisplayName();
     profileHeroName.textContent = display || 'Seu perfil';
     const sign = state.settings.zodiac ? ZODIAC[state.settings.zodiac] : null;
@@ -6178,6 +6183,7 @@ const PIADAS = {
     if (!sign && state.settings.birthday) sign = zodiacFromBirthday(state.settings.birthday);
     state.settings.zodiac = sign;
     if (profilePersonalizeToggle) state.settings.personalize = profilePersonalizeToggle.checked;
+    if (profileToneSelect) state.settings.tone = profileToneSelect.value;
     saveState();
     if (userNameInput) userNameInput.value = state.settings.userName;
     renderProfile();
@@ -6698,6 +6704,7 @@ const PIADAS = {
   function loadSettingsForm() {
     userNameInput.value = state.settings.userName || '';
     toneSelect.value = state.settings.tone || 'amigavel';
+    if (profileToneSelect) profileToneSelect.value = state.settings.tone || 'amigavel';
     if (languageSelect) languageSelect.value = state.settings.language || 'pt';
     themeSelect.value = state.settings.theme || 'dark';
     const fontSizeSelect = document.getElementById('fontSizeSelect');
@@ -7727,6 +7734,11 @@ const PIADAS = {
     if (profileSaveBtn) profileSaveBtn.addEventListener('click', saveProfile);
     if (profileAvatarInput) profileAvatarInput.addEventListener('change', handleProfileAvatarChange);
     if (profileRemoveAvatarBtn) profileRemoveAvatarBtn.addEventListener('click', removeProfileAvatar);
+    if (profileBioInput && profileBioCounter) profileBioInput.addEventListener('input', () => {
+      const len = profileBioInput.value.length;
+      profileBioCounter.textContent = `${len}/400`;
+      profileBioCounter.classList.toggle('limit', len > 360);
+    });
     [profileBirthDay, profileBirthMonth, profileBirthYear].forEach(select => {
       if (select) select.addEventListener('change', autoFillZodiacFromBirthday);
     });

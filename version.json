@@ -1,16 +1,18 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "name": "Luna",
-  "releaseNotes": "Luna 2.5.0: perfil do usuário ao lado do avatar da Luna. Agora o nome, o signo e um atalho para editar o perfil aparecem diretamente na barra lateral, ao lado do avatar da assistente — sem precisar navegar até a tela de Configurações. Mantém o tema espacial futurista, o menu intuitivo com barra inferior e o swipe para abrir o menu. Tudo continua funcionando offline, com dados salvos localmente.",
+  "releaseNotes": "Luna 2.6.0: melhorias no perfil. Card de perfil com visual espacial (brilho cósmico, gradiente roxo/ciano, avatar com borda animada), contador de caracteres na bio, seção Preferências da Luna (tom da assistente e uso do perfil) dentro do próprio perfil, e estatísticas com ícones. Tudo continua funcionando offline, com dados salvos localmente.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Perfil rápido na barra lateral, ao lado do avatar da Luna (nome, signo e botão 'Abrir perfil')",
-      "Acesso direto ao perfil sem sair da navegação principal"
+      "Perfil com tema espacial: brilho cósmico, gradiente roxo/ciano e avatar com borda animada",
+      "Contador de caracteres na bio (0/400)",
+      "Seção Preferências da Luna dentro do perfil (tom da assistente, usar perfil nas respostas)",
+      "Estatísticas do perfil com layout de ícones"
     ],
     "improved": [
-      "Barra lateral mais informativa e pessoal",
-      "Integração do perfil do usuário com o tema espacial"
+      "Card de perfil mais imersivo e alinhado ao tema espacial",
+      "Bio com feedback visual ao chegar perto do limite"
     ],
     "fixed": []
   },
