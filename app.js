@@ -1082,6 +1082,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       syncNativeReminders();
       if (!opts.skipAutoBackup) maybeCreateAutoBackup();
+      verificarConquistas();
       return true;
     } catch (e) {
       try {
