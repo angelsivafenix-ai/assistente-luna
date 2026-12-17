@@ -2872,6 +2872,7 @@
         const date = parseDateFromText(n) || dayKey(new Date());
         const rem = { id: uid(), enabled: true, time, text: msg.slice(0,140), date, createdAt: nowISO(), lastFired: '' };
         state.reminders.push(rem);
+        ensureNativeNotificationsOnAPK();
         saveState();
         renderRemindersSettings();
         const when = date === dayKey(new Date()) ? 'hoje' : (date === dayKey(new Date(Date.now()+86400000)) ? 'amanhã' : formatDateShort(date));
@@ -5198,6 +5199,7 @@
       lastFired: ''
     };
     state.reminders.push(rem);
+    ensureNativeNotificationsOnAPK();
     saveState();
     renderRemindersSettings();
     showToast('Lembrete adicionado.');
@@ -5309,6 +5311,18 @@
     }
     out.sort((a, b) => a.at - b.at);
     return out.slice(0, 500);
+  }
+
+  // No APK (casca WebView) o Web Push (PushManager) não existe, então as
+  // notificações usam alarmes nativos do Android via ponte LunaNative.
+  // Ao criar um lembrete com horário, ativamos as notificações nativas
+  // automaticamente para que os alarmes sejam configurados.
+  function ensureNativeNotificationsOnAPK() {
+    if (nativeBridge() && !state.settings.notificationsEnabled) {
+      state.settings.notificationsEnabled = true;
+      saveState({ skipAutoBackup: true });
+      syncNativeReminders();
+    }
   }
 
   function syncNativeReminders() {
