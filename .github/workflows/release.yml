@@ -1,0 +1,98 @@
+name: Release e build do APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da versão (ex: v2.6.0)'
+        required: true
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build APK e criar release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Obter versão da tag
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ -z "$TAG" ]; then TAG="${{ github.event.inputs.tag }}"; fi
+          # remove o prefixo v para o versionName
+          VERSION_NAME="${TAG#v}"
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "version_name=$VERSION_NAME" >> $GITHUB_OUTPUT
+          # versionCode: número incremental baseado na tag (ex: v2.6.0 -> 206)
+          # pega apenas dígitos e pontos, remove o v, substitui pontos por nada
+          VERSION_CODE=$(echo "$VERSION_NAME" | tr -cd '0-9.')
+          # remove pontos para formar um inteiro: 2.6.0 -> 260
+          VERSION_CODE=$(echo "$VERSION_CODE" | tr -d '.')
+          echo "version_code=$VERSION_CODE" >> $GITHUB_OUTPUT
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar build-tools e platform
+        run: |
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-34" "platform-tools"
+
+      - name: Aceitar licenças do Android SDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+
+      - name: Verificar chave de assinatura
+        run: |
+          if [ ! -f "$HOME/.config/.android/luna-debug.keystore" ]; then
+            echo "Criando keystore de debug..."
+            mkdir -p "$HOME/.config/.android"
+            keytool -genkeypair -v -keystore "$HOME/.config/.android/luna-debug.keystore" \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass android -keypass android \
+              -dname 'C=US, O=Android, CN=Android Debug'
+          else
+            echo "Keystore já existe."
+          fi
+
+      - name: Build do APK
+        working-directory: luna-shell
+        run: |
+          chmod +x build-apk.sh
+          ANDROID_HOME=$ANDROID_HOME JAVA_HOME=$JAVA_HOME ./build-apk.sh ${{ steps.version.outputs.version_code }} ${{ steps.version.outputs.version_name }}
+
+      - name: Ler notas de release da version.json
+        id: release-notes
+        run: |
+          NOTES=$(node -e "
+            const v = require('./version.json');
+            console.log(v.releaseNotes || '');
+          ")
+          # escapar novas linhas para o GitHub Output
+          NOTES_ESCAPED=$(echo "$NOTES" | sed 's/\\/\\\\/g; s/"/\\"/g; s/$/\\n/' | tr -d '\n')
+          echo "notes=$NOTES_ESCAPED" >> $GITHUB_OUTPUT
+
+      - name: Criar release e anexar APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Luna ${{ steps.version.outputs.version_name }}
+          body: ${{ steps.release-notes.outputs.notes }}
+          files: luna-debug.apk
+          draft: false
+          prerelease: false
