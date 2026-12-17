@@ -7558,6 +7558,25 @@ const PIADAS = {
       closeSidebar();
     });
 
+    // Card "Conselho do dia" no rodapé da sidebar
+    const dailyCard = document.querySelector('.sidebar-footer .daily-card');
+    if (dailyCard) {
+      dailyCard.addEventListener('click', () => {
+        showView('advice');
+        closeSidebar();
+      });
+    }
+
+    // Card do perfil rápido (sidebar-user): clicar em qualquer lugar abre o perfil
+    const sidebarUser = document.querySelector('.sidebar-user');
+    if (sidebarUser) {
+      sidebarUser.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return; // não intercepta o botão de abrir perfil
+        showView('profile');
+        closeSidebar();
+      });
+    }
+
     // Swipe lateral para abrir a sidebar (zona de toque esquerda)
     document.addEventListener('touchstart', handleSidebarTouchStart, { passive: false });
     document.addEventListener('touchmove', handleSidebarTouchMove, { passive: false });
@@ -7716,7 +7735,10 @@ const PIADAS = {
 
     // Horoscope
     zodiacCards.forEach(card => {
-      card.addEventListener('click', () => renderHoroscope(card.dataset.sign));
+      card.addEventListener('click', () => {
+        showView('horoscope');
+        renderHoroscope(card.dataset.sign);
+      });
     });
     if (horoscopeTodayBtn) horoscopeTodayBtn.addEventListener('click', () => {
       if (!state.settings.zodiac) { showToast('Selecione um signo primeiro.'); return; }
@@ -8075,52 +8097,64 @@ const PIADAS = {
   }
 
   function init() {
-    let lastRenderedDay = dayKey();
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) return;
-      const currentDay = dayKey();
-      if (currentDay !== lastRenderedDay) {
-        lastRenderedDay = currentDay;
-        renderToday();
-        setGreeting();
+    try {
+      let lastRenderedDay = dayKey();
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) return;
+        const currentDay = dayKey();
+        if (currentDay !== lastRenderedDay) {
+          lastRenderedDay = currentDay;
+          renderToday();
+          setGreeting();
+        }
+      });
+      applyTheme();
+      applyFontSize();
+      applyAccent();
+      setGreeting();
+      loadSettingsForm();
+      renderProfile();
+      renderSidebarUser();
+      renderDailyAdvice();
+      renderToday();
+      renderMessages();
+      renderNotes();
+      renderTasks();
+      renderMoodHistory();
+      renderFavorites();
+      renderCustomTags();
+      renderAutoBackups();
+      showAdvice(null);
+
+      setupVoice();
+      setupInstallPrompt();
+      registerServiceWorker();
+      if (appVersionLabel) appVersionLabel.textContent = currentAppVersion();
+      renderHoroscope(state.settings.zodiac);
+      setTimeout(() => { checkForUpdates(false); }, 1200);
+      setTimeout(() => { checkWebUpdate(); }, 2000);
+      setTimeout(() => { showCurrentReleaseDialog(); }, 2300);
+      setTimeout(() => { checkBackupReminder(); }, 2500);
+      setTimeout(() => { initPush(); }, 1800);
+      startReminderLoop();
+      initTimer();
+      syncNativeReminders();
+      watchNativeReminders();
+      maybeShowOnboarding(false);
+      applyTranslations();
+      initStars();
+      window.addEventListener('resize', initStars);
+    } catch (e) {
+      try { showToast('Erro ao inicializar o app: ' + (e && e.message ? e.message : String(e))); } catch (_) {}
+      console.error('init falhou:', e);
+    } finally {
+      // bindEvents SEMPRE roda, mesmo se algo acima falhar:
+      try {
+        bindEvents();
+      } catch (e2) {
+        console.error('bindEvents falhou:', e2);
       }
-    });
-    applyTheme();
-    applyFontSize();
-    applyAccent();
-    setGreeting();
-    loadSettingsForm();
-    renderProfile();
-    renderSidebarUser();
-    renderDailyAdvice();
-    renderToday();
-    renderMessages();
-    renderNotes();
-    renderTasks();
-    renderMoodHistory();
-    renderFavorites();
-    renderCustomTags();
-    renderAutoBackups();
-    showAdvice(null);
-    bindEvents();
-    setupVoice();
-    setupInstallPrompt();
-    registerServiceWorker();
-    if (appVersionLabel) appVersionLabel.textContent = currentAppVersion();
-    renderHoroscope(state.settings.zodiac);
-    setTimeout(() => { checkForUpdates(false); }, 1200);
-    setTimeout(() => { checkWebUpdate(); }, 2000);
-    setTimeout(() => { showCurrentReleaseDialog(); }, 2300);
-    setTimeout(() => { checkBackupReminder(); }, 2500);
-    setTimeout(() => { initPush(); }, 1800);
-    startReminderLoop();
-    initTimer();
-    syncNativeReminders();
-    watchNativeReminders();
-    maybeShowOnboarding(false);
-    applyTranslations();
-    initStars();
-    window.addEventListener('resize', initStars);
+    }
   }
 
   if (document.readyState === 'loading') {
