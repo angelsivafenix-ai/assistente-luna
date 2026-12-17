@@ -3222,6 +3222,9 @@ const PIADAS = {
   const navItems = $$('.nav-item[data-view]');
   const bottomTabs = $$('.bottom-tab[data-view]');
   const views = $$('.view');
+  const sidebarUserName = $('#sidebarUserName');
+  const sidebarUserSign = $('#sidebarUserSign');
+  const openProfileFromSidebar = $('#openProfileFromSidebar');
   const viewTitle = $('#viewTitle');
   const greetingText = $('#greetingText');
   const topbarAvatar = $('#topbarAvatar');
@@ -6178,9 +6181,18 @@ const PIADAS = {
     saveState();
     if (userNameInput) userNameInput.value = state.settings.userName;
     renderProfile();
+    renderSidebarUser();
     setGreeting();
     renderHoroscope(state.settings.zodiac);
     showToast('Perfil salvo.');
+  }
+
+  function renderSidebarUser() {
+    if (!sidebarUserName || !sidebarUserSign) return;
+    const name = state.settings.userName || state.settings.nickname || 'Seu perfil';
+    sidebarUserName.textContent = name;
+    const sign = state.settings.zodiac;
+    sidebarUserSign.textContent = sign ? ZODIAC[sign] : '—';
   }
 
   function autoFillZodiacFromBirthday() {
@@ -7534,6 +7546,10 @@ const PIADAS = {
     menuBtn.addEventListener('click', openSidebar);
     closeSidebarBtn.addEventListener('click', closeSidebar);
     overlay.addEventListener('click', closeSidebar);
+    if (openProfileFromSidebar) openProfileFromSidebar.addEventListener('click', () => {
+      showView('profile');
+      closeSidebar();
+    });
 
     // Swipe lateral para abrir a sidebar (zona de toque esquerda)
     document.addEventListener('touchstart', handleSidebarTouchStart, { passive: false });
@@ -8063,6 +8079,7 @@ const PIADAS = {
     setGreeting();
     loadSettingsForm();
     renderProfile();
+    renderSidebarUser();
     renderDailyAdvice();
     renderToday();
     renderMessages();

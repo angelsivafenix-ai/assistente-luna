@@ -1,19 +1,16 @@
 {
-  "version": "2.4.0",
+  "version": "2.5.0",
   "name": "Luna",
-  "releaseNotes": "Luna 2.4.0: tema espacial futurista e menu mais intuitivo. Fundo com campo estelar animado, névoas cósmicas, cards de vidro e órbita ao redor da marca. Nova barra de navegação inferior (zona do polegar) no celular e barra lateral reorganizada por seções (Navegação, Organizar, Explorar, Perfil). Swipe na borda esquerda para abrir o menu. Todas as funções continuam funcionando offline, com dados salvos localmente.",
+  "releaseNotes": "Luna 2.5.0: perfil do usuário ao lado do avatar da Luna. Agora o nome, o signo e um atalho para editar o perfil aparecem diretamente na barra lateral, ao lado do avatar da assistente — sem precisar navegar até a tela de Configurações. Mantém o tema espacial futurista, o menu intuitivo com barra inferior e o swipe para abrir o menu. Tudo continua funcionando offline, com dados salvos localmente.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Tema espacial futurista: fundo estelar animado, névoas cósmicas e cards de vidro",
-      "Barra de navegação inferior com as 5 views principais (menu intuitivo no celular)",
-      "Barra lateral reorganizada por seções com rótulos e ícones emoji",
-      "Swipe da borda esquerda para abrir o menu lateral",
-      "Órbita animada ao redor da marca da Luna"
+      "Perfil rápido na barra lateral, ao lado do avatar da Luna (nome, signo e botão 'Abrir perfil')",
+      "Acesso direto ao perfil sem sair da navegação principal"
     ],
     "improved": [
-      "Navegação mais rápida e intuitiva, especialmente em telas pequenas",
-      "Cores renovadas: roxo espacial e ciano como destaque"
+      "Barra lateral mais informativa e pessoal",
+      "Integração do perfil do usuário com o tema espacial"
     ],
     "fixed": []
   },
