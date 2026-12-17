@@ -1,18 +1,19 @@
 {
-  "version": "2.3.7",
+  "version": "2.3.8",
   "name": "Luna",
-  "releaseNotes": "Luna 2.3.7: corrige abertura de links externos (YouTube) no APK — agora abrem no navegador do Android em vez de dentro do WebView, evitando tela branca. Links do YouTube no chat são clicáveis.",
+  "releaseNotes": "Luna 2.3.8: melhorias no horóscopo — planeta regente, elemento, pedra/cristal e qualidade de cada signo; fase da lua do dia com significado; previsão semanal (7 dias) com áreas da vida (amor, trabalho, saúde, dinheiro, família); cards semanais responsivos na tela do horóscopo.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Links externos (YouTube, etc.) abrem no navegador do Android no APK, não dentro do WebView."
+      "Planeta regente, elemento, pedra/cristal e qualidade de cada signo na tela do horóscopo.",
+      "Fase da lua do dia com significado (Lua Nova, Crescente, Cheia, Minguante).",
+      "Previsão semanal de 7 dias com área da vida destacada para cada dia.",
+      "Cards semanais responsivos na tela do horóscopo."
     ],
     "improved": [
-      "Links do YouTube clicáveis no chat não causam mais tela branca ao serem tocados."
+      "Horóscopo mais completo com informações astrológicas expandidas."
     ],
-    "fixed": [
-      "Tela branca ao clicar em link do YouTube no APK Android."
-    ]
+    "fixed": []
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
