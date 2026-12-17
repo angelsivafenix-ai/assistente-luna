@@ -3350,6 +3350,17 @@
     if (viewName === 'horoscope') renderHoroscope(state.settings.zodiac);
     if (viewName === 'profile') renderProfile();
     if (viewName === 'settings') loadSettingsForm();
+    if (viewName === 'chat') updateListenOnlyBadge();
+  }
+
+  function updateListenOnlyBadge() {
+    const badge = $('#listenOnlyBadge');
+    if (!badge) return;
+    if (state.settings.listenOnly) {
+      badge.style.display = 'flex';
+    } else {
+      badge.style.display = 'none';
+    }
   }
 
   // ---------- Chat rendering ----------
@@ -3594,6 +3605,7 @@
     if (name === 'ouvir') {
       state.settings.listenOnly = !state.settings.listenOnly;
       saveState();
+      updateListenOnlyBadge();
       return state.settings.listenOnly
         ? 'Modo "apenas ouvir" ativado. Vou acolher você sem dar conselhos automáticos. Pode desativar a qualquer hora com /ouvir.'
         : 'Modo "apenas ouvir" desativado. Agora posso dar conselhos novamente quando você pedir.';

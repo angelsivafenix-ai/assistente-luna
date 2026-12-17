@@ -467,6 +467,30 @@ textarea.input {
   border-radius: var(--radius);
   margin: 0;
 }
+
+.listen-only-badge {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  margin: 0 24px 12px;
+  background: rgba(246, 211, 101, 0.12);
+  border: 1px solid rgba(246, 211, 101, 0.35);
+  color: #f6d365;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+  animation: listenPulse 2.5s infinite;
+}
+.listen-only-badge::before {
+  content: '👂';
+  font-size: 1.1rem;
+}
+@keyframes listenPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
 /* ========== Chat ========== */
 .chat-wrap {
   display: flex;
