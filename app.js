@@ -682,7 +682,8 @@
     autoBackups: [],
     checkins: [],
     habits: [],
-    timer: { endsAt: 0, label: '', notified: false }
+    timer: { endsAt: 0, label: '', notified: false },
+    conquistas: []
   });
 
   let state = loadState();
