@@ -1,20 +1,17 @@
 {
-  "version": "2.3.6",
+  "version": "2.3.7",
   "name": "Luna",
-  "releaseNotes": "Luna 2.3.6: notificações nativas no APK (alarmes automáticos ao criar lembretes), links do YouTube clicáveis no chat e na música do dia, modo 'ouvir apenas' com indicador visual, chave VAPID corrigida para push notifications e APK reconstruído na versão 2.3.5.",
+  "releaseNotes": "Luna 2.3.7: corrige abertura de links externos (YouTube) no APK — agora abrem no navegador do Android em vez de dentro do WebView, evitando tela branca. Links do YouTube no chat são clicáveis.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Alarmes nativos no Android são ativados automaticamente ao criar lembretes com horário (no APK).",
-      "Links do YouTube ficam clicáveis no chat (música do dia, alto astral e indicações de música).",
-      "Indicador visual do modo 'ouvir apenas' no chat quando ativado."
+      "Links externos (YouTube, etc.) abrem no navegador do Android no APK, não dentro do WebView."
     ],
     "improved": [
-      "Chave VAPID corrigida para o formato raw (65 bytes) — push notifications funcionam corretamente.",
-      "APK reconstruído na versão 2.3.5 com todas as melhorias recentes."
+      "Links do YouTube clicáveis no chat não causam mais tela branca ao serem tocados."
     ],
     "fixed": [
-      "Erro 'applicationServerKey is not valid' ao tentar ativar notificações push."
+      "Tela branca ao clicar em link do YouTube no APK Android."
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"

@@ -71,6 +71,12 @@ public class MainActivity extends Activity {
                     downloadOrOpen(url);
                     return true;
                 }
+                // Links externos (YouTube, etc.) abrem no navegador do Android,
+                // não dentro do WebView (evita tela branca).
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    openExternal(url);
+                    return true;
+                }
                 return false;
             }
 
