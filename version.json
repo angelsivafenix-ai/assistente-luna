@@ -1,17 +1,16 @@
 {
-  "version": "2.3.8",
+  "version": "2.3.9",
   "name": "Luna",
-  "releaseNotes": "Luna 2.3.8: melhorias no horóscopo — planeta regente, elemento, pedra/cristal e qualidade de cada signo; fase da lua do dia com significado; previsão semanal (7 dias) com áreas da vida (amor, trabalho, saúde, dinheiro, família); cards semanais responsivos na tela do horóscopo.",
+  "releaseNotes": "Luna 2.3.9: conselhos mais específicos e menos genéricos — adição de micro-actions práticas e cenários concretos para todas as categorias (motivação, ansiedade, relacionamentos, estudos, trabalho, vida, autoestima, organização, amor, família, saúde, finanças).",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Planeta regente, elemento, pedra/cristal e qualidade de cada signo na tela do horóscopo.",
-      "Fase da lua do dia com significado (Lua Nova, Crescente, Cheia, Minguante).",
-      "Previsão semanal de 7 dias com área da vida destacada para cada dia.",
-      "Cards semanais responsivos na tela do horóscopo."
+      "Conselhos mais específicos e menos genéricos em português, inglês e espanhol.",
+      "Micro-actions práticas que o usuário pode aplicar imediatamente.",
+      "Cenários concretos para cada categoria de conselho."
     ],
     "improved": [
-      "Horóscopo mais completo com informações astrológicas expandidas."
+      "Banco de conselhos expandido com ações concretas e reduzida linguagem genérica."
     ],
     "fixed": []
   },
