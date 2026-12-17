@@ -1908,3 +1908,73 @@ body.light.accent-rosa { --primary:#d45f93; --primary-2:#e07aaa; --primary-soft:
   .timer-chip { padding: 6px 8px; font-size: 0.72rem; }
   .slash-menu { bottom: calc(100% - 2px); }
 }
+
+/* ===== Horóscopo melhorias ===== */
+.horoscope-info-card {
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin-top: 16px;
+  display: grid;
+  gap: 8px;
+}
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  align-items: center;
+}
+.info-label {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+.info-value {
+  color: var(--text);
+  font-weight: 600;
+}
+.moon-row .info-value { color: var(--accent); }
+.moon-meaning {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.week-day {
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.week-day-name {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--primary-2);
+}
+.week-day-date {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.week-day-text {
+  font-size: 0.82rem;
+  color: var(--text);
+  line-height: 1.45;
+}
+.week-day-area {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--accent);
+  font-style: italic;
+}
+@media (max-width: 500px) {
+  .week-grid { grid-template-columns: 1fr; }
+}

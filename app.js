@@ -3788,19 +3788,86 @@
 
   // ---------- Horoscope ----------
   const ZODIAC = {
-    aries: { name: 'Áries', emoji: '♈' },
-    touro: { name: 'Touro', emoji: '♉' },
-    gemeos: { name: 'Gêmeos', emoji: '♊' },
-    cancer: { name: 'Câncer', emoji: '♋' },
-    leao: { name: 'Leão', emoji: '♌' },
-    virgem: { name: 'Virgem', emoji: '♍' },
-    libra: { name: 'Libra', emoji: '♎' },
-    escorpiao: { name: 'Escorpião', emoji: '♏' },
-    sagitario: { name: 'Sagitário', emoji: '♐' },
-    capricornio: { name: 'Capricórnio', emoji: '♑' },
-    aquario: { name: 'Aquário', emoji: '♒' },
-    peixes: { name: 'Peixes', emoji: '♓' }
+    aries:   { name: 'Áries', emoji: '♈', element: 'fogo', planet: 'Marte', stone: 'Água-marinha', quality: 'cardinal', dates: '21/03 - 19/04' },
+    touro:   { name: 'Touro', emoji: '♉', element: 'terra', planet: 'Vênus', stone: 'Esmeralda', quality: 'fixo', dates: '20/04 - 20/05' },
+    gemeos:  { name: 'Gêmeos', emoji: '♊', element: 'ar', planet: 'Mercúrio', stone: 'Ágata', quality: 'mutável', dates: '21/05 - 20/06' },
+    cancer:  { name: 'Câncer', emoji: '♋', element: 'água', planet: 'Lua', stone: 'Pérola', quality: 'cardinal', dates: '21/06 - 22/07' },
+    leao:    { name: 'Leão', emoji: '♌', element: 'fogo', planet: 'Sol', stone: 'Rubi', quality: 'fixo', dates: '23/07 - 22/08' },
+    virgem:  { name: 'Virgem', emoji: '♍', element: 'terra', planet: 'Mercúrio', stone: 'Ágata', quality: 'mutável', dates: '23/08 - 22/09' },
+    libra:   { name: 'Libra', emoji: '♎', element: 'ar', planet: 'Vênus', stone: 'Ópala', quality: 'cardinal', dates: '23/09 - 22/10' },
+    escorpiao: { name: 'Escorpião', emoji: '♏', element: 'água', planet: 'Plutão', stone: 'Turmalina', quality: 'fixo', dates: '23/10 - 21/11' },
+    sagitario: { name: 'Sagitário', emoji: '♐', element: 'fogo', planet: 'Júpiter', stone: 'Topázio', quality: 'mutável', dates: '22/11 - 21/12' },
+    capricornio: { name: 'Capricórnio', emoji: '♑', element: 'terra', planet: 'Saturno', stone: 'Ônix', quality: 'cardinal', dates: '22/12 - 19/01' },
+    aquario: { name: 'Aquário', emoji: '♒', element: 'ar', planet: 'Urano', stone: 'Ametista', quality: 'fixo', dates: '20/01 - 18/02' },
+    peixes:  { name: 'Peixes', emoji: '♓', element: 'água', planet: 'Netuno', stone: 'Água-marinha', quality: 'mutável', dates: '19/02 - 20/03' }
   };
+
+  const ELEMENT_LABELS = {
+    fogo: 'Fogo',
+    terra: 'Terra',
+    ar: 'Ar',
+    agua: 'Água'
+  };
+
+  const QUALITY_LABELS = {
+    cardinal: 'Cardinal',
+    fixo: 'Fixo',
+    mutável: 'Mutável'
+  };
+
+  const MOON_PHASES = [
+    { name: 'Lua Nova', emoji: '🌑', meaning: 'Momento de plantar sementes, começar ciclos e definir intenções.' },
+    { name: 'Lua Crescente', emoji: '🌒', meaning: 'Fase de ação, crescimento e construção do que foi semeado.' },
+    { name: 'Lua Cheia', emoji: '🌕', meaning: 'Momento de colher, celebrar, iluminar e encerrar ciclos.' },
+    { name: 'Lua Minguante', emoji: '🌗', meaning: 'Fase de liberação, limpeza, descanso e preparo para recomeçar.' }
+  ];
+
+  function getMoonPhase(date = new Date()) {
+    // Cálculo aproximado da fase da lua baseado em dias desde uma lua nova conhecida
+    const knownNewMoon = new Date(2026, 0, 29); // aproximada
+    const diffMs = date.getTime() - knownNewMoon.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    const cycle = 29.53;
+    const phaseIndex = ((diffDays % cycle) + cycle) % cycle;
+    if (phaseIndex < 1.8) return MOON_PHASES[0];
+    if (phaseIndex < 7.4) return MOON_PHASES[1];
+    if (phaseIndex < 12.9) return MOON_PHASES[2];
+    if (phaseIndex < 18.5) return MOON_PHASES[3];
+    if (phaseIndex < 24.1) return MOON_PHASES[0];
+    if (phaseIndex < 29.6) return MOON_PHASES[1];
+    return MOON_PHASES[0];
+  }
+
+  function getWeeklyHoroscope(sign) {
+    // 7 dias de previsão, cada dia com uma variação da mensagem base
+    const msgs = HOROSCOPE_MESSAGES[sign] || [];
+    const baseMsgs = HOROSCOPE_BY_AREA[sign];
+    const week = [];
+    const today = new Date();
+    const dayNames = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today);
+      d.setDate(d.getDate() + i);
+      const seed = d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate() + sign.length;
+      const idx = seed % msgs.length;
+      let area = '';
+      if (baseMsgs) {
+        const areas = Object.keys(baseMsgs);
+        const areaKey = areas[seed % areas.length];
+        const areaMsgs = baseMsgs[areaKey];
+        const areaIdx = (seed + areaKey.length) % areaMsgs.length;
+        const areaLabels = { amor: 'Amor', trabalho: 'Trabalho', saude: 'Saúde', dinheiro: 'Dinheiro', familia: 'Família' };
+        area = `🔸 ${areaLabels[areaKey]}: ${areaMsgs[areaIdx]}`;
+      }
+      week.push({
+        day: dayNames[d.getDay()],
+        date: d.getDate() + '/' + String(d.getMonth()+1).padStart(2,'0'),
+        text: msgs[idx],
+        area
+      });
+    }
+    return week;
+  }
 
   const HOROSCOPE_MESSAGES = {
     aries: [
@@ -4122,9 +4189,12 @@
       $('#horoscopeMeta').textContent = 'Signo: — • Data: —';
       const ex = $('#horoscopeExtras');
       if (ex) ex.innerHTML = '<span class="pill">Cor: —</span><span class="pill">Número: —</span><span class="pill">Clima: —</span>';
+      $('#horoscopeInfo').innerHTML = '';
+      $('#horoscopeWeekly').innerHTML = '';
       return;
     }
 
+    const info = ZODIAC[chosen];
     const h = getDailyHoroscope(chosen, new Date());
     if (!h) return;
     $('#horoscopeDisplay').textContent = `"${h.text}"`;
@@ -4132,6 +4202,36 @@
     const extras = getHoroscopeExtras(chosen, new Date());
     const ex = $('#horoscopeExtras');
     if (ex) ex.innerHTML = `<span class="pill">Cor: ${escapeHtml(extras.color)}</span><span class="pill">Número: ${extras.number}</span><span class="pill">Clima: ${escapeHtml(extras.mood)}</span>`;
+
+    // Info do signo (planeta, elemento, pedra, qualidade, fase da lua)
+    const moon = getMoonPhase(new Date());
+    const infoHtml = `
+      <div class="horoscope-info-card">
+        <div class="info-row"><span class="info-label">Planeta regente:</span> <span class="info-value">${info.planet}</span></div>
+        <div class="info-row"><span class="info-label">Elemento:</span> <span class="info-value">${ELEMENT_LABELS[info.element]}</span></div>
+        <div class="info-row"><span class="info-label">Pedra/cristal:</span> <span class="info-value">${info.stone}</span></div>
+        <div class="info-row"><span class="info-label">Qualidade:</span> <span class="info-value">${QUALITY_LABELS[info.quality]}</span></div>
+        <div class="info-row moon-row"><span class="info-label">Fase da lua:</span> <span class="info-value">${moon.emoji} ${moon.name}</span></div>
+      </div>
+      <p class="moon-meaning">${moon.meaning}</p>
+    `;
+    $('#horoscopeInfo').innerHTML = infoHtml;
+
+    // Previsão semanal
+    const week = getWeeklyHoroscope(chosen);
+    const weekHtml = week.map(d => `
+      <div class="week-day">
+        <div class="week-day-name">${d.day}</div>
+        <div class="week-day-date">${d.date}</div>
+        <div class="week-day-text">${escapeHtml(d.text)}</div>
+        ${d.area ? `<div class="week-day-area">${escapeHtml(d.area)}</div>` : ''}
+      </div>
+    `).join('');
+    $('#horoscopeWeekly').innerHTML = `
+      <h3 class="section-title" style="margin-top:24px;">Previsão da semana</h3>
+      <div class="week-grid">${weekHtml}</div>
+    `;
+
     if (compatSignA && !compatSignA.value) compatSignA.value = chosen;
   }
 
