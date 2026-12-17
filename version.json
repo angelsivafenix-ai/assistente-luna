@@ -1,20 +1,20 @@
 {
-  "version": "2.3.1",
+  "version": "2.3.6",
   "name": "Luna",
-  "releaseNotes": "Luna 2.3.1: corrige reconhecimento de crise aguda sobre outra pessoa e em primeira/terceira pessoa, exclui exceções benignas que mascaram sinais concorrentes, detecta desespero como substantivo e variantes sem vida, adiciona perspectiva mista e continuações restritas a crise/crise existencial/desespero. Textos revisados: remove vocês estão juntos, validação excessiva e sozinho(a).",
-  "requiresApk": false,
+  "releaseNotes": "Luna 2.3.6: notificações nativas no APK (alarmes automáticos ao criar lembretes), links do YouTube clicáveis no chat e na música do dia, modo 'ouvir apenas' com indicador visual, chave VAPID corrigida para push notifications e APK reconstruído na versão 2.3.5.",
+  "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Orientação específica para desperation e crise existencial.",
-      "Resposta para orientar quem está acompanhando outra pessoa em crise."
+      "Alarmes nativos no Android são ativados automaticamente ao criar lembretes com horário (no APK).",
+      "Links do YouTube ficam clicáveis no chat (música do dia, alto astral e indicações de música).",
+      "Indicador visual do modo 'ouvir apenas' no chat quando ativado."
     ],
     "improved": [
-      "A conversa distingue o relato pessoal do relato sobre outra pessoa.",
-      "A resposta inclui checagem de segurança, escuta sem soluções precipitadas e caminhos de apoio profissional.",
-      "As continuações mantêm o contexto de crise existencial sem desviar para tarefas."
+      "Chave VAPID corrigida para o formato raw (65 bytes) — push notifications funcionam corretamente.",
+      "APK reconstruído na versão 2.3.5 com todas as melhorias recentes."
     ],
     "fixed": [
-      "Desespero por motivos concretos, como conseguir uma vaga, não é confundido com crise existencial."
+      "Erro 'applicationServerKey is not valid' ao tentar ativar notificações push."
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
