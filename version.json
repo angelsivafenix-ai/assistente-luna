@@ -1,16 +1,19 @@
 {
-  "version": "2.3.9",
+  "version": "2.4.0",
   "name": "Luna",
-  "releaseNotes": "Luna 2.3.9: conselhos mais específicos e menos genéricos — adição de micro-actions práticas e cenários concretos para todas as categorias (motivação, ansiedade, relacionamentos, estudos, trabalho, vida, autoestima, organização, amor, família, saúde, finanças).",
+  "releaseNotes": "Luna 2.4.0: tema espacial futurista e menu mais intuitivo. Fundo com campo estelar animado, névoas cósmicas, cards de vidro e órbita ao redor da marca. Nova barra de navegação inferior (zona do polegar) no celular e barra lateral reorganizada por seções (Navegação, Organizar, Explorar, Perfil). Swipe na borda esquerda para abrir o menu. Todas as funções continuam funcionando offline, com dados salvos localmente.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Conselhos mais específicos e menos genéricos em português, inglês e espanhol.",
-      "Micro-actions práticas que o usuário pode aplicar imediatamente.",
-      "Cenários concretos para cada categoria de conselho."
+      "Tema espacial futurista: fundo estelar animado, névoas cósmicas e cards de vidro",
+      "Barra de navegação inferior com as 5 views principais (menu intuitivo no celular)",
+      "Barra lateral reorganizada por seções com rótulos e ícones emoji",
+      "Swipe da borda esquerda para abrir o menu lateral",
+      "Órbita animada ao redor da marca da Luna"
     ],
     "improved": [
-      "Banco de conselhos expandido com ações concretas e reduzida linguagem genérica."
+      "Navegação mais rápida e intuitiva, especialmente em telas pequenas",
+      "Cores renovadas: roxo espacial e ciano como destaque"
     ],
     "fixed": []
   },

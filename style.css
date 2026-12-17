@@ -1,35 +1,35 @@
 /* ========== Base & Theme ========== */
 :root {
-  --bg: #120d24;
-  --bg-elev: #1b1433;
-  --bg-elev-2: #241a42;
-  --bg-soft: #2a1f4d;
-  --text: #f3f0fb;
-  --text-muted: #b8b1cf;
-  --primary: #7c5cff;
-  --primary-2: #9a7dff;
-  --primary-soft: rgba(124, 92, 255, 0.16);
-  --accent: #f6d365;
-  --danger: #ff6b7a;
-  --border: rgba(255, 255, 255, 0.08);
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+  --bg: #05070e;
+  --bg-elev: #0c0f1d;
+  --bg-elev-2: #13162c;
+  --bg-soft: #1a1e3a;
+  --text: #e8eaf6;
+  --text-muted: #8b8cb3;
+  --primary: #a855f7;
+  --primary-2: #c084fc;
+  --primary-soft: rgba(168, 85, 247, 0.15);
+  --accent: #22d3ee;
+  --danger: #fb7185;
+  --border: rgba(255, 255, 255, 0.06);
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
   --radius: 16px;
   --radius-sm: 10px;
   --transition: 180ms ease;
 }
 
 body.light {
-  --bg: #f6f4fb;
-  --bg-elev: #ffffff;
-  --bg-elev-2: #f0ecf8;
-  --bg-soft: #e9e3f7;
-  --text: #241a3a;
-  --text-muted: #6a6280;
-  --primary: #6c4fd6;
-  --primary-2: #7c5cff;
-  --primary-soft: rgba(108, 79, 214, 0.1);
-  --border: rgba(36, 26, 58, 0.1);
-  --shadow: 0 10px 28px rgba(48, 30, 90, 0.08);
+  --bg: #0b0e1a;
+  --bg-elev: #121626;
+  --bg-elev-2: #191e32;
+  --bg-soft: #1f263c;
+  --text: #f3f4f6;
+  --text-muted: #94a3b8;
+  --primary: #a855f7;
+  --primary-2: #c084fc;
+  --primary-soft: rgba(168, 85, 247, 0.15);
+  --border: rgba(255, 255, 255, 0.08);
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
 }
 
 *,
@@ -1977,4 +1977,202 @@ body.light.accent-rosa { --primary:#d45f93; --primary-2:#e07aaa; --primary-soft:
 }
 @media (max-width: 500px) {
   .week-grid { grid-template-columns: 1fr; }
+}
+
+/* ========== Espaço: fundo estelar e névoas cósmicas ========== */
+.space-field {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.star {
+  position: absolute;
+  background: #fff;
+  border-radius: 50%;
+  opacity: 0;
+  animation: starTwinkle var(--s-dur) var(--s-delay) infinite ease-in-out;
+}
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0; transform: scale(1); }
+  50% { opacity: var(--s-op); transform: scale(var(--s-sc)); }
+}
+.cosmic-glow {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.35;
+  z-index: 0;
+  pointer-events: none;
+  animation: cosmicDrift 12s infinite alternate ease-in-out;
+}
+.cosmic-glow-1 {
+  top: -10%;
+  left: -10%;
+  width: 45vw;
+  height: 45vw;
+  background: radial-gradient(circle, #7c3aed 0%, transparent 70%);
+}
+.cosmic-glow-2 {
+  top: 20%;
+  right: -15%;
+  width: 55vw;
+  height: 55vw;
+  background: radial-gradient(circle, #0891b2 0%, transparent 70%);
+  animation-delay: 2s;
+}
+.cosmic-glow-3 {
+  bottom: -10%;
+  left: 15%;
+  width: 40vw;
+  height: 40vw;
+  background: radial-gradient(circle, #a855f7 0%, transparent 70%);
+  animation-delay: 4s;
+}
+@keyframes cosmicDrift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(12px, -12px) scale(1.05); }
+}
+
+/* App fica acima do espaço */
+#app { position: relative; z-index: 5; }
+
+/* Marca com órbita */
+.brand-orbit {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(168, 85, 247, 0.45);
+  animation: orbitSpin 10s linear infinite;
+}
+@keyframes orbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Navegação por seções (menu mais intuitivo) */
+.nav-section {
+  margin: 8px 4px 4px;
+}
+.nav-section-title {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 10px 6px;
+  opacity: 0.7;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  transition: all var(--transition);
+  width: 100%;
+}
+.nav-item svg {
+  flex-shrink: 0;
+}
+.nav-item .nav-emoji {
+  font-size: 1.35rem;
+  line-height: 1;
+  width: 30px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.nav-item .nav-label {
+  letter-spacing: -0.01em;
+}
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+body.light .nav-item:hover {
+  background: rgba(168, 85, 247, 0.07);
+}
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.2), rgba(34, 211, 238, 0.1));
+  color: var(--text);
+  border-left: 3px solid var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.15);
+}
+
+/* Barra de navegação inferior (zona do polegar - menu intuitivo) */
+.bottom-tabs {
+  display: none; /* ativa apenas em telas pequenas */
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 78px;
+  padding: env(safe-area-inset-bottom, 0);
+  background: rgba(5, 7, 14, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 4px;
+  z-index: 60;
+}
+body.light .bottom-tabs {
+  background: rgba(18, 24, 38, 0.85);
+}
+.bottom-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 12px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  transition: all var(--transition);
+  width: 44px;
+  height: 100%;
+}
+.bottom-tab-emoji {
+  font-size: 1.5rem;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+.bottom-tab-label {
+  line-height: 1;
+  white-space: nowrap;
+}
+.bottom-tab:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.05);
+}
+.bottom-tab.active {
+  color: var(--primary-2);
+  background: linear-gradient(180deg, rgba(168, 85, 247, 0.2), rgba(34, 211, 238, 0.1));
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.15);
+}
+
+/* Ajuste: main ganha padding inferior quando tabs estão visíveis */
+.main {
+  padding-bottom: 78px;
+}
+
+@media (min-width: 901px) {
+  .bottom-tabs { display: none !important; }
+}
+@media (max-width: 900px) {
+  .bottom-tabs { display: flex; }
+  .main { padding-bottom: 78px; }
 }

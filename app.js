@@ -3220,6 +3220,7 @@ const PIADAS = {
   const menuBtn = $('#menuBtn');
   const closeSidebarBtn = $('#closeSidebar');
   const navItems = $$('.nav-item[data-view]');
+  const bottomTabs = $$('.bottom-tab[data-view]');
   const views = $$('.view');
   const viewTitle = $('#viewTitle');
   const greetingText = $('#greetingText');
@@ -3498,6 +3499,42 @@ const PIADAS = {
     overlay.classList.remove('show');
   }
 
+  // ---------- Swipe para abrir/fechar sidebar ----------
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let isSidebarTouching = false;
+
+  function handleSidebarTouchStart(e) {
+    if (e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    // só inicia se tocar dentro da área de swipe (esquerda da tela) e a sidebar estiver fechada
+    if (touchStartX <= 60 && !sidebar.classList.contains('open')) {
+      isSidebarTouching = true;
+    }
+  }
+
+  function handleSidebarTouchMove(e) {
+    if (!isSidebarTouching) return;
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    // só considera swipe horizontal, não vertical (para não quebrar scroll)
+    if (Math.abs(dx) > Math.abs(dy) && dx > 0) {
+      e.preventDefault();
+      const pct = Math.min(Math.max(dx / 260, 0), 1);
+      sidebar.style.transform = `translateX(${pct * 100 - 100}%)`;
+    }
+  }
+
+  function handleSidebarTouchEnd(e) {
+    if (!isSidebarTouching) return;
+    isSidebarTouching = false;
+    sidebar.style.transform = '';
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (dx > 90) openSidebar();
+    else closeSidebar();
+  }
+
   // ---------- Navigation ----------
   const viewTitles = {
     today: 'Hoje',
@@ -3513,6 +3550,7 @@ const PIADAS = {
 
   function showView(viewName) {
     navItems.forEach(btn => btn.classList.toggle('active', btn.dataset.view === viewName));
+    bottomTabs.forEach(btn => btn.classList.toggle('active', btn.dataset.view === viewName));
     views.forEach(v => v.classList.toggle('active', v.id === `view-${viewName}`));
     viewTitle.textContent = viewTitles[viewName] || 'Luna';
     closeSidebar();
@@ -7497,7 +7535,15 @@ const PIADAS = {
     closeSidebarBtn.addEventListener('click', closeSidebar);
     overlay.addEventListener('click', closeSidebar);
 
+    // Swipe lateral para abrir a sidebar (zona de toque esquerda)
+    document.addEventListener('touchstart', handleSidebarTouchStart, { passive: false });
+    document.addEventListener('touchmove', handleSidebarTouchMove, { passive: false });
+    document.addEventListener('touchend', handleSidebarTouchEnd);
+
     navItems.forEach(btn => {
+      btn.addEventListener('click', () => showView(btn.dataset.view));
+    });
+    bottomTabs.forEach(btn => {
       btn.addEventListener('click', () => showView(btn.dataset.view));
     });
 
@@ -7973,6 +8019,33 @@ const PIADAS = {
     setInterval(checkReminder, 30000);
   }
 
+  // ---------- Campo estelar ----------
+  function initStars() {
+    const field = $('#spaceField');
+    if (!field) return;
+    const count = window.innerWidth < 700 ? 110 : 170;
+    field.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const star = document.createElement('div');
+      star.className = 'star';
+      const x = Math.random() * 100;
+      const y = Math.random() * 100;
+      const size = Math.random() * 1.6 + 0.5;
+      const opacity = Math.random() * 0.7 + 0.15;
+      const dur = Math.random() * 6 + 2;
+      const delay = Math.random() * 8;
+      star.style.left = `${x}%`;
+      star.style.top = `${y}%`;
+      star.style.width = `${size}px`;
+      star.style.height = `${size}px`;
+      star.style.setProperty('--s-op', opacity);
+      star.style.setProperty('--s-sc', size > 1 ? size : 1);
+      star.style.setProperty('--s-dur', `${dur}s`);
+      star.style.setProperty('--s-delay', `${delay}s`);
+      field.appendChild(star);
+    }
+  }
+
   function init() {
     let lastRenderedDay = dayKey();
     document.addEventListener('visibilitychange', () => {
@@ -8017,6 +8090,8 @@ const PIADAS = {
     watchNativeReminders();
     maybeShowOnboarding(false);
     applyTranslations();
+    initStars();
+    window.addEventListener('resize', initStars);
   }
 
   if (document.readyState === 'loading') {
