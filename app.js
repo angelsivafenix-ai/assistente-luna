@@ -3400,6 +3400,11 @@
   function formatMessageText(text) {
     // escape then apply simple markdown: **bold**, *italic*, newlines, lists
     let s = escapeHtml(text);
+    // convert URLs to clickable links
+    s = s.replace(
+      /(https?:\/\/[^\s<]+)/g,
+      '<a href="$1" target="_blank" rel="noopener noreferrer" class="msg-link">$1</a>'
+    );
     // bold
     s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     // italic
