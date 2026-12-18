@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.6.3';
+  const APP_VERSION = '2.6.4';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -7494,6 +7494,32 @@ const PIADAS = {
       // isso não deve ser tratado como obrigação de baixar outro pacote.
       if (nativeVersion && !apkUrl && compareVersions(latest, current) > 0) {
         await handleWebOnlyRelease(latest, nativeVersion, manual);
+        return;
+      }
+
+      // O número da release (ex.: 2.6.3) e o do pacote Android (ex.: 1.5.4)
+      // são escalas diferentes: comparar os dois diretamente faz o app pedir
+      // "Baixar APK" mesmo com o APK mais recente já instalado.
+      // No APK Android, a referência é a versão da INTERFACE (APP_VERSION),
+      // porque o WebView carrega a PWA publicada.
+      if (nativeVersion) {
+        const needsApk = compareVersions(latest, APP_VERSION) > 0;
+        if (needsApk && apkUrl) {
+          pendingUpdate = { version: latest, url: apkUrl || releaseUrl, apkUrl };
+          renderUpdateAvailable(latest, pendingUpdate.url, apkUrl);
+          checkServiceWorkerUpdate(true);
+          if (manual) {
+            showToast(`Atualização disponível: v${latest}`, {
+              label: 'Atualizar',
+              onClick: openUpdateDownload
+            });
+          } else {
+            maybeShowUpdateNotice(latest, pendingUpdate.url, apkUrl);
+          }
+        } else {
+          setUpdateStatus(`Interface web v${APP_VERSION} atual; seu APK v${nativeVersion} é compatível e não precisa de nova instalação.`, 'ok');
+          if (manual) showToast('Você já está na versão mais recente.');
+        }
         return;
       }
 

@@ -14,6 +14,11 @@
 #  (cópia da debug.keystore original — mesmo certificado do
 #   APK v1.3.8/v1.4.0, então atualiza por cima sem conflito).
 #
+#  VERSÃO DO PACOTE = VERSÃO DA INTERFACE:
+#  O versionName do APK acompanha a versão do app.js (ex.: 2.6.3),
+#  para que o app não peça "Baixar APK" quando o APK já é o
+#  mais recente. Se não for informado, é lido do package.json.
+#
 #  Uso: ./build-apk.sh [versaoCode] [versaoName]
 # ============================================================
 set -euo pipefail
@@ -26,7 +31,14 @@ BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
 PLATFORM="$ANDROID_HOME/platforms/android-34/android.jar"
 
 VERSION_CODE="${1:-200}"
-VERSION_NAME="${2:-2.0.0}"
+# A versão do pacote Android é a MESMA da versão da interface (app.js).
+# Sem o 2º argumento, usa a versão atual do package.json.
+if [ -n "${2:-}" ]; then
+  VERSION_NAME="$2"
+else
+  VERSION_NAME="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$APP_SRC/package.json" | head -1)"
+  VERSION_NAME="${VERSION_NAME:-2.0.0}"
+fi
 KEYSTORE="${LUNA_KEYSTORE:-$HOME/.config/.android/luna-debug.keystore}"
 KEY_ALIAS="androiddebugkey"
 STORE_PASS="android"
