@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.6.5';
+  const APP_VERSION = '2.6.6';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -44,18 +44,18 @@
   };
 
   // ---------- Decoração sazonal automática ----------
-  // Natal: ativa de 1º a 26 de dezembro e some sozinha no dia 27.
+  // Natal: ativa de 1º a 25 de dezembro e some à meia-noite (início do dia 26).
   const isChristmasSeason = (date = new Date()) => {
     const month = date.getMonth() + 1;
     const day = date.getDate();
-    return month === 12 && day >= 1 && day <= 26;
+    return month === 12 && day >= 1 && day <= 25;
   };
 
-  // Ano Novo: ativa de 27 de dezembro a 6 de janeiro (semana do Ano Novo).
+  // Ano Novo: ativa de 26 de dezembro a 6 de janeiro (semana do Ano Novo).
   const isNewYearSeason = (date = new Date()) => {
     const month = date.getMonth() + 1;
     const day = date.getDate();
-    return (month === 12 && day >= 27 && day <= 31) || (month === 1 && day >= 1 && day <= 6);
+    return (month === 12 && day >= 26 && day <= 31) || (month === 1 && day >= 1 && day <= 6);
   };
 
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -3529,7 +3529,7 @@ const PIADAS = {
     const banner = document.querySelector('.seasonal-banner');
     if (banner) {
       if (christmas) {
-        banner.textContent = '🎄 Feliz Natal! A Luna está de chapéu até o dia 26 🎁';
+        banner.textContent = '🎄 Feliz Natal! A Luna está de chapéu até o dia 25 🎁';
       } else if (newYear) {
         banner.textContent = '🎆 Feliz Ano Novo! A Luna deseja um ano incrível pra você ✨';
       } else {

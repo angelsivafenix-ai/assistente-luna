@@ -45,8 +45,8 @@ function createAppOnDate(year, month, day) {
   return window;
 }
 
-test('Natal ativo em 26 de dezembro: enfeites e chapéu da Luna aparecem', async (t) => {
-  const w = createAppOnDate(2026, 12, 26);
+test('Natal ativo em 25 de dezembro: enfeites e chapéu da Luna aparecem', async (t) => {
+  const w = createAppOnDate(2026, 12, 25);
   t.after(() => w.close());
   await sleep(300);
 
@@ -58,8 +58,8 @@ test('Natal ativo em 26 de dezembro: enfeites e chapéu da Luna aparecem', async
   assert.match(doc.querySelector('#greetingText').textContent, /🎄/);
 });
 
-test('Natal removido no dia 27 e Ano Novo ativo (semana do Ano Novo)', async (t) => {
-  const w = createAppOnDate(2026, 12, 27);
+test('Natal removido no dia 26 (meia-noite) e Ano Novo ativo (semana do Ano Novo)', async (t) => {
+  const w = createAppOnDate(2026, 12, 26);
   t.after(() => w.close());
   await sleep(300);
 
