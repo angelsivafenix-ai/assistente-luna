@@ -1,5 +1,5 @@
 /* Luna - Service Worker para funcionamento offline */
-const APP_VERSION = '2.6.6';
+const APP_VERSION = '2.6.7';
 const CACHE_NAME = `luna-v${APP_VERSION}`;
 const ASSETS = [
   './',

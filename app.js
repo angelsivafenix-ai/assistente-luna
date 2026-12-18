@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.6.6';
+  const APP_VERSION = '2.6.7';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -3482,7 +3482,9 @@ const PIADAS = {
     const name = getDisplayName();
     const natal = isChristmasSeason();
     const anoNovo = isNewYearSeason();
-    const emoji = natal ? ' 🎄' : (anoNovo ? ' 🎆' : '');
+    const hoje = new Date();
+    const reveillon = hoje.getMonth() + 1 === 12 && hoje.getDate() === 31;
+    const emoji = natal ? ' 🎄' : (reveillon ? ' 🥂' : (anoNovo ? ' 🎆' : ''));
     greetingText.textContent = name
       ? `${g}, ${name}!${emoji}`
       : `${g}! Como posso ajudar?${emoji}`;
@@ -3528,8 +3530,12 @@ const PIADAS = {
     // Banner sazonal (texto muda conforme a temporada)
     const banner = document.querySelector('.seasonal-banner');
     if (banner) {
+      const today = new Date();
+      const isNewYearsEve = today.getMonth() + 1 === 12 && today.getDate() === 31;
       if (christmas) {
         banner.textContent = '🎄 Feliz Natal! A Luna está de chapéu até o dia 25 🎁';
+      } else if (isNewYearsEve) {
+        banner.textContent = '🥂 Feliz Réveillon! Que a virada traga paz, saúde e coisas boas pra você 🎆';
       } else if (newYear) {
         banner.textContent = '🎆 Feliz Ano Novo! A Luna deseja um ano incrível pra você ✨';
       } else {

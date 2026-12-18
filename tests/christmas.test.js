@@ -72,6 +72,16 @@ test('Natal removido no dia 26 (meia-noite) e Ano Novo ativo (semana do Ano Novo
   assert.match(doc.querySelector('.seasonal-banner').textContent, /Ano Novo/);
 });
 
+test('Réveillon (31/dez) mostra mensagem especial de Ano Novo', async (t) => {
+  const w = createAppOnDate(2026, 12, 31);
+  t.after(() => w.close());
+  await sleep(300);
+  const doc = w.document;
+  assert.equal(doc.body.classList.contains('newyear-season'), true);
+  assert.match(doc.querySelector('.seasonal-banner').textContent, /Réveillon/);
+  assert.match(doc.querySelector('#greetingText').textContent, /🥂/);
+});
+
 test('Ano Novo ativo em 1º de janeiro e removido depois da semana', async (t) => {
   const w = createAppOnDate(2027, 1, 1);
   t.after(() => w.close());

@@ -1,18 +1,16 @@
 {
-  "version": "2.6.6",
+  "version": "2.6.7",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.6: corrige a janela do Natal (até 25/dez, some à meia-noite do dia 26) e inicia a semana do Ano Novo em 26/dez.",
+  "releaseNotes": "Luna 2.6.7: mensagem especial de Réveillon no dia 31/dez, com saudação e banner de virada de ano.",
   "requiresApk": false,
   "releaseChanges": {
     "added": [
-      "Semana do Ano Novo começa em 26/dez (logo após o Natal)"
+      "Mensagem especial de Réveillon no dia 31/dez (banner e saudação)"
     ],
     "improved": [
-      "Transição automática Natal -> Ano Novo à meia-noite do dia 26"
+      "Decoração de Ano Novo mantém clima de virada no dia 31"
     ],
-    "fixed": [
-      "Natal agora vai só até 25/dez (remove decoração no início do dia 26)"
-    ]
+    "fixed": []
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
