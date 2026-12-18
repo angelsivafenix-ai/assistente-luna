@@ -1,18 +1,16 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.2",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.0: melhorias no perfil. Card de perfil com visual espacial (brilho cósmico, gradiente roxo/ciano, avatar com borda animada), contador de caracteres na bio, seção Preferências da Luna (tom da assistente e uso do perfil) dentro do próprio perfil, e estatísticas com ícones. Tudo continua funcionando offline, com dados salvos localmente.",
-  "requiresApk": true,
+  "releaseNotes": "Luna 2.6.2: edição natalina automática. A interface ganha enfeites de Natal (fitas, bolinhas, brilhos e banner no chat) e a Luna usa chapéu de Natal no avatar. Tudo aparece sozinho de 1º a 26 de dezembro e some no dia 27, sem precisar configurar nada.",
+  "requiresApk": false,
   "releaseChanges": {
     "added": [
-      "Perfil com tema espacial: brilho cósmico, gradiente roxo/ciano e avatar com borda animada",
-      "Contador de caracteres na bio (0/400)",
-      "Seção Preferências da Luna dentro do perfil (tom da assistente, usar perfil nas respostas)",
-      "Estatísticas do perfil com layout de ícones"
+      "Decoração natalina automática no app (enfeites, bolinhas e brilhos)",
+      "Chapéu de Natal na Luna, no topo, na sidebar e no chat",
+      "Banner de Natal na tela de conversa"
     ],
     "improved": [
-      "Card de perfil mais imersivo e alinhado ao tema espacial",
-      "Bio com feedback visual ao chegar perto do limite"
+      "A decoração natalina some sozinha no dia 27 de dezembro"
     ],
     "fixed": []
   },

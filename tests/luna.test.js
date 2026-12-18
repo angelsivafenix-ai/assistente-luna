@@ -1098,7 +1098,7 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
   window.document.querySelector('.nav-item[data-view="settings"]').click();
   await sleep(80);
   const status = window.document.querySelector('#updateStatus');
-  assert.match(status.textContent, /Interface web v2\.3\.1 atual/);
+  assert.match(status.textContent, /Interface web v2\.6\.2 atual/);
   assert.match(status.textContent, /APK v2\.0\.0/);
   assert.doesNotMatch(status.textContent, /Baixar APK|Nova versão disponível/);
   assert.equal(window.document.querySelector('#downloadUpdateBtn').style.display, 'none');
@@ -1121,14 +1121,14 @@ test('após atualizar, a Luna mostra as novidades da versão instalada', async (
     if (String(url).includes('/releases/latest')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ tag_name: 'v2.3.1', html_url: 'https://example.com/v2.3.1', assets: [] })
+        json: () => Promise.resolve({ tag_name: 'v2.6.2', html_url: 'https://example.com/v2.6.2', assets: [] })
       });
     }
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          version: '2.3.1',
+          version: '2.6.2',
           releaseChanges: {
             added: ['Diálogo de novidades da atualização.'],
             improved: ['Atualização sem baixar outro app.']
@@ -1151,7 +1151,7 @@ test('após atualizar, a Luna mostra as novidades da versão instalada', async (
   assert.match(modal.textContent, /já está instalada/);
   assert.match(modal.textContent, /Diálogo de novidades/);
   assert.match(window.document.querySelector('#updateNowBtn').textContent, /Continuar/);
-  assert.equal(window.localStorage.getItem('luna_changelog_seen_2.3.1'), '1');
+  assert.equal(window.localStorage.getItem('luna_changelog_seen_2.6.2'), '1');
 
   window.document.querySelector('#updateNowBtn').click();
   await sleep(50);
@@ -1175,10 +1175,10 @@ test('nova versão da interface abre diálogo de novidades sem baixar APK', asyn
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          tag_name: 'v2.4.0',
-          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.4.0',
+          tag_name: 'v2.7.0',
+          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.7.0',
           body: 'Uma nova interface com melhorias.',
-          assets: [{ name: 'luna-2.4.0.apk', browser_download_url: 'https://example.com/luna-2.4.0.apk' }]
+          assets: [{ name: 'luna-2.7.0.apk', browser_download_url: 'https://example.com/luna-2.7.0.apk' }]
         })
       });
     }
@@ -1186,7 +1186,7 @@ test('nova versão da interface abre diálogo de novidades sem baixar APK', asyn
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          version: '2.4.0',
+          version: '2.7.0',
           releaseNotes: 'Uma nova interface com melhorias.',
           releaseChanges: {
             added: ['Diálogo de novidades da atualização.'],
@@ -1210,7 +1210,7 @@ test('nova versão da interface abre diálogo de novidades sem baixar APK', asyn
   const changes = window.document.querySelector('#updateModalChanges');
   const updateBtn = window.document.querySelector('#downloadUpdateBtn');
   assert.notEqual(modal.style.display, 'none');
-  assert.match(window.document.querySelector('#updateModalVersion').textContent, /2\.4\.0/);
+  assert.match(window.document.querySelector('#updateModalVersion').textContent, /2\.7\.0/);
   assert.match(changes.textContent, /Adicionado/);
   assert.match(changes.textContent, /Diálogo de novidades/);
   assert.match(changes.textContent, /Melhorias/);
@@ -1222,7 +1222,7 @@ test('nova versão da interface abre diálogo de novidades sem baixar APK', asyn
   window.document.querySelector('#updateLaterBtn').click();
   await sleep(80);
   assert.equal(modal.style.display, 'none');
-  assert.equal(window.localStorage.getItem('luna_update_dialog_dismissed_2.4.0'), '1');
+  assert.equal(window.localStorage.getItem('luna_update_dialog_dismissed_2.7.0'), '1');
 
   window.document.querySelector('.nav-item[data-view="settings"]').click();
   window.document.querySelector('#checkUpdateBtn').click();
@@ -1252,8 +1252,8 @@ test('APK antigo recebe atualização da interface sem novo download', async (t)
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          tag_name: 'v2.4.0',
-          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.4.0',
+          tag_name: 'v2.7.0',
+          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.7.0',
           body: 'Atualização somente da interface.',
           assets: []
         })
@@ -1262,7 +1262,7 @@ test('APK antigo recebe atualização da interface sem novo download', async (t)
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ version: '2.4.0', releaseChanges: { improved: ['Nova interface aplicada dentro do APK.'] } })
+        json: () => Promise.resolve({ version: '2.7.0', releaseChanges: { improved: ['Nova interface aplicada dentro do APK.'] } })
       });
     }
     return Promise.reject(new Error('offline'));
@@ -1277,7 +1277,7 @@ test('APK antigo recebe atualização da interface sem novo download', async (t)
 
   const modal = window.document.querySelector('#updateModal');
   assert.notEqual(modal.style.display, 'none');
-  assert.match(modal.textContent, /2\.4\.0/);
+  assert.match(modal.textContent, /2\.7\.0/);
   assert.match(modal.textContent, /Nova interface aplicada dentro do APK/);
   assert.doesNotMatch(modal.textContent, /Baixar APK/);
   assert.match(window.document.querySelector('#updateStatus').textContent, /sem baixar outro APK/i);

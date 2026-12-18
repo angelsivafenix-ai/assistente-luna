@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.3.9';
+  const APP_VERSION = '2.6.2';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -41,6 +41,14 @@
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
+  };
+
+  // ---------- Natal automático ----------
+  // A decoração fica ativa de 1º a 26 de dezembro e some sozinha no dia 27.
+  const isChristmasSeason = (date = new Date()) => {
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+    return month === 12 && day >= 1 && day <= 26;
   };
 
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -3465,11 +3473,48 @@ const PIADAS = {
     else if (h >= 12 && h < 18) g = 'Boa tarde';
     else g = 'Boa noite';
     const name = getDisplayName();
-    greetingText.textContent = name ? `${g}, ${name}!` : `${g}! Como posso ajudar?`;
+    const natal = isChristmasSeason();
+    greetingText.textContent = name
+      ? `${g}, ${name}!${natal ? ' 🎄' : ''}`
+      : `${g}! Como posso ajudar?${natal ? ' 🎄' : ''}`;
     // Keep Luna avatar image in topbar
     if (topbarAvatar && !topbarAvatar.querySelector('img')) {
-      topbarAvatar.innerHTML = '<img src="avatar-luna.svg" alt="Luna" class="avatar-img" />';
+      topbarAvatar.innerHTML = lunaAvatarHtml();
     }
+  }
+
+  // Avatar da Luna com chapéu de Natal durante a temporada natalina.
+  function lunaAvatarHtml(extraClass = '') {
+    const hat = isChristmasSeason()
+      ? '<span class="luna-santa-hat" aria-hidden="true">🎅</span>'
+      : '';
+    return `<span class="luna-avatar-wrap${extraClass ? ` ${extraClass}` : ''}">${hat}<img src="avatar-luna.svg" alt="Luna" class="avatar-img" /></span>`;
+  }
+
+  // Aplica (ou remove) a decoração natalina em toda a interface.
+  function applyChristmasTheme() {
+    const active = isChristmasSeason();
+    document.body.classList.toggle('christmas-season', active);
+
+    // Avatar da Luna no topo
+    if (topbarAvatar) topbarAvatar.innerHTML = lunaAvatarHtml('luna-avatar-topbar');
+
+    // Avatar da Luna no chat (mensagens antigas e novas)
+    $$('#chatMessages .message.bot .msg-avatar').forEach(el => {
+      el.innerHTML = lunaAvatarHtml();
+    });
+
+    // Avatar da Luna na marca da sidebar
+    const brandIcon = document.querySelector('.brand-icon');
+    if (brandIcon) {
+      const img = brandIcon.querySelector('img');
+      if (!img) brandIcon.innerHTML = lunaAvatarHtml('luna-avatar-brand');
+    }
+  }
+
+  // Remove a decoração natalina quando o período termina (dia 27 em diante).
+  function updateChristmasDecoration() {
+    applyChristmasTheme();
   }
 
   function applyTheme() {
@@ -3661,7 +3706,7 @@ const PIADAS = {
     if (role === 'user') {
       avatar.textContent = getDisplayName() ? getDisplayName().charAt(0).toUpperCase() : 'V';
     } else {
-      avatar.innerHTML = '<img src="avatar-luna.svg" alt="Luna" class="avatar-img" />';
+      avatar.innerHTML = lunaAvatarHtml();
     }
 
     const bubble = document.createElement('div');
@@ -3685,7 +3730,7 @@ const PIADAS = {
     wrap.className = 'message bot typing-indicator';
     const avatar = document.createElement('div');
     avatar.className = 'msg-avatar';
-    avatar.innerHTML = '<img src="avatar-luna.svg" alt="Luna" class="avatar-img" />';
+    avatar.innerHTML = lunaAvatarHtml();
     const bubble = document.createElement('div');
     bubble.className = 'msg-bubble';
     bubble.innerHTML = '<div class="typing-dots"><span></span><span></span><span></span></div>';
@@ -8106,6 +8151,10 @@ const PIADAS = {
           lastRenderedDay = currentDay;
           renderToday();
           setGreeting();
+          updateChristmasDecoration();
+        } else {
+          // Pode ser que o dia vire enquanto o app ficou em segundo plano.
+          updateChristmasDecoration();
         }
       });
       applyTheme();
@@ -8136,12 +8185,15 @@ const PIADAS = {
       setTimeout(() => { showCurrentReleaseDialog(); }, 2300);
       setTimeout(() => { checkBackupReminder(); }, 2500);
       setTimeout(() => { initPush(); }, 1800);
+      // Natal: a decoração sai sozinha quando passa do dia 26.
+      setTimeout(() => { updateChristmasDecoration(); }, 60000);
       startReminderLoop();
       initTimer();
       syncNativeReminders();
       watchNativeReminders();
       maybeShowOnboarding(false);
       applyTranslations();
+      updateChristmasDecoration();
       initStars();
       window.addEventListener('resize', initStars);
     } catch (e) {

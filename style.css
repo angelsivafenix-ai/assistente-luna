@@ -2339,3 +2339,158 @@ body.light .bottom-tabs {
   .profile-hero { flex-direction: column; align-items: center; text-align: center; }
   .profile-hero-info h3 { text-align: center; }
 }
+
+/* ===== Natal: enfeites e chapéu da Luna (1º a 26 de dezembro) ===== */
+
+/* Todos os enfeites natalinos ficam escondidos por padrão.
+   O app adiciona a classe .christmas-season quando a data está no período. */
+.christmas-decor,
+.luna-santa-hat,
+.christmas-banner,
+.christmas-title-emoji,
+.christmas-mobile-decor {
+  display: none;
+}
+
+body.christmas-season .christmas-decor,
+body.christmas-season .christmas-banner,
+body.christmas-season .christmas-title-emoji,
+body.christmas-season .christmas-mobile-decor,
+body.christmas-season .luna-santa-hat {
+  display: flex;
+}
+
+body.christmas-season .christmas-title-emoji {
+  display: inline-block;
+  font-size: 0.8em;
+  vertical-align: middle;
+}
+
+/* Decoração fixa no topo da tela */
+.christmas-decor {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 46px;
+  z-index: 5;
+  pointer-events: none;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+}
+.christmas-string {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background:
+    repeating-linear-gradient(90deg, #2f9e5b 0 10px, #247f49 10px 20px);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.christmas-ornament {
+  position: absolute;
+  top: 6px;
+  font-size: 18px;
+  line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+  animation: christmasSway 3.4s ease-in-out infinite;
+}
+.ornament-left { left: 16%; }
+.ornament-right { right: 16%; animation-delay: 0.8s; }
+.christmas-sparkle {
+  position: absolute;
+  color: #f5d76e;
+  font-size: 13px;
+  opacity: 0.85;
+  animation: christmasTwinkle 2.6s ease-in-out infinite;
+}
+.sparkle-1 { left: 28%; top: 20px; }
+.sparkle-2 { right: 30%; top: 26px; animation-delay: 0.9s; }
+.sparkle-3 { left: 50%; top: 30px; animation-delay: 1.5s; }
+@keyframes christmasSway {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+@keyframes christmasTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+/* Banner do chat */
+body.christmas-season .christmas-banner {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 20px 4px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  text-align: center;
+  color: #fff4d6;
+  background: linear-gradient(90deg, rgba(47, 158, 91, 0.28), rgba(168, 85, 247, 0.28));
+  border: 1px solid rgba(245, 215, 110, 0.28);
+}
+
+/* Enfeites na barra inferior do celular */
+.christmas-mobile-decor {
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  letter-spacing: 2px;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+/* Chapéu da Luna: posicionado sobre o avatar */
+.luna-avatar-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.luna-santa-hat {
+  position: absolute;
+  top: -24%;
+  left: 50%;
+  transform: translateX(-50%) rotate(-8deg);
+  font-size: 22px;
+  line-height: 1;
+  z-index: 4;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+.brand-icon .luna-santa-hat {
+  top: -30%;
+  font-size: 22px;
+}
+.topbar-avatar .luna-santa-hat {
+  top: -34%;
+  font-size: 20px;
+}
+.msg-avatar .luna-santa-hat {
+  top: -42%;
+  font-size: 17px;
+}
+
+/* Brilho natalino suave no fundo */
+body.christmas-season::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(47, 158, 91, 0.10), transparent 32%),
+    radial-gradient(circle at 88% 6%, rgba(168, 85, 247, 0.10), transparent 30%);
+}
+
+@media (max-width: 700px) {
+  .christmas-decor { height: 34px; }
+  .christmas-ornament { font-size: 15px; }
+  .ornament-left { left: 8%; }
+  .ornament-right { right: 8%; }
+  .christmas-banner { margin: 0 12px 4px; font-size: 0.74rem; }
+}
