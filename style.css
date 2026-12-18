@@ -2347,10 +2347,12 @@ body.light .bottom-tabs {
 
 /* ===== Natal: enfeites e chapéu da Luna (1º a 26 de dezembro) ===== */
 
-/* Todos os enfeites natalinos ficam escondidos por padrão.
-   O app adiciona a classe .christmas-season quando a data está no período. */
+/* Todos os enfeites sazonais ficam escondidos por padrão.
+   O app adiciona .christmas-season ou .newyear-season conforme a data. */
 .christmas-decor,
+.newyear-decor,
 .luna-santa-hat,
+.luna-newyear-hat,
 .christmas-banner,
 .christmas-title-emoji,
 .christmas-mobile-decor {
@@ -2371,8 +2373,23 @@ body.christmas-season .christmas-title-emoji {
   vertical-align: middle;
 }
 
+body.newyear-season .newyear-decor,
+body.newyear-season .christmas-banner,
+body.newyear-season .christmas-title-emoji,
+body.newyear-season .christmas-mobile-decor,
+body.newyear-season .luna-newyear-hat {
+  display: flex;
+}
+
+body.newyear-season .christmas-title-emoji {
+  display: inline-block;
+  font-size: 0.8em;
+  vertical-align: middle;
+}
+
 /* Decoração fixa no topo da tela */
-.christmas-decor {
+.christmas-decor,
+.newyear-decor {
   position: fixed;
   inset: 0 0 auto 0;
   height: 46px;
@@ -2423,7 +2440,8 @@ body.christmas-season .christmas-title-emoji {
 }
 
 /* Banner do chat */
-body.christmas-season .christmas-banner {
+body.christmas-season .christmas-banner,
+body.newyear-season .christmas-banner {
   align-items: center;
   justify-content: center;
   gap: 6px;
@@ -2435,6 +2453,11 @@ body.christmas-season .christmas-banner {
   color: #fff4d6;
   background: linear-gradient(90deg, rgba(47, 158, 91, 0.28), rgba(168, 85, 247, 0.28));
   border: 1px solid rgba(245, 215, 110, 0.28);
+}
+body.newyear-season .christmas-banner {
+  color: #fff8d8;
+  background: linear-gradient(90deg, rgba(255, 196, 64, 0.24), rgba(90, 170, 255, 0.24), rgba(168, 85, 247, 0.24));
+  border: 1px solid rgba(255, 220, 120, 0.35);
 }
 
 /* Enfeites na barra inferior do celular */
@@ -2449,14 +2472,15 @@ body.christmas-season .christmas-banner {
   opacity: 0.9;
 }
 
-/* Chapéu da Luna: posicionado sobre o avatar */
+/* Chapéu/adorno da Luna: posicionado sobre o avatar */
 .luna-avatar-wrap {
   position: relative;
   display: block;
   width: 100%;
   height: 100%;
 }
-.luna-santa-hat {
+.luna-santa-hat,
+.luna-newyear-hat {
   position: absolute;
   top: -24%;
   left: 50%;
@@ -2467,18 +2491,12 @@ body.christmas-season .christmas-banner {
   pointer-events: none;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
 }
-.brand-icon .luna-santa-hat {
-  top: -30%;
-  font-size: 22px;
-}
-.topbar-avatar .luna-santa-hat {
-  top: -34%;
-  font-size: 20px;
-}
-.msg-avatar .luna-santa-hat {
-  top: -42%;
-  font-size: 17px;
-}
+.brand-icon .luna-santa-hat,
+.brand-icon .luna-newyear-hat { top: -30%; font-size: 22px; }
+.topbar-avatar .luna-santa-hat,
+.topbar-avatar .luna-newyear-hat { top: -34%; font-size: 20px; }
+.msg-avatar .luna-santa-hat,
+.msg-avatar .luna-newyear-hat { top: -42%; font-size: 17px; }
 
 /* Brilho natalino suave no fundo */
 body.christmas-season::after {
@@ -2492,6 +2510,34 @@ body.christmas-season::after {
     radial-gradient(circle at 88% 6%, rgba(168, 85, 247, 0.10), transparent 30%);
 }
 
+/* Ano Novo */
+.newyear-sparkle {
+  position: absolute;
+  font-size: 20px;
+  animation: newyearFloat 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35));
+}
+.ny-s1 { left: 8%; top: 10px; animation-delay: 0s; }
+.ny-s2 { left: 28%; top: 4px; animation-delay: .4s; font-size: 16px; }
+.ny-s3 { left: 50%; top: 8px; animation-delay: .8s; font-size: 22px; margin-left: -11px; }
+.ny-s4 { right: 24%; top: 4px; animation-delay: 1.2s; font-size: 16px; }
+.ny-s5 { right: 8%; top: 10px; animation-delay: 1.6s; }
+@keyframes newyearFloat {
+  0%,100% { transform: translateY(0) scale(1); opacity: .85; }
+  50% { transform: translateY(-4px) scale(1.12); opacity: 1; }
+}
+body.newyear-season::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(255, 210, 90, 0.13), transparent 30%),
+    radial-gradient(circle at 85% 8%, rgba(120, 200, 255, 0.11), transparent 30%),
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.07), transparent 35%);
+}
+
 /* Regra de segurança: nenhum elemento decorativo/animado pode capturar
    toques no WebView do Android. Só os controles reais recebem eventos. */
 .brand-orbit,
@@ -2499,12 +2545,15 @@ body.christmas-season::after {
 .profile-avatar::after,
 .cosmic-glow,
 .christmas-decor,
+.newyear-decor,
 .christmas-ornament,
 .christmas-sparkle,
 .christmas-string,
+.newyear-sparkle,
 .space-field,
 .star,
 .luna-santa-hat,
+.luna-newyear-hat,
 .luna-avatar-wrap,
 .christmas-banner,
 .christmas-title-emoji,
@@ -2528,9 +2577,10 @@ body.christmas-season::after {
 }
 
 @media (max-width: 700px) {
-  .christmas-decor { height: 34px; }
+  .christmas-decor, .newyear-decor { height: 34px; }
   .christmas-ornament { font-size: 15px; }
   .ornament-left { left: 8%; }
   .ornament-right { right: 8%; }
   .christmas-banner { margin: 0 12px 4px; font-size: 0.74rem; }
+  .newyear-sparkle { font-size: 16px; }
 }

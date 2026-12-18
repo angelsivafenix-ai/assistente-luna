@@ -1,19 +1,18 @@
 {
-  "version": "2.6.4",
+  "version": "2.6.5",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.4: a versao do pacote Android agora e a MESMA da versao da interface (ex.: 2.6.4). Assim o app nao pede mais 'Baixar APK' quando o APK instalado ja e o mais recente. Tambem corrigido o aviso de atualizacao que comparava a release (2.6.x) com a versao do pacote (1.5.x), escalas diferentes que faziam o app pedir download de um APK ja instalado.",
+  "releaseNotes": "Luna 2.6.5: adicionada decoração automática da semana do Ano Novo (27/dez a 6/jan), com banner e enfeites sazonais. Também corrige marcação de lembretes push para evitar disparo duplicado entre app e servidor.",
   "requiresApk": false,
   "releaseChanges": {
     "added": [
-      "Versao do APK (versionName) igual a versao da interface web",
-      "build-apk.sh usa automaticamente a versao do package.json"
+      "Decoração automática da semana do Ano Novo (27/dez a 6/jan), com banner e enfeites sazonais"
     ],
     "improved": [
-      "O aviso de atualizacao compara a release com a versao da interface, nao com o numero do pacote Android",
-      "O APK instalado mais recente nao mostra mais o botao 'Baixar APK'"
+      "Decoração sazonal alterna automaticamente entre Natal e Ano Novo"
     ],
     "fixed": [
-      "App Android pedia para baixar o APK mesmo com a versao mais recente ja instalada"
+      "Marcação de lembrete/hábito disparado no push (compatibilidade app/Worker) para evitar notificação duplicada",
+      "Agendador do servidor push só inicia quando executado diretamente (evita efeito colateral em import/teste)"
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"

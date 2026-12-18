@@ -149,9 +149,6 @@ function fireDueReminders() {
   }
 }
 
-setInterval(fireDueReminders, 20000).unref?.();
-fireDueReminders();
-
 // ---------- HTTP ----------
 function sendJson(res, code, obj) {
   const data = JSON.stringify(obj);
@@ -250,10 +247,12 @@ const server = http.createServer(async (req, res) => {
       const id = String(body.id || '').trim();
       const date = String(body.date || '').trim();
       const time = String(body.time || '').trim();
-      if (deviceId && id) {
+      const key = String(body.key || '').trim();
+      if (deviceId && (id || key)) {
         const data = reminders[deviceId] || { timezone: 'UTC', items: [], fired: {} };
         data.fired = data.fired || {};
-        data.fired[date ? `${id}@${date} ${time}` : `${id}@${date || dayKeyIn(new Date(), data.timezone || 'UTC')}`] = new Date().toISOString();
+        const resolvedKey = key || (date ? `${id}@${date} ${time}` : `${id}@${dayKeyIn(new Date(), data.timezone || 'UTC')}`);
+        data.fired[resolvedKey] = new Date().toISOString();
         reminders[deviceId] = data;
         saveRem();
       }
@@ -306,6 +305,8 @@ const server = http.createServer(async (req, res) => {
 // Nos testes o servidor é criado sob demanda, para não deixar
 // handles abertos travando o runner.
 if (require.main === module) {
+  setInterval(fireDueReminders, 20000).unref?.();
+  fireDueReminders();
   server.listen(PORT, '0.0.0.0', () => {
     console.log('[luna-push] ouvindo em http://0.0.0.0:' + PORT);
     console.log('[luna-push] VAPID public key:', vapid.publicKey);

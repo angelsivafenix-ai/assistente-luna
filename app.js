@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.6.4';
+  const APP_VERSION = '2.6.5';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -43,12 +43,19 @@
     return `${y}-${m}-${d}`;
   };
 
-  // ---------- Natal automático ----------
-  // A decoração fica ativa de 1º a 26 de dezembro e some sozinha no dia 27.
+  // ---------- Decoração sazonal automática ----------
+  // Natal: ativa de 1º a 26 de dezembro e some sozinha no dia 27.
   const isChristmasSeason = (date = new Date()) => {
     const month = date.getMonth() + 1;
     const day = date.getDate();
     return month === 12 && day >= 1 && day <= 26;
+  };
+
+  // Ano Novo: ativa de 27 de dezembro a 6 de janeiro (semana do Ano Novo).
+  const isNewYearSeason = (date = new Date()) => {
+    const month = date.getMonth() + 1;
+    const day = date.getDate();
+    return (month === 12 && day >= 27 && day <= 31) || (month === 1 && day >= 1 && day <= 6);
   };
 
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -3474,27 +3481,34 @@ const PIADAS = {
     else g = 'Boa noite';
     const name = getDisplayName();
     const natal = isChristmasSeason();
+    const anoNovo = isNewYearSeason();
+    const emoji = natal ? ' 🎄' : (anoNovo ? ' 🎆' : '');
     greetingText.textContent = name
-      ? `${g}, ${name}!${natal ? ' 🎄' : ''}`
-      : `${g}! Como posso ajudar?${natal ? ' 🎄' : ''}`;
+      ? `${g}, ${name}!${emoji}`
+      : `${g}! Como posso ajudar?${emoji}`;
     // Keep Luna avatar image in topbar
     if (topbarAvatar && !topbarAvatar.querySelector('img')) {
       topbarAvatar.innerHTML = lunaAvatarHtml();
     }
   }
 
-  // Avatar da Luna com chapéu de Natal durante a temporada natalina.
+  // Avatar da Luna com enfeite sazonal (chapéu de Natal / Ano Novo).
   function lunaAvatarHtml(extraClass = '') {
-    const hat = isChristmasSeason()
-      ? '<span class="luna-santa-hat" aria-hidden="true">🎅</span>'
-      : '';
+    let hat = '';
+    if (isChristmasSeason()) {
+      hat = '<span class="luna-season-hat luna-santa-hat" aria-hidden="true">🎅</span>';
+    } else if (isNewYearSeason()) {
+      hat = '<span class="luna-season-hat luna-newyear-hat" aria-hidden="true">🎉</span>';
+    }
     return `<span class="luna-avatar-wrap${extraClass ? ` ${extraClass}` : ''}">${hat}<img src="avatar-luna.svg" alt="Luna" class="avatar-img" /></span>`;
   }
 
-  // Aplica (ou remove) a decoração natalina em toda a interface.
-  function applyChristmasTheme() {
-    const active = isChristmasSeason();
-    document.body.classList.toggle('christmas-season', active);
+  // Aplica (ou remove) a decoração sazonal em toda a interface.
+  function applySeasonalTheme() {
+    const christmas = isChristmasSeason();
+    const newYear = isNewYearSeason();
+    document.body.classList.toggle('christmas-season', christmas);
+    document.body.classList.toggle('newyear-season', newYear);
 
     // Avatar da Luna no topo
     if (topbarAvatar) topbarAvatar.innerHTML = lunaAvatarHtml('luna-avatar-topbar');
@@ -3510,11 +3524,38 @@ const PIADAS = {
       const img = brandIcon.querySelector('img');
       if (!img) brandIcon.innerHTML = lunaAvatarHtml('luna-avatar-brand');
     }
+
+    // Banner sazonal (texto muda conforme a temporada)
+    const banner = document.querySelector('.seasonal-banner');
+    if (banner) {
+      if (christmas) {
+        banner.textContent = '🎄 Feliz Natal! A Luna está de chapéu até o dia 26 🎁';
+      } else if (newYear) {
+        banner.textContent = '🎆 Feliz Ano Novo! A Luna deseja um ano incrível pra você ✨';
+      } else {
+        banner.textContent = '';
+      }
+    }
+
+    // Emoji do título "Hoje"
+    $$('.seasonal-title-emoji').forEach(el => {
+      el.textContent = christmas ? '🎄' : (newYear ? '🎆' : '');
+    });
+
+    // Decoração móvel inferior
+    $$('.seasonal-mobile-decor').forEach(el => {
+      el.textContent = christmas ? '🎄✨🎁' : (newYear ? '🎆✨🥂' : '');
+    });
   }
 
-  // Remove a decoração natalina quando o período termina (dia 27 em diante).
+  // Compatibilidade: nome antigo usado em alguns pontos.
+  function applyChristmasTheme() {
+    applySeasonalTheme();
+  }
+
+  // Remove/aplica a decoração sazonal quando o período muda.
   function updateChristmasDecoration() {
-    applyChristmasTheme();
+    applySeasonalTheme();
   }
 
   function applyTheme() {
@@ -5875,12 +5916,19 @@ const PIADAS = {
     const rem = (state.reminders || []).find((r) => (r.text || '') === text);
     const habit = !rem && (state.habits || []).find((h) => `Hábito do dia: ${h.title}` === text);
     if (!rem && !habit) return;
+    const id = rem ? rem.id : `habit-${habit.id}`;
+    const date = rem ? (rem.date || '') : '';
+    const time = rem ? (rem.time || '') : (habit.reminderTime || '');
+    // A chave precisa bater com o agendador: lembretes datados usam "id@data hora";
+    // lembretes recorrentes/hábitos (sem data) usam "id@YYYY-MM-DD".
+    const key = date ? `${id}@${date} ${time}` : `${id}@${dayKey(new Date())}`;
     try {
       await postToPushServer('/api/mark-fired', {
         deviceId: getPushDeviceId(),
-        id: rem ? rem.id : `habit-${habit.id}`,
-        date: rem ? (rem.date || '') : dayKey(new Date()),
-        time: rem ? (rem.time || '') : (habit.reminderTime || '')
+        id,
+        date,
+        time,
+        key
       });
     } catch (e) { /* ignore */ }
   }
@@ -8246,7 +8294,7 @@ const PIADAS = {
       setTimeout(() => { showCurrentReleaseDialog(); }, 2300);
       setTimeout(() => { checkBackupReminder(); }, 2500);
       setTimeout(() => { initPush(); }, 1800);
-      // Natal: a decoração sai sozinha quando passa do dia 26.
+      // Sazonal: atualiza quando a janela (Natal/Ano Novo) muda.
       setTimeout(() => { updateChristmasDecoration(); }, 60000);
       startReminderLoop();
       initTimer();

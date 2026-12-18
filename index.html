@@ -19,13 +19,20 @@
   <!-- Campo estelar animado (fundo espacial) -->
   <div class="space-field" id="spaceField" aria-hidden="true"></div>
   <!-- Enfeites de Natal (visíveis de 1º a 26 de dezembro) -->
-  <div class="christmas-decor" id="christmasDecor" aria-hidden="true">
+  <div class="seasonal-decor christmas-decor" id="christmasDecor" aria-hidden="true">
     <span class="christmas-string"></span>
     <span class="christmas-ornament ornament-left">🔴</span>
     <span class="christmas-ornament ornament-right">🟡</span>
     <span class="christmas-sparkle sparkle-1">✦</span>
     <span class="christmas-sparkle sparkle-2">✧</span>
     <span class="christmas-sparkle sparkle-3">✦</span>
+  </div>
+  <div class="seasonal-decor newyear-decor" id="newyearDecor" aria-hidden="true">
+    <span class="newyear-sparkle ny-s1">🎆</span>
+    <span class="newyear-sparkle ny-s2">✨</span>
+    <span class="newyear-sparkle ny-s3">🎇</span>
+    <span class="newyear-sparkle ny-s4">✨</span>
+    <span class="newyear-sparkle ny-s5">🎆</span>
   </div>
   <!-- Névoa cósmica decorativa -->
   <div class="cosmic-glow cosmic-glow-1" aria-hidden="true"></div>
@@ -134,7 +141,7 @@
       <section class="view active" id="view-today">
         <div class="page">
           <div class="page-header">
-            <h2>Hoje <span class="christmas-title-emoji" aria-hidden="true">🎄</span></h2>
+            <h2>Hoje <span class="seasonal-title-emoji christmas-title-emoji" aria-hidden="true">🎄</span></h2>
             <p id="todayDateLine">Seu dia inteiro em um só lugar.</p>
           </div>
 
@@ -237,7 +244,7 @@
       <!-- CHAT VIEW -->
       <section class="view" id="view-chat">
         <div class="chat-wrap">
-          <div class="christmas-banner" aria-hidden="true">🎄 Feliz Natal! A Luna está de chapéu até o dia 26 🎁</div>
+          <div class="seasonal-banner christmas-banner" aria-hidden="true">🎄 Feliz Natal! A Luna está de chapéu até o dia 26 🎁</div>
           <div class="listen-only-badge" id="listenOnlyBadge" style="display:none" aria-live="polite">
             👂 Modo "ouvir apenas" ativo — a Luna acolhe sem dar conselhos automáticos.
           </div>
@@ -995,7 +1002,7 @@
       <button class="bottom-tab" data-view="profile" aria-label="Perfil">
         <span class="bottom-tab-emoji">👤</span><span class="bottom-tab-label">Perfil</span>
       </button>
-      <div class="christmas-mobile-decor" aria-hidden="true">🎄✨🎁</div>
+      <div class="seasonal-mobile-decor christmas-mobile-decor" aria-hidden="true">🎄✨🎁</div>
     </nav>
   </div>
 

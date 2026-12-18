@@ -274,12 +274,30 @@ async function handleRequest(request, env) {
     // o app já disparou o lembrete localmente -> evita notificação duplicada
     const body = await readBody(request);
     const deviceId = String(body.deviceId || '').trim();
-    const key = String(body.key || '').trim();
-    if (!deviceId || !key) return json({ ok: false, error: 'deviceId e key são obrigatórios' }, 400);
+    let key = String(body.key || '').trim();
+    if (!deviceId) return json({ ok: false, error: 'deviceId é obrigatório' }, 400);
+
     const raw = await env.LUNA_DATA.get(`rem:${deviceId}`);
-    if (!raw) return json({ ok: true, marked: false });
-    let data;
-    try { data = JSON.parse(raw); } catch { return json({ ok: true, marked: false }); }
+    let data = null;
+    if (raw) { try { data = JSON.parse(raw); } catch { data = null; } }
+
+    // Compatibilidade: o cliente antigo envia id/date/time (formato do servidor Node).
+    if (!key) {
+      const id = String(body.id || '').trim();
+      const date = String(body.date || '').trim();
+      const time = String(body.time || '').trim();
+      if (id) {
+        if (date) {
+          key = `${id}@${date} ${time}`;
+        } else {
+          const tz = (data && data.timezone) || 'UTC';
+          key = `${id}@${dayKeyIn(new Date(), tz)}`;
+        }
+      }
+    }
+
+    if (!key) return json({ ok: false, error: 'deviceId e key são obrigatórios' }, 400);
+    if (!data) return json({ ok: true, marked: false });
     data.fired = data.fired || {};
     data.fired[key] = new Date().toISOString();
     await env.LUNA_DATA.put(`rem:${deviceId}`, JSON.stringify(data));

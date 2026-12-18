@@ -58,15 +58,35 @@ test('Natal ativo em 26 de dezembro: enfeites e chapéu da Luna aparecem', async
   assert.match(doc.querySelector('#greetingText').textContent, /🎄/);
 });
 
-test('Natal removido no dia 27: enfeites e chapéu somem sozinhos', async (t) => {
+test('Natal removido no dia 27 e Ano Novo ativo (semana do Ano Novo)', async (t) => {
   const w = createAppOnDate(2026, 12, 27);
   t.after(() => w.close());
   await sleep(300);
 
   const doc = w.document;
   assert.equal(doc.body.classList.contains('christmas-season'), false, 'a classe natalina deve ser removida');
-  assert.equal(doc.querySelector('#chatMessages .message.bot .luna-santa-hat'), null, 'o chapéu deve sumir do chat');
-  assert.doesNotMatch(doc.querySelector('#greetingText').textContent, /🎄/);
+  assert.equal(doc.body.classList.contains('newyear-season'), true, 'a classe de Ano Novo deve ficar ativa');
+  assert.equal(doc.querySelector('#chatMessages .message.bot .luna-santa-hat'), null, 'o chapéu de Natal deve sumir do chat');
+  assert.ok(doc.querySelector('#chatMessages .message.bot .luna-newyear-hat'), 'o enfeite de Ano Novo deve aparecer no chat');
+  assert.match(doc.querySelector('#greetingText').textContent, /🎆/);
+  assert.match(doc.querySelector('.seasonal-banner').textContent, /Ano Novo/);
+});
+
+test('Ano Novo ativo em 1º de janeiro e removido depois da semana', async (t) => {
+  const w = createAppOnDate(2027, 1, 1);
+  t.after(() => w.close());
+  await sleep(300);
+  const doc = w.document;
+  assert.equal(doc.body.classList.contains('christmas-season'), false);
+  assert.equal(doc.body.classList.contains('newyear-season'), true);
+  assert.ok(doc.querySelector('#chatMessages .message.bot .luna-newyear-hat'));
+  assert.match(doc.querySelector('#greetingText').textContent, /🎆/);
+
+  const w2 = createAppOnDate(2027, 1, 7);
+  t.after(() => w2.close());
+  await sleep(300);
+  assert.equal(w2.document.body.classList.contains('newyear-season'), false);
+  assert.equal(w2.document.querySelector('#chatMessages .message.bot .luna-newyear-hat'), null);
 });
 
 test('Natal inativo nos outros dias do ano', async (t) => {
@@ -75,5 +95,7 @@ test('Natal inativo nos outros dias do ano', async (t) => {
   await sleep(300);
 
   assert.equal(w.document.body.classList.contains('christmas-season'), false);
+  assert.equal(w.document.body.classList.contains('newyear-season'), false);
   assert.equal(w.document.querySelector('#chatMessages .message.bot .luna-santa-hat'), null);
+  assert.equal(w.document.querySelector('#chatMessages .message.bot .luna-newyear-hat'), null);
 });
