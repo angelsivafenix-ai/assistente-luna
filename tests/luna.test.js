@@ -1098,7 +1098,7 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
   window.document.querySelector('.nav-item[data-view="settings"]').click();
   await sleep(80);
   const status = window.document.querySelector('#updateStatus');
-  assert.match(status.textContent, /Interface web v2\.6\.2 atual/);
+  assert.match(status.textContent, /Interface web v2\.6\.3 atual/);
   assert.match(status.textContent, /APK v2\.0\.0/);
   assert.doesNotMatch(status.textContent, /Baixar APK|Nova versão disponível/);
   assert.equal(window.document.querySelector('#downloadUpdateBtn').style.display, 'none');
@@ -1121,14 +1121,14 @@ test('após atualizar, a Luna mostra as novidades da versão instalada', async (
     if (String(url).includes('/releases/latest')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ tag_name: 'v2.6.2', html_url: 'https://example.com/v2.6.2', assets: [] })
+        json: () => Promise.resolve({ tag_name: 'v2.6.3', html_url: 'https://example.com/v2.6.3', assets: [] })
       });
     }
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          version: '2.6.2',
+          version: '2.6.3',
           releaseChanges: {
             added: ['Diálogo de novidades da atualização.'],
             improved: ['Atualização sem baixar outro app.']
@@ -1151,7 +1151,7 @@ test('após atualizar, a Luna mostra as novidades da versão instalada', async (
   assert.match(modal.textContent, /já está instalada/);
   assert.match(modal.textContent, /Diálogo de novidades/);
   assert.match(window.document.querySelector('#updateNowBtn').textContent, /Continuar/);
-  assert.equal(window.localStorage.getItem('luna_changelog_seen_2.6.2'), '1');
+  assert.equal(window.localStorage.getItem('luna_changelog_seen_2.6.3'), '1');
 
   window.document.querySelector('#updateNowBtn').click();
   await sleep(50);

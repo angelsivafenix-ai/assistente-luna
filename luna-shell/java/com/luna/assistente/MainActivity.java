@@ -54,9 +54,12 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
-        s.setBuiltInZoomControls(true);
+        // Zoom desligado: o zoom do WebView Android intercepta o toque e
+        // impede que os cliques na barra lateral e nos cards cheguem ao JS.
+        s.setBuiltInZoomControls(false);
         s.setDisplayZoomControls(false);
-        s.setSupportZoom(true);
+        s.setSupportZoom(false);
+        s.setTextZoom(100);
         s.setMediaPlaybackRequiresUserGesture(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             s.setSafeBrowsingEnabled(true);
@@ -142,6 +145,17 @@ public class MainActivity extends Activity {
 
         web.setBackgroundColor(0xFF0E0A1A);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        // Sem zoom por duplo toque: em WebView Android o gesto de zoom
+        // "engole" os cliques da barra lateral e dos cards.
+        web.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                return true;
+            }
+        });
+        web.setHorizontalScrollBarEnabled(false);
+        // Garante que o WebView não fique "embaixo" de nenhum overlay do app.
+        web.setZ(10f);
 
         // Ponte para os lembretes nativos: a Luna envia os horários e o
         // Android agenda alarmes de verdade (funcionam com o app fechado).
@@ -159,6 +173,9 @@ public class MainActivity extends Activity {
             web.restoreState(savedInstanceState);
         } else {
             web.loadUrl(ONLINE_URL);
+            // Ajusta a escala ao tamanho real da tela (evita a página
+            // "encolher" e ficar com os alvos de toque fora de posição).
+            web.setInitialScale(100);
         }
 
         askNotificationPermission();

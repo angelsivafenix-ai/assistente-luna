@@ -1,18 +1,21 @@
 {
-  "version": "2.6.2",
+  "version": "2.6.3",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.2: edição natalina automática. A interface ganha enfeites de Natal (fitas, bolinhas, brilhos e banner no chat) e a Luna usa chapéu de Natal no avatar. Tudo aparece sozinho de 1º a 26 de dezembro e some no dia 27, sem precisar configurar nada.",
+  "releaseNotes": "Luna 2.6.3: correcoes de toque no Android. Os elementos decorativos animados (brilho do perfil, orbita da marca, nevoas cosmosicas e enfeites de Natal) foram removidos de cima dos botoes, porque interceptavam os cliques e impediam de abrir Configuracoes, Perfil e as outras telas pela barra lateral. A navegacao tambem passa a responder a toques (touchend) e o zoom do WebView foi desativado.",
   "requiresApk": false,
   "releaseChanges": {
     "added": [
-      "Decoração natalina automática no app (enfeites, bolinhas e brilhos)",
-      "Chapéu de Natal na Luna, no topo, na sidebar e no chat",
-      "Banner de Natal na tela de conversa"
+      "Navegacao da barra lateral e abas inferior respondem a toque (touchend) no Android",
+      "Testes automaticos de navegacao por toque e de elementos que capturam cliques"
     ],
     "improved": [
-      "A decoração natalina some sozinha no dia 27 de dezembro"
+      "Decoracao animada do perfil e da marca nao bloqueia mais os cliques",
+      "Zoom do WebView Android desativado para os toques chegarem aos botoes",
+      "showView() exibe a tela imediatamente mesmo se algum refresh falhar"
     ],
-    "fixed": []
+    "fixed": [
+      "Impossibilidade de abrir Configuracoes, Perfil, Horoscopo e outras telas pela barra lateral"
+    ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }

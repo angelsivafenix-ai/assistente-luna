@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.6.2';
+  const APP_VERSION = '2.6.3';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -3599,21 +3599,31 @@ const PIADAS = {
   };
 
   function showView(viewName) {
+    if (!viewName) return;
+    // Mostra a tela imediatamente. Se algum refresh falhar, a navegação
+    // continua funcionando (importante no WebView do APK Android).
     navItems.forEach(btn => btn.classList.toggle('active', btn.dataset.view === viewName));
     bottomTabs.forEach(btn => btn.classList.toggle('active', btn.dataset.view === viewName));
     views.forEach(v => v.classList.toggle('active', v.id === `view-${viewName}`));
-    viewTitle.textContent = viewTitles[viewName] || 'Luna';
+    if (viewTitle) viewTitle.textContent = viewTitles[viewName] || 'Luna';
     closeSidebar();
-    // refresh view content
-    if (viewName === 'today') renderToday();
-    if (viewName === 'notes') renderNotes();
-    if (viewName === 'tasks') renderTasks();
-    if (viewName === 'mood') { renderMoodHistory(); renderMoodChart(); }
-    if (viewName === 'advice') renderFavorites();
-    if (viewName === 'horoscope') renderHoroscope(state.settings.zodiac);
-    if (viewName === 'profile') renderProfile();
-    if (viewName === 'settings') loadSettingsForm();
-    if (viewName === 'chat') updateListenOnlyBadge();
+    try {
+      if (viewName === 'today') renderToday();
+      if (viewName === 'notes') renderNotes();
+      if (viewName === 'tasks') renderTasks();
+      if (viewName === 'mood') { renderMoodHistory(); renderMoodChart(); }
+      if (viewName === 'advice') renderFavorites();
+      if (viewName === 'horoscope') renderHoroscope(state.settings.zodiac);
+      if (viewName === 'profile') renderProfile();
+      if (viewName === 'settings') loadSettingsForm();
+      if (viewName === 'chat') updateListenOnlyBadge();
+    } catch (e) {
+      console.error('Falha ao atualizar a tela ' + viewName + ':', e);
+    }
+    try {
+      const active = document.querySelector('.view.active');
+      console.log('[Luna] tela ->', viewName, '| ativa:', active ? active.id : 'nenhuma');
+    } catch (e) { /* ignore */ }
   }
 
   function updateListenOnlyBadge() {
@@ -7596,6 +7606,10 @@ const PIADAS = {
 
     // Sidebar
     menuBtn.addEventListener('click', openSidebar);
+    menuBtn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      openSidebar();
+    }, { passive: false });
     closeSidebarBtn.addEventListener('click', closeSidebar);
     overlay.addEventListener('click', closeSidebar);
     if (openProfileFromSidebar) openProfileFromSidebar.addEventListener('click', () => {
@@ -7606,20 +7620,30 @@ const PIADAS = {
     // Card "Conselho do dia" no rodapé da sidebar
     const dailyCard = document.querySelector('.sidebar-footer .daily-card');
     if (dailyCard) {
-      dailyCard.addEventListener('click', () => {
+      const openAdvice = () => {
         showView('advice');
         closeSidebar();
-      });
+      };
+      dailyCard.addEventListener('click', openAdvice);
+      dailyCard.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        openAdvice();
+      }, { passive: false });
     }
 
     // Card do perfil rápido (sidebar-user): clicar em qualquer lugar abre o perfil
     const sidebarUser = document.querySelector('.sidebar-user');
     if (sidebarUser) {
-      sidebarUser.addEventListener('click', (e) => {
-        if (e.target.closest('button')) return; // não intercepta o botão de abrir perfil
+      const openProfile = (e) => {
+        if (e && e.target && e.target.closest('button')) return; // não intercepta o botão de abrir perfil
         showView('profile');
         closeSidebar();
-      });
+      };
+      sidebarUser.addEventListener('click', openProfile);
+      sidebarUser.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        openProfile(e);
+      }, { passive: false });
     }
 
     // Swipe lateral para abrir a sidebar (zona de toque esquerda)
@@ -7629,9 +7653,20 @@ const PIADAS = {
 
     navItems.forEach(btn => {
       btn.addEventListener('click', () => showView(btn.dataset.view));
+      // No WebView do Android, o evento "click" às vezes não chega em
+      // elementos dentro de containers com overflow. O "pointerup"/"touchend"
+      // garante a navegação pela barra lateral.
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        showView(btn.dataset.view);
+      }, { passive: false });
     });
     bottomTabs.forEach(btn => {
       btn.addEventListener('click', () => showView(btn.dataset.view));
+      btn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        showView(btn.dataset.view);
+      }, { passive: false });
     });
 
     // Tela "Hoje"
@@ -8206,6 +8241,9 @@ const PIADAS = {
       } catch (e2) {
         console.error('bindEvents falhou:', e2);
       }
+      try {
+        console.log('[Luna] listeners ligados | nav:', navItems.length, '| abas:', bottomTabs.length);
+      } catch (e3) { /* ignore */ }
     }
   }
 

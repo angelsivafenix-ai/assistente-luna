@@ -287,6 +287,9 @@ body.light .topbar {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* Animações de "giro" podem atrasar a repintura no WebView Android,
+     deixando a tela antiga visível por cima da nova. */
+  animation: none !important;
 }
 .view.active {
   display: flex;
@@ -2005,7 +2008,6 @@ body.light.accent-rosa { --primary:#d45f93; --primary-2:#e07aaa; --primary-soft:
   opacity: 0.35;
   z-index: 0;
   pointer-events: none;
-  animation: cosmicDrift 12s infinite alternate ease-in-out;
 }
 .cosmic-glow-1 {
   top: -10%;
@@ -2044,7 +2046,7 @@ body.light.accent-rosa { --primary:#d45f93; --primary-2:#e07aaa; --primary-soft:
   inset: -6px;
   border-radius: 50%;
   border: 1px dashed rgba(168, 85, 247, 0.45);
-  animation: orbitSpin 10s linear infinite;
+  pointer-events: none;
 }
 @keyframes orbitSpin {
   from { transform: rotate(0deg); }
@@ -2228,16 +2230,19 @@ body.light .bottom-tabs {
 }
 .profile-hero-glow {
   position: absolute;
-  inset: -50%;
+  inset: 0;
   background: radial-gradient(circle at 30% 30%, rgba(168, 85, 247, 0.18), transparent 50%),
               radial-gradient(circle at 80% 70%, rgba(34, 211, 238, 0.12), transparent 50%);
   animation: heroGlowPulse 6s infinite alternate ease-in-out;
   pointer-events: none;
   z-index: 0;
+  /* Sem transform: no WebView do Android o elemento animado era redesenhado
+     por cima e "engolia" os toques dos cards e do menu. */
+  will-change: opacity;
 }
 @keyframes heroGlowPulse {
-  0% { transform: scale(1); opacity: 0.6; }
-  100% { transform: scale(1.15); opacity: 0.3; }
+  0% { opacity: 0.6; }
+  100% { opacity: 0.3; }
 }
 .profile-avatar-wrap {
   position: relative;
@@ -2262,9 +2267,9 @@ body.light .bottom-tabs {
   border: 2px solid transparent;
   border-top: 2px solid var(--accent);
   border-left: 2px solid var(--primary);
-  animation: avatarSpin 2s linear infinite;
   opacity: 0;
   transition: opacity 0.3s;
+  pointer-events: none;
 }
 .profile-avatar.has-photo::after { opacity: 0.8; }
 .profile-avatar-edit {
@@ -2394,7 +2399,7 @@ body.christmas-season .christmas-title-emoji {
   font-size: 18px;
   line-height: 1;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
-  animation: christmasSway 3.4s ease-in-out infinite;
+  pointer-events: none;
 }
 .ornament-left { left: 16%; }
 .ornament-right { right: 16%; animation-delay: 0.8s; }
@@ -2403,7 +2408,7 @@ body.christmas-season .christmas-title-emoji {
   color: #f5d76e;
   font-size: 13px;
   opacity: 0.85;
-  animation: christmasTwinkle 2.6s ease-in-out infinite;
+  pointer-events: none;
 }
 .sparkle-1 { left: 28%; top: 20px; }
 .sparkle-2 { right: 30%; top: 26px; animation-delay: 0.9s; }
@@ -2485,6 +2490,41 @@ body.christmas-season::after {
   background:
     radial-gradient(circle at 12% 8%, rgba(47, 158, 91, 0.10), transparent 32%),
     radial-gradient(circle at 88% 6%, rgba(168, 85, 247, 0.10), transparent 30%);
+}
+
+/* Regra de segurança: nenhum elemento decorativo/animado pode capturar
+   toques no WebView do Android. Só os controles reais recebem eventos. */
+.brand-orbit,
+.profile-hero-glow,
+.profile-avatar::after,
+.cosmic-glow,
+.christmas-decor,
+.christmas-ornament,
+.christmas-sparkle,
+.christmas-string,
+.space-field,
+.star,
+.luna-santa-hat,
+.luna-avatar-wrap,
+.christmas-banner,
+.christmas-title-emoji,
+.christmas-mobile-decor {
+  pointer-events: none !important;
+}
+
+/* Os botões e links do menu continuam recebendo toques normalmente. */
+.nav-item,
+.bottom-tab,
+.icon-btn,
+.btn,
+.daily-card,
+.sidebar-user,
+.zodiac-card,
+.category-card,
+.mood-card {
+  pointer-events: auto !important;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(168, 85, 247, 0.18);
 }
 
 @media (max-width: 700px) {
