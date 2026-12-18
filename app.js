@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.6.7';
+  const APP_VERSION = '2.6.8';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -201,6 +201,7 @@
       helpAdvice: 'Conselhos: "me dê um conselho de amor" (ou outro tema)',
       helpHoroscope: 'Horóscopo: "horóscopo de áries" / "meu horóscopo"',
       helpMusic: 'Música: "indique uma música de alto astral" / "música do dia"',
+      helpJoke: 'Piada: "me conta uma piada" / "/piada"',
       helpNote: 'Anotar: "anotar comprar leite #casa"',
       helpTask: 'Tarefa: "tarefa pagar conta amanhã alta prioridade"',
       helpReminder: 'Lembrete: "lembrar amanhã às 8h de beber água"',
@@ -543,6 +544,7 @@
       helpAdvice: 'Consejos: "dame un consejo sobre amor" (o otro tema)',
       helpHoroscope: 'Horóscopo: "horóscopo de Aries" / "mi horóscopo"',
       helpMusic: 'Música: "sugiere una canción optimista" / "canción del día"',
+      helpJoke: 'Chiste: "cuéntame un chiste" / "/piada"',
       helpNote: 'Nota: "anotar comprar leche #casa"',
       helpTask: 'Tarea: "tarea pagar cuenta mañana prioridad alta"',
       helpReminder: 'Recordatorio: "recuerdame mañana a las 8am beber agua"',
@@ -3140,6 +3142,12 @@ const PIADAS = {
       }
     }
 
+    // Piada (linguagem natural)
+    if (n === 'piada' || n === 'piadas' || /\b(contar? uma piada|conte uma piada|conta uma piada|me conta uma piada|me conte uma piada|me faz rir|me faça rir|me faca rir|quero uma piada)\b/.test(n)) {
+      unlockAchievement('primeiro_piada');
+      return `😄 ${getPiada()}`;
+    }
+
     // Música do dia / indicação de música
     const musicKind = detectMusicRequest(text);
     if (musicKind) return buildMusicResponse(musicKind, text);
@@ -3169,7 +3177,7 @@ const PIADAS = {
 
     // Quick help
     if (n === 'ajuda' || n === 'comandos' || n.includes('o que voce pode fazer')) {
-      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Música**: "indique uma música de alto astral" / "música do dia"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Tarefa repetida**: "tarefa revisar anotações toda segunda"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Check-in e hábitos**: use a tela **Hoje** para registrar humor, energia, sono e sequências\n- **Busca global**: clique na lupa ou digite "/buscar"\n- **Atalhos**: digite "/" no chat para ver os comandos rápidos\n- **Tags**: "minhas tags" / "criar tag trabalho" / "excluir tag trabalho"\n- **Backup**: "exportar backup" / "meus backups"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"\n- **Ouvir apenas**: "/ouvir" ativa o modo em que a Luna acolhe sem dar conselhos automáticos\n- **Conselho do dia**: "/conselho dia" mostra o conselho fixo de hoje`;
+      return `Aqui vai o que eu posso fazer:\n\n- **Conselhos**: "me dê um conselho de amor" (ou outro tema)\n- **Horóscopo**: "horóscopo de áries" / "meu horóscopo"\n- **Música**: "indique uma música de alto astral" / "música do dia"\n- **Piada**: "me conta uma piada" / "/piada"\n- **Anotar**: "anotar comprar leite #casa"\n- **Tarefa**: "tarefa pagar conta amanhã alta prioridade"\n- **Tarefa repetida**: "tarefa revisar anotações toda segunda"\n- **Listar**: "mostrar minhas tarefas" / "mostrar minhas anotações"\n- **Concluir/remover tarefa**: "concluir tarefa pagar" / "apagar tarefa pagar"\n- **Lembrete**: "lembrar amanhã às 8h de beber água"\n- **Check-in e hábitos**: use a tela **Hoje** para registrar humor, energia, sono e sequências\n- **Busca global**: clique na lupa ou digite "/buscar"\n- **Atalhos**: digite "/" no chat para ver os comandos rápidos\n- **Tags**: "minhas tags" / "criar tag trabalho" / "excluir tag trabalho"\n- **Backup**: "exportar backup" / "meus backups"\n- **Conversa**: "limpar conversa"\n- **Salvar conselho**: "salvar esse conselho"\n- **Seu nome/tom**: "meu nome é Ana" / "tom direto"\n- **Respiração**: "fazer exercício de respiração"\n- **Ouvir apenas**: "/ouvir" ativa o modo em que a Luna acolhe sem dar conselhos automáticos\n- **Conselho do dia**: "/conselho dia" mostra o conselho fixo de hoje`;
     }
 
     // Save advice
@@ -3853,6 +3861,7 @@ const PIADAS = {
     { command: '/lembrar ', label: 'Criar lembrete', description: 'Ex.: /lembrar amanhã às 8h de beber água' },
     { command: '/conselho', label: 'Pedir um conselho', description: 'Conselho com ou sem tema' },
     { command: '/musica', label: 'Música do dia', description: 'Sugestão musical do dia' },
+    { command: '/piada', label: 'Contar uma piada', description: 'Uma piada leve para melhorar o humor' },
     { command: '/horoscopo', label: 'Meu horóscopo', description: 'Horóscopo do seu signo' },
     { command: '/checkin', label: 'Fazer check-in', description: 'Registrar humor, energia e sono' },
     { command: '/habitos', label: 'Ver hábitos', description: 'Marcar hábito e ver sequência' },
@@ -3913,7 +3922,7 @@ const PIADAS = {
       return generateResponseCore(rest ? `me dê um conselho sobre ${rest}` : 'me dê um conselho');
     }
     if (name === 'musica') return generateResponseCore('música do dia');
-    if (name === 'piada') return `😄 ${getPiada()}`;
+    if (name === 'piada') { unlockAchievement('primeiro_piada'); return `😄 ${getPiada()}`; }
     if (name === 'horoscopo') return generateResponseCore('meu horóscopo');
     if (name === 'checkin') { showView('today'); return 'Abri o check-in na tela **Hoje**. Escolha seu humor, energia e sono.'; }
     if (name === 'habitos' || name === 'habito') { showView('today'); return 'Abri seus hábitos na tela **Hoje**. Marque os que você concluiu.'; }

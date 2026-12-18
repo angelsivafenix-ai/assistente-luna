@@ -1,16 +1,18 @@
 {
-  "version": "2.6.7",
+  "version": "2.6.8",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.7: mensagem especial de Réveillon no dia 31/dez, com saudação e banner de virada de ano.",
+  "releaseNotes": "Luna 2.6.8: melhora o modo de piadas com comando /piada no menu, gatilho por linguagem natural e conquista ao pedir piada.",
   "requiresApk": false,
   "releaseChanges": {
     "added": [
-      "Mensagem especial de Réveillon no dia 31/dez (banner e saudação)"
+      "Comando /piada no menu de atalhos e pedido por linguagem natural (\"me conta uma piada\")"
     ],
     "improved": [
-      "Decoração de Ano Novo mantém clima de virada no dia 31"
+      "Ajuda/comandos incluem piadas"
     ],
-    "fixed": []
+    "fixed": [
+      "Conquista de primeira piada passa a ser desbloqueada ao usar o comando"
+    ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
