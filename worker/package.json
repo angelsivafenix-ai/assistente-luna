@@ -1,6 +1,6 @@
 {
   "name": "luna-push-worker",
-  "version": "2.6.13",
+  "version": "2.6.14",
   "private": true,
   "description": "Servidor de notificacoes push da Luna na Cloudflare Workers (Web Push/VAPID)",
   "type": "module",
