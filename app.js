@@ -1673,9 +1673,16 @@ const PIADAS = {
   ]
 };
 
+  let lastJokeIndex = -1;
   function getPiada() {
     const pool = PIADAS[getLang()] || PIADAS.pt;
-    return pool[Math.floor(Math.random() * pool.length)];
+    if (!pool.length) return 'Sem piadas por aqui agora.';
+    let idx = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && idx === lastJokeIndex) {
+      idx = (idx + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+    }
+    lastJokeIndex = idx;
+    return pool[idx];
   }
 
   // ---------- Data: Conquistas ----------

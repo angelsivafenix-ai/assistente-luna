@@ -27,7 +27,11 @@ const REMINDERS_FILE = path.join(DATA_DIR, 'reminders.json');
 const VAPID_FILE = path.join(DATA_DIR, 'vapid.json');
 
 const PORT = parseInt(process.env.PORT || '8787', 10);
-const ADMIN_TOKEN = process.env.LUNA_ADMIN_TOKEN || 'luna-admin';
+const ADMIN_TOKEN = process.env.LUNA_ADMIN_TOKEN || process.env.ADMIN_TOKEN || 'luna-admin';
+const ADMIN_TOKEN_IS_DEFAULT = !(process.env.LUNA_ADMIN_TOKEN || process.env.ADMIN_TOKEN);
+if (ADMIN_TOKEN_IS_DEFAULT) {
+  console.warn('[luna-push] AVISO: usando token admin padrão; defina LUNA_ADMIN_TOKEN (ou ADMIN_TOKEN) em produção.');
+}
 const VAPID_SUBJECT = process.env.LUNA_VAPID_SUBJECT || 'mailto:luna@localhost';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });

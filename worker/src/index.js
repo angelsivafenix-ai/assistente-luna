@@ -39,7 +39,7 @@ function pruneFired(data, now = Date.now(), maxAgeMs = 30 * 24 * 60 * 60 * 1000)
   return changed;
 }
 
-const ADMIN_TOKEN = 'luna-admin';
+const DEFAULT_ADMIN_TOKEN = 'luna-admin';
 const MAX_BODY = 256 * 1024;
 
 // ---------- chaves VAPID (cache por isolate) ----------
@@ -339,8 +339,10 @@ async function handleRequest(request, env) {
   }
 
   if (request.method === 'POST' && path === '/api/notify') {
+    const configuredToken = String(env.ADMIN_TOKEN || env.LUNA_ADMIN_TOKEN || DEFAULT_ADMIN_TOKEN);
     const token = request.headers.get('x-luna-token') || url.searchParams.get('token') || '';
-    if (token !== (env.ADMIN_TOKEN || ADMIN_TOKEN)) {
+    if (!(env.ADMIN_TOKEN || env.LUNA_ADMIN_TOKEN)) console.warn('[luna-push] AVISO: token admin não configurado; usando padrão.');
+    if (String(token) !== configuredToken) {
       return json({ ok: false, error: 'token inválido' }, 401);
     }
     const body = await readBody(request);
