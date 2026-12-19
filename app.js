@@ -3587,7 +3587,7 @@ const PIADAS = {
     }
     document.body.classList.toggle('light', theme === 'light');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#6c4fd6');
+    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#0b0d17');
   }
 
   function applyFontSize() {
@@ -3738,7 +3738,7 @@ const PIADAS = {
     // convert URLs to clickable links
     s = s.replace(
       /(https?:\/\/[^\s<]+)/g,
-      '<a href="$1" target="_blank" rel="noopener noreferrer" class="msg-link">$1</a>'
+      '<a href="$1" target="_blank" rel="noopener noreferrer nofollow" class="msg-link">$1</a>'
     );
     // bold
     s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
