@@ -1531,6 +1531,7 @@ test('tela Hoje: tarefas rápidas, check-in, hábitos e timer', async (t) => {
   doc.querySelector('#todayTimerButtons [data-minutes="5"]').click();
   await sleep(50);
   assert.ok(getState(w).timer.endsAt > Date.now());
+  assert.ok(getState(w).conquistas.some((c) => c.id === 'primeiro_timer'));
   doc.querySelector('#todayTimerCancelBtn').click();
   await sleep(50);
   assert.equal(getState(w).timer.endsAt, 0);
@@ -1666,10 +1667,12 @@ test('comando de piada funciona por slash e linguagem natural', async (t) => {
   await sleep(800);
   let last = [...doc.querySelectorAll('.message.bot .msg-bubble')].at(-1).textContent;
   assert.match(last, /😄/);
+  assert.ok(getState(w).conquistas.some((c) => c.id === 'primeiro_piada'));
 
   input.value = 'me conta uma piada';
   sendBtn.click();
   await sleep(800);
   last = [...doc.querySelectorAll('.message.bot .msg-bubble')].at(-1).textContent;
   assert.match(last, /😄/);
+  assert.equal(getState(w).conquistas.filter((c) => c.id === 'primeiro_piada').length, 1);
 });

@@ -1,11 +1,15 @@
 {
-  "version": "2.6.10",
+  "version": "2.6.11",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.10: melhorias no fluxo de release/push e pequenos ajustes no modo de piadas.",
+  "releaseNotes": "Luna 2.6.11: conquistas de piada/timer, status de sync e melhorias no fluxo de release/push.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [],
+    "added": [
+      "Conquista ao pedir a primeira piada",
+      "Conquista ao usar o timer de foco pela primeira vez"
+    ],
     "improved": [
+      "Status de sincronização do push mais preciso",
       "Workflow de release usa a tag correta no disparo manual",
       "Aviso quando o token admin do push está usando valor padrão"
     ],

@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.6.10';
+  const APP_VERSION = '2.6.11';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -3151,6 +3151,7 @@ const PIADAS = {
 
     // Piada (linguagem natural)
     if (n === 'piada' || n === 'piadas' || /\b(contar? uma piada|conte uma piada|conta uma piada|me conta uma piada|me conte uma piada|me faz rir|me faça rir|me faca rir|quero uma piada)\b/.test(n)) {
+      desbloquearConquista('primeiro_piada');
       return `😄 ${getPiada()}`;
     }
 
@@ -3928,7 +3929,7 @@ const PIADAS = {
       return generateResponseCore(rest ? `me dê um conselho sobre ${rest}` : 'me dê um conselho');
     }
     if (name === 'musica') return generateResponseCore('música do dia');
-    if (name === 'piada') return `😄 ${getPiada()}`;
+    if (name === 'piada') { desbloquearConquista('primeiro_piada'); return `😄 ${getPiada()}`; }
     if (name === 'horoscopo') return generateResponseCore('meu horóscopo');
     if (name === 'checkin') { showView('today'); return 'Abri o check-in na tela **Hoje**. Escolha seu humor, energia e sono.'; }
     if (name === 'habitos' || name === 'habito') { showView('today'); return 'Abri seus hábitos na tela **Hoje**. Marque os que você concluiu.'; }
@@ -5396,6 +5397,7 @@ const PIADAS = {
   function startTimer(minutes, label) {
     const mins = Math.max(1, Math.min(180, parseInt(minutes, 10) || 25));
     state.timer = { endsAt: Date.now() + mins * 60000, label: String(label || 'Foco').slice(0, 40), notified: false };
+    desbloquearConquista('primeiro_timer');
     saveState();
     scheduleTimerCompletion();
     updateTimerUI();
@@ -5926,7 +5928,7 @@ const PIADAS = {
         timezone,
         items: reminderItemsForServer()
       });
-      if (pushStatusEl && /Falha ao sincronizar/.test(pushStatusEl.textContent || '')) {
+      if (pushStatusEl && /falhou ao sincronizar/i.test(pushStatusEl.textContent || '')) {
         setPushStatus('Push ativo. Lembretes sincronizados com o servidor.', 'ok');
       }
       return true;
