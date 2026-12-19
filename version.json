@@ -1,20 +1,21 @@
 {
-  "version": "2.6.11",
+  "version": "2.6.12",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.11: conquistas de piada/timer, status de sync e melhorias no fluxo de release/push.",
+  "releaseNotes": "Luna 2.6.12: comando /piadas como alias e melhorias anteriores.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
+      "Comando /piadas como alias de /piada",
       "Conquista ao pedir a primeira piada",
       "Conquista ao usar o timer de foco pela primeira vez"
     ],
     "improved": [
-      "Status de sincronização do push mais preciso",
+      "Status de sincronizacao do push mais preciso",
       "Workflow de release usa a tag correta no disparo manual",
-      "Aviso quando o token admin do push está usando valor padrão"
+      "Aviso quando o token admin do push esta usando valor padrao"
     ],
     "fixed": [
-      "Evita repetir a mesma piada em sequência"
+      "Evita repetir a mesma piada em sequencia"
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
