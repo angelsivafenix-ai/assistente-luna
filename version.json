@@ -1,21 +1,16 @@
 {
-  "version": "2.6.12",
+  "version": "2.6.13",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.12: comando /piadas como alias e melhorias anteriores.",
+  "releaseNotes": "Luna 2.6.13: APK com chave de assinatura fixa. Importante: desinstale o app antigo antes de instalar este APK (a chave mudou). Exporte o backup em Configuracoes antes.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [
-      "Comando /piadas como alias de /piada",
-      "Conquista ao pedir a primeira piada",
-      "Conquista ao usar o timer de foco pela primeira vez"
-    ],
+    "added": [],
     "improved": [
-      "Status de sincronizacao do push mais preciso",
-      "Workflow de release usa a tag correta no disparo manual",
-      "Aviso quando o token admin do push esta usando valor padrao"
+      "Release do APK usa chave de assinatura fixa (secret LUNA_KEYSTORE_BASE64)",
+      "Log da release imprime a fingerprint do certificado usado"
     ],
     "fixed": [
-      "Evita repetir a mesma piada em sequencia"
+      "Corrige conflito de pacote ao atualizar o APK"
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"

@@ -104,5 +104,6 @@ jobs:
           name: Luna ${{ steps.version.outputs.version_name }}
           body: ${{ steps.release-notes.outputs.notes }}
           files: luna-debug.apk
+          overwrite_files: true
           draft: false
           prerelease: false
