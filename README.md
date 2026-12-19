@@ -87,6 +87,15 @@ O arquivo `luna-debug.apk` é anexado a **toda release** (cada versão da interf
 
 > **Sobre "conflito de pacote":** o Android só aceita substituir um app instalado quando o APK novo tem **a mesma chave de assinatura**. Se aparecer o erro *"não pode ser instalado, o pacote já existe com assinatura diferente"*, é porque o APK foi assinado com outra chave. A solução é gerar o APK com a chave original (abaixo). Se o app antigo for de uma assinatura diferente mesmo assim, é preciso desinstalar antes — exporte o backup em **Configurações > Exportar backup** e importe depois.
 
+#### Chave de assinatura nas releases automáticas
+O workflow `Release e build do APK` **não gera mais uma chave nova**. Ele exige o segredo de repositório `LUNA_KEYSTORE_BASE64`, contendo o arquivo `luna-debug.keystore` em base64. Configure uma vez:
+
+```bash
+base64 -w0 ~/.config/.android/luna-debug.keystore | gh secret set LUNA_KEYSTORE_BASE64 --repo angelsivafenix-ai/assistente-luna
+```
+
+Sem esse segredo o workflow falha de propósito (em vez de publicar um APK que o celular recusa instalar). O log da etapa de assinatura imprime a fingerprint SHA-256 do certificado usado — confirme que é a mesma das versões anteriores.
+
 ### Notificações no APK (alarmes nativos)
 Dentro do APK, os lembretes usam **alarmes nativos do Android** (`AlarmManager`), e não Web Push:
 
