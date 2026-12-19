@@ -1,19 +1,16 @@
 {
-  "version": "2.6.9",
+  "version": "2.6.10",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.9: APK sempre acompanha a versão da interface. Também melhora piadas e corrige duplicidade de lembretes push.",
+  "releaseNotes": "Luna 2.6.10: melhorias no fluxo de release/push e pequenos ajustes no modo de piadas.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [
-      "Comando /piada no menu e pedido de piada por linguagem natural"
-    ],
+    "added": [],
     "improved": [
-      "APK passa a acompanhar sempre a mesma versão da interface em cada release",
-      "Feedback no app quando falha a sincronização de lembretes push"
+      "Workflow de release usa a tag correta no disparo manual",
+      "Aviso quando o token admin do push está usando valor padrão"
     ],
     "fixed": [
-      "Marcação de lembrete/hábito disparado compatível (app/servidor/worker) para evitar notificação duplicada",
-      "Limpeza de histórico antigo de lembretes disparados no push"
+      "Evita repetir a mesma piada em sequência"
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"

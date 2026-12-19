@@ -1,8 +1,8 @@
 {
   "name": "luna-push-server",
-  "version": "1.0.0",
+  "version": "2.6.10",
   "private": true,
-  "description": "Servidor de notificações push (Web Push/VAPID) da Luna",
+  "description": "Servidor de notifica\u00e7\u00f5es push (Web Push/VAPID) da Luna",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
