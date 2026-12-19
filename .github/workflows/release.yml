@@ -72,7 +72,7 @@ jobs:
         working-directory: luna-shell
         run: |
           chmod +x build-apk.sh
-          ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT} JAVA_HOME=$JAVA_HOME ./build-apk.sh ${{ steps.version.outputs.version_code }} ${{ steps.version.outputs.version_name }}
+          APP_SRC="$GITHUB_WORKSPACE" APK_OUT="$GITHUB_WORKSPACE/luna-debug.apk" ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT} JAVA_HOME=$JAVA_HOME ./build-apk.sh ${{ steps.version.outputs.version_code }} ${{ steps.version.outputs.version_name }}
 
       - name: Ler notas de release da version.json
         id: release-notes

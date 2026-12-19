@@ -24,8 +24,8 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-APP_SRC="/home/terrinhavilson01/assistente-luna"
-ANDROID_HOME="${ANDROID_HOME:-/home/terrinhavilson01/android-sdk}"
+APP_SRC="${APP_SRC:-$(cd "$HERE/.." && pwd)}"
+ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/home/terrinhavilson01/android-sdk}}"
 JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
 BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
 PLATFORM="$ANDROID_HOME/platforms/android-34/android.jar"
@@ -45,7 +45,7 @@ STORE_PASS="android"
 KEY_PASS="android"
 
 OUT_DIR="$HERE/build"
-APK_OUT="/home/terrinhavilson01/luna-debug.apk"
+APK_OUT="${APK_OUT:-$APP_SRC/luna-debug.apk}"
 
 echo "==> Limpando"
 rm -rf "$OUT_DIR"
