@@ -176,6 +176,54 @@ test('compartilhar conselho no APK usa a ponte nativa (menu do Android)', async 
   assert.match(shared.subject || '', /Luna/);
 });
 
+test('apk: atualiza por dentro do app sem salvar APK na pasta Downloads', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+
+  // Release mais nova no GitHub, com APK anexado.
+  const apkUrl = 'https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v9.9.9/luna-debug.apk';
+  w.fetch = (url) => {
+    const u = String(url || '');
+    if (u.includes('api.github.com') && u.includes('releases/latest')) {
+      return Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({
+          tag_name: 'v9.9.9',
+          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v9.9.9',
+          assets: [{ name: 'luna-debug.apk', browser_download_url: apkUrl }]
+        })
+      });
+    }
+    return Promise.reject(new Error('offline'));
+  };
+
+  // APK com a ponte nova de atualização.
+  let updatedUrl = null;
+  w.LunaNative = {
+    setReminders: () => {},
+    getAppVersion: () => '2.6.0',
+    updateApk: (url) => { updatedUrl = url; return true; }
+  };
+
+  doc.querySelector('#checkUpdateBtn').click();
+  await sleep(700);
+
+  const status = doc.querySelector('#updateStatus');
+  assert.match(status.textContent, /v9\.9\.9/);
+  const btn = doc.querySelector('#downloadUpdateBtn');
+  assert.notEqual(btn.style.display, 'none');
+  assert.match(btn.textContent, /Atualizar APK v9\.9\.9/);
+
+  btn.click();
+  await sleep(100);
+  assert.equal(updatedUrl, apkUrl, 'deve chamar updateApk com a URL do APK');
+
+  // Status enviado pelo Android durante a atualização vira aviso na interface.
+  w.__lunaApkStatus('ready', '');
+  await sleep(50);
+  assert.match(doc.querySelector('#toast').textContent, /Instalar/);
+});
+
 test('detecção de humor respeita negação', async (t) => {
   const w = await ready(t);
   let r = await ask(w, 'não estou bem');

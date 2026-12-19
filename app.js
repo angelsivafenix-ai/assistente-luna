@@ -7688,12 +7688,43 @@ const PIADAS = {
     return APP_VERSION;
   }
 
-  // Abre o download da nova versão: no APK usa a ponte nativa (baixa pelo
-  // navegador do Android), na PWA abre o link em uma nova aba.
+  // APK com ponte nova: baixa a atualização para o cache do próprio app e
+  // abre o instalador do Android. Nada é salvo na pasta Downloads e as
+  // atualizações antigas são apagadas antes de cada novo download.
+  function apkUpdateBridge() {
+    try {
+      if (typeof window === 'undefined') return null;
+      const b = window.LunaNative;
+      return b && typeof b.updateApk === 'function' ? b : null;
+    } catch (e) { return null; }
+  }
+
+  function apkUpdateSupported() {
+    return !!apkUpdateBridge();
+  }
+
+  // Status enviado pelo Android durante a atualização (call do WebView).
+  window.__lunaApkStatus = function (status, detail) {
+    if (status === 'started') showToast('Baixando a atualização do APK...');
+    else if (status === 'ready') showToast('Atualização baixada. Toque em "Instalar" para concluir.');
+    else if (status === 'permission') showToast('Autorize a instalação de apps da Luna nas configurações para atualizar.');
+    else if (status === 'error') showToast('Não foi possível atualizar: ' + (detail || 'erro desconhecido'));
+  };
+
+  // Abre a atualização da nova versão: no APK recente baixa e instala por
+  // dentro do app; no APK antigo usa a ponte de links; na PWA abre o link.
   function openUpdateDownload() {
     if (!pendingUpdate || !pendingUpdate.url) return;
     const url = pendingUpdate.url;
     const bridge = nativeBridge();
+    const upBridge = apkUpdateBridge();
+    const apkUrl = pendingUpdate.apkUrl || (/\.apk(?:[?#]|$)/i.test(url) ? url : '');
+    if (upBridge && apkUrl) {
+      try {
+        upBridge.updateApk(apkUrl);
+        return; // o acompanhamento vem por window.__lunaApkStatus
+      } catch (e) { /* segue para o fallback */ }
+    }
     if (bridge && typeof bridge.openUrl === 'function') {
       try {
         bridge.openUrl(url);
@@ -7733,11 +7764,14 @@ const PIADAS = {
     if (!updateStatus) return;
     updateStatus.textContent = `Nova versão disponível: v${latest}. `;
     updateStatus.className = 'update-status warn';
+    const label = apkUrl
+      ? (apkUpdateSupported() ? `Atualizar APK v${latest}` : `Baixar APK v${latest}`)
+      : `Ver release v${latest}`;
     const a = document.createElement('a');
     a.href = url;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
-    a.textContent = apkUrl ? `Baixar APK v${latest}` : `Ver release v${latest}`;
+    a.textContent = label;
     a.className = 'update-link';
     a.addEventListener('click', (e) => {
       const bridge = nativeBridge();
@@ -7749,7 +7783,9 @@ const PIADAS = {
     updateStatus.appendChild(a);
     if (downloadUpdateBtn) {
       downloadUpdateBtn.style.display = '';
-      downloadUpdateBtn.textContent = apkUrl ? `Baixar APK v${latest}` : `Abrir release v${latest}`;
+      downloadUpdateBtn.textContent = apkUrl
+        ? (apkUpdateSupported() ? `Atualizar APK v${latest}` : `Baixar APK v${latest}`)
+        : `Abrir release v${latest}`;
     }
   }
 

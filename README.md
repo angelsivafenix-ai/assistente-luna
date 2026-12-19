@@ -85,6 +85,12 @@ O arquivo `luna-debug.apk` é anexado a **toda release** (cada versão da interf
 - **Offline**: usa a cópia embutida no APK quando não há internet.
 - Assinatura: chave de debug mantida em `~/.config/.android/luna-debug.keystore` (fora do repositório) — **todas** as versões do APK usam a mesma chave, então atualizam por cima sem conflito.
 
+### Atualizar o APK sem encher a pasta Downloads
+Nos APKs mais novos, a atualização do pacote é feita **por dentro do app**: ao tocar em **Atualizar APK**, o Android baixa o arquivo para o **cache do próprio app** (nunca para a pasta Downloads) e abre o instalador do sistema. Antes de cada novo download as atualizações antigas são apagadas automaticamente, então não ficam APKs obsoletos acumulado no aparelho.
+- O Android sempre pede **uma confirmação final** ("Instalar") por segurança — não dá para pular esse toque.
+- Na primeira atualização, o Android pode pedir permissão para **instalar apps desconhecidos**; a Luna abre a tela certa para autorizar.
+- APKs antigos (v2.6.16 ou anteriores) ainda usam o download para a pasta Downloads; instale o APK mais novo uma vez para passar a atualizar por dentro do app.
+
 > **Sobre "conflito de pacote":** o Android só aceita substituir um app instalado quando o APK novo tem **a mesma chave de assinatura**. Se aparecer o erro *"não pode ser instalado, o pacote já existe com assinatura diferente"*, é porque o APK foi assinado com outra chave. A solução é gerar o APK com a chave original (abaixo). Se o app antigo for de uma assinatura diferente mesmo assim, é preciso desinstalar antes — exporte o backup em **Configurações > Exportar backup** e importe depois.
 
 #### Chave de assinatura nas releases automáticas

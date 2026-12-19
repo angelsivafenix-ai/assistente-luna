@@ -1,7 +1,6 @@
 package com.luna.assistente;
 
 import android.app.Activity;
-import android.app.DownloadManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
@@ -26,6 +25,8 @@ import android.widget.Toast;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 /**
  * Casca (WebView) do app Luna.
@@ -183,6 +184,8 @@ public class MainActivity extends Activity {
         }
 
         askNotificationPermission();
+        // Remove atualizações antigas que possam ter sobrado de execuções anteriores.
+        deleteOldApkUpdates();
     }
 
     private void askNotificationPermission() {
@@ -197,30 +200,163 @@ public class MainActivity extends Activity {
         return url != null && url.toLowerCase().endsWith(".apk");
     }
 
-    /** Baixa o APK pelo DownloadManager (aparece em Downloads) ou abre no navegador. */
+    /** Links: APKs são baixados e instalados dentro do app (nada vai para Downloads). */
     private void downloadOrOpen(final String url) {
         if (url == null || url.trim().isEmpty()) return;
-        if (!isApkUrl(url)) {
-            openExternal(url.trim());
+        if (isApkUrl(url)) {
+            startApkUpdate(url.trim());
             return;
         }
-        try {
-            DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url.trim()));
-            String fileName = url.trim();
-            int slash = fileName.lastIndexOf('/');
-            if (slash >= 0) fileName = fileName.substring(slash + 1);
-            if (fileName.isEmpty()) fileName = "luna-atualizacao.apk";
-            request.setTitle(fileName);
-            request.setDescription("Atualização da Luna");
-            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName);
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            if (dm == null) throw new IllegalStateException("sem DownloadManager");
-            dm.enqueue(request);
-            Toast.makeText(this, "Download da atualização iniciado", Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            openExternal(url.trim());
+        openExternal(url.trim());
+    }
+
+    // ---------- Atualização do APK dentro do app ----------
+    // A atualização é baixada para o cache do próprio app (nunca para a pasta
+    // Downloads) e instaladas pelo instalador do Android. Antes de cada novo
+    // download as atualizações antigas são apagadas, evitando acúmulo de APKs.
+
+    private static final String APK_UPDATE_FILE = "luna-update.apk";
+    private volatile boolean apkUpdateRunning = false;
+
+    private void startApkUpdate(final String url) {
+        if (apkUpdateRunning) {
+            Toast.makeText(this, "Uma atualização já está em andamento", Toast.LENGTH_LONG).show();
+            return;
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(this, "Autorize a instalação de apps da Luna para atualizar", Toast.LENGTH_LONG).show();
+            notifyApkStatus("permission", "");
+            try {
+                Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                settings.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(settings);
+            } catch (Exception ignored) { }
+            return;
+        }
+        apkUpdateRunning = true;
+        notifyApkStatus("started", "");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    downloadApkToCache(url);
+                    apkUpdateRunning = false;
+                    notifyApkStatus("ready", "");
+                    openInstaller();
+                } catch (Exception e) {
+                    apkUpdateRunning = false;
+                    notifyApkStatus("error", e.getMessage() == null ? "erro no download" : e.getMessage());
+                }
+            }
+        }, "luna-apk-update").start();
+    }
+
+    private void downloadApkToCache(String startUrl) throws Exception {
+        // Apaga atualizações antigas antes de baixar a nova.
+        deleteOldApkUpdates();
+
+        String url = startUrl;
+        HttpURLConnection conn = null;
+        try {
+            for (int i = 0; i < 6; i++) {
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(20000);
+                conn.setReadTimeout(60000);
+                conn.setRequestProperty("User-Agent", "LunaApp");
+                conn.connect();
+                int code = conn.getResponseCode();
+                if (code >= 300 && code < 400) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    conn = null;
+                    if (loc == null || loc.trim().isEmpty()) throw new Exception("redirecionamento sem destino");
+                    url = new URL(new URL(url), loc.trim()).toString();
+                    continue;
+                }
+                if (code != 200) throw new Exception("HTTP " + code);
+                break;
+            }
+            if (conn == null) throw new Exception("redirecionamentos demais");
+
+            File target = new File(getCacheDir(), APK_UPDATE_FILE);
+            if (target.exists()) target.delete();
+            long total = conn.getContentLengthLong();
+            java.io.InputStream in = conn.getInputStream();
+            FileOutputStream out = new FileOutputStream(target);
+            byte[] buf = new byte[16384];
+            long done = 0;
+            int lastPct = -1;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                done += n;
+                if (total > 0) {
+                    int pct = (int) (done * 100 / total);
+                    if (pct >= lastPct + 10) {
+                        lastPct = pct;
+                        notifyApkStatus("progress", String.valueOf(pct));
+                    }
+                }
+            }
+            out.flush();
+            out.close();
+            in.close();
+            if (done <= 0) throw new Exception("download vazio");
+        } finally {
+            if (conn != null) {
+                try { conn.disconnect(); } catch (Exception ignored) { }
+            }
+        }
+    }
+
+    private void openInstaller() {
+        final Uri uri = Uri.parse("content://com.luna.assistente.share/" + APK_UPDATE_FILE);
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_VIEW);
+                    intent.setDataAndType(uri, "application/vnd.android.package-archive");
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Não foi possível abrir o instalador", Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
+    private void notifyApkStatus(final String status, final String detail) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                if (web == null) return;
+                String safe = detail == null ? "" : detail
+                        .replace("\\", "\\\\")
+                        .replace("'", "\\'")
+                        .replace("\n", " ")
+                        .replace("\r", " ");
+                String js = "try { window.__lunaApkStatus && window.__lunaApkStatus('" + status + "', '" + safe + "'); } catch (e) {}";
+                try { web.evaluateJavascript(js, null); } catch (Exception ignored) { }
+            }
+        });
+    }
+
+    private void deleteOldApkUpdates() {
+        try {
+            File[] files = getCacheDir().listFiles(new java.io.FilenameFilter() {
+                @Override
+                public boolean accept(java.io.File dir, String name) {
+                    return name.startsWith("luna-update") && name.endsWith(".apk");
+                }
+            });
+            if (files != null) {
+                for (File f : files) f.delete();
+            }
+        } catch (Exception ignored) { }
     }
 
     private void openExternal(String url) {
@@ -338,6 +474,20 @@ public class MainActivity extends Activity {
             try {
                 ReminderScheduler.sync(context, json);
             } catch (Exception ignored) { }
+        }
+
+        /**
+         * Baixa a atualização do APK para o cache do app e abre o instalador
+         * do Android. Nada é salvo na pasta Downloads e atualizações antigas
+         * são apagadas antes de cada novo download.
+         *
+         * @return true se o fluxo de atualização foi iniciado.
+         */
+        @JavascriptInterface
+        public boolean updateApk(final String url) {
+            if (url == null || !url.trim().toLowerCase().startsWith("https://")) return false;
+            MainActivity.this.startApkUpdate(url.trim());
+            return true;
         }
 
         /**

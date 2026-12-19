@@ -33,6 +33,10 @@ public class ShareProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
+        String name = uri.getLastPathSegment();
+        if (name != null && name.toLowerCase().endsWith(".apk")) {
+            return "application/vnd.android.package-archive";
+        }
         return "image/png";
     }
 
