@@ -3929,7 +3929,7 @@ const PIADAS = {
       return generateResponseCore(rest ? `me dê um conselho sobre ${rest}` : 'me dê um conselho');
     }
     if (name === 'musica') return generateResponseCore('música do dia');
-    if (name === 'piada') { desbloquearConquista('primeiro_piada'); return `😄 ${getPiada()}`; }
+    if (name === 'piada' || name === 'piadas') { desbloquearConquista('primeiro_piada'); return `😄 ${getPiada()}`; }
     if (name === 'horoscopo') return generateResponseCore('meu horóscopo');
     if (name === 'checkin') { showView('today'); return 'Abri o check-in na tela **Hoje**. Escolha seu humor, energia e sono.'; }
     if (name === 'habitos' || name === 'habito') { showView('today'); return 'Abri seus hábitos na tela **Hoje**. Marque os que você concluiu.'; }

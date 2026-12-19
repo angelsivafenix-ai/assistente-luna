@@ -1675,4 +1675,10 @@ test('comando de piada funciona por slash e linguagem natural', async (t) => {
   last = [...doc.querySelectorAll('.message.bot .msg-bubble')].at(-1).textContent;
   assert.match(last, /😄/);
   assert.equal(getState(w).conquistas.filter((c) => c.id === 'primeiro_piada').length, 1);
+
+  input.value = '/piadas';
+  sendBtn.click();
+  await sleep(800);
+  last = [...doc.querySelectorAll('.message.bot .msg-bubble')].at(-1).textContent;
+  assert.match(last, /😄/);
 });
