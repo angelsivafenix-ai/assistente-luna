@@ -18,7 +18,7 @@
    ========================================== */
 
 const TE = new TextEncoder();
-const crypto = globalThis.crypto || (await import('node:crypto')).webcrypto;
+const cryptoApi = globalThis.crypto || (await import('node:crypto')).webcrypto;
 const crypto = globalThis.crypto;
 
 export function toB64Url(bytes) {
@@ -46,13 +46,13 @@ function concat(...arrays) {
 }
 
 async function hmacKey(keyData) {
-  return crypto.subtle.importKey(
+  return cryptoApi.subtle.importKey(
     'raw', keyData, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
   );
 }
 
 async function hmac(key, data) {
-  return new Uint8Array(await crypto.subtle.sign('HMAC', key, data));
+  return new Uint8Array(await cryptoApi.subtle.sign('HMAC', key, data));
 }
 
 // HKDF-Extract(salt, ikm) = HMAC(salt, ikm)
@@ -92,16 +92,16 @@ export async function encryptPayload(payload, keys) {
     : (payload instanceof Uint8Array ? payload : new Uint8Array(payload));
 
   // par de chaves efêmero do remetente
-  const ephemeral = await crypto.subtle.generateKey(
+  const ephemeral = await cryptoApi.subtle.generateKey(
     { name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']
   );
-  const asPublic = new Uint8Array(await crypto.subtle.exportKey('raw', ephemeral.publicKey));
+  const asPublic = new Uint8Array(await cryptoApi.subtle.exportKey('raw', ephemeral.publicKey));
 
-  const uaPublicKey = await crypto.subtle.importKey(
+  const uaPublicKey = await cryptoApi.subtle.importKey(
     'raw', uaPublic, { name: 'ECDH', namedCurve: 'P-256' }, false, []
   );
   const sharedSecret = new Uint8Array(
-    await crypto.subtle.deriveBits({ name: 'ECDH', public: uaPublicKey }, ephemeral.privateKey, 256)
+    await cryptoApi.subtle.deriveBits({ name: 'ECDH', public: uaPublicKey }, ephemeral.privateKey, 256)
   );
 
   // PRK_0 e PRK_key
@@ -113,16 +113,16 @@ export async function encryptPayload(payload, keys) {
   );
 
   // CEK e NONCE (o salt é o mesmo do cabeçalho)
-  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const salt = cryptoApi.getRandomValues(new Uint8Array(16));
   const prk = await hkdfExtract(salt, prkKey);
   const cek = await hkdfExpand(prk, TE.encode('Content-Encoding: aes128gcm\0'), 16);
   const nonce = await hkdfExpand(prk, TE.encode('Content-Encoding: nonce\0'), 12);
 
   // texto claro: payload + delimitador 0x02 (último registro)
   const padded = concat(plain, new Uint8Array([0x02]));
-  const cekKey = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
+  const cekKey = await cryptoApi.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
   const cipher = new Uint8Array(
-    await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce, tagLength: 128 }, cekKey, padded)
+    await cryptoApi.subtle.encrypt({ name: 'AES-GCM', iv: nonce, tagLength: 128 }, cekKey, padded)
   );
 
   // cabeçalho: salt | rs (big-endian!) | idlen | chave publica do remetente
@@ -147,7 +147,7 @@ export async function createVapidJwt(privateKey, audience, subject, ttlSeconds =
   const encPayload = toB64Url(TE.encode(JSON.stringify(payload)));
   const content = `${encHeader}.${encPayload}`;
   const signature = new Uint8Array(
-    await crypto.subtle.sign(
+    await cryptoApi.subtle.sign(
       { name: 'ECDSA', hash: 'SHA-256' }, privateKey, TE.encode(content)
     )
   );
@@ -158,10 +158,10 @@ export async function createVapidJwt(privateKey, audience, subject, ttlSeconds =
  * Importa as chaves VAPID (publica raw, privada PKCS#8) em CryptoKeys.
  */
 export async function importVapidKeys(publicKeyB64, privateKeyB64) {
-  const publicKey = await crypto.subtle.importKey(
+  const publicKey = await cryptoApi.subtle.importKey(
     'raw', fromB64Url(publicKeyB64), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['verify']
   );
-  const privateKey = await crypto.subtle.importKey(
+  const privateKey = await cryptoApi.subtle.importKey(
     'pkcs8', fromB64Url(privateKeyB64), { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']
   );
   return { publicKey, privateKey };
@@ -171,7 +171,7 @@ export async function importVapidKeys(publicKeyB64, privateKeyB64) {
  * Gera um par de chaves VAPID (ECDSA P-256).
  */
 export async function generateVapidKeys() {
-  return crypto.subtle.generateKey(
+  return cryptoApi.subtle.generateKey(
     { name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']
   );
 }
@@ -180,7 +180,7 @@ export async function generateVapidKeys() {
  * Serializa as chaves VAPID: publica em raw, privada em PKCS#8 (base64url).
  */
 export async function serializeVapidKeys(keyPair) {
-  const publicKey = await crypto.subtle.exportKey('raw', keyPair.publicKey);
-  const privateKey = await crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
+  const publicKey = await cryptoApi.subtle.exportKey('raw', keyPair.publicKey);
+  const privateKey = await cryptoApi.subtle.exportKey('pkcs8', keyPair.privateKey);
   return { publicKey: toB64Url(publicKey), privateKey: toB64Url(privateKey) };
 }
