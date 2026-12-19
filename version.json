@@ -1,15 +1,13 @@
 {
-  "version": "2.6.17",
+  "version": "2.6.18",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.17: no APK, a atualizacao e feita por dentro do app (baixa para o cache e abre o instalador) — nada mais de APK obsoleto na pasta Downloads. Instale este APK uma vez para passar a atualizar automaticamente.",
+  "releaseNotes": "Luna 2.6.18: no APK, os avisos e as edicoes voltam a funcionar — excluir nota/tarefa/lembrete/tag, limpar conversa e editar agora abrem dialogos nativos do Android.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [
-      "Atualizacao do APK por dentro do app (cache + instalador do Android)"
-    ],
+    "added": [],
     "improved": [],
     "fixed": [
-      "Fim do acervo de APKs obsoletos na pasta Downloads"
+      "Corrigido: acoes de excluir/editar falhavam silenciosamente no APK (confirm/prompt sem tratamento no WebView)"
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
