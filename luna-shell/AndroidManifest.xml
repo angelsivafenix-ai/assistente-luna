@@ -35,6 +35,13 @@
             android:name=".ReminderReceiver"
             android:exported="false" />
 
+        <!-- Expoe a imagem do conselho (cache) para o menu de compartilhar do Android. -->
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="com.luna.assistente.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <receiver
             android:name=".BootReceiver"
             android:exported="true">

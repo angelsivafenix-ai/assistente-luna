@@ -134,6 +134,48 @@ test('nome com acento e salvamento de conselho em favoritos', async (t) => {
   assert.match(favShare.getAttribute('aria-label') || '', /compartilhar/i);
 });
 
+test('compartilhar conselho no APK usa a ponte nativa (menu do Android)', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  await ask(w, 'me dê um conselho sobre amor');
+  await ask(w, 'salvar esse conselho');
+  assert.equal(getState(w).favorites.length, 1);
+
+  // Simula o canvas para gerar a imagem do conselho.
+  const fakeCtx = {
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    createRadialGradient: () => ({ addColorStop: () => {} }),
+    fillRect: () => {}, beginPath: () => {}, arc: () => {}, arcTo: () => {}, fill: () => {},
+    save: () => {}, restore: () => {}, moveTo: () => {}, closePath: () => {}, stroke: () => {},
+    clip: () => {}, drawImage: () => {}, fillText: () => {}, measureText: () => ({ width: 10 })
+  };
+  w.HTMLCanvasElement.prototype.getContext = function () { return fakeCtx; };
+  w.HTMLCanvasElement.prototype.toBlob = function (cb) { cb(new w.Blob(['img'], { type: 'image/png' })); };
+  // Imagem instantanea para o avatar (nao depende de rede).
+  function FakeImage() {
+    this.onload = null;
+    this.onerror = null;
+    Object.defineProperty(this, 'src', {
+      set: () => { setTimeout(() => { if (this.onload) this.onload(); }, 0); }
+    });
+  }
+  w.Image = FakeImage;
+
+  // Ponte nativa do APK: captura a imagem enviada ao menu do Android.
+  let shared = null;
+  w.LunaNative = {
+    shareImage: (b64, mime, subject) => { shared = { b64, mime, subject }; return true; }
+  };
+
+  doc.querySelector('.favorite-share').click();
+  for (let i = 0; i < 40 && !shared; i++) await sleep(25);
+
+  assert.ok(shared, 'a ponte nativa shareImage deve ser chamada');
+  assert.equal(shared.mime, 'image/png');
+  assert.ok(typeof shared.b64 === 'string' && shared.b64.length > 0, 'deve enviar a imagem em base64');
+  assert.match(shared.subject || '', /Luna/);
+});
+
 test('detecção de humor respeita negação', async (t) => {
   const w = await ready(t);
   let r = await ask(w, 'não estou bem');

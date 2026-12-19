@@ -20,8 +20,12 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.ValueCallback;
+import android.util.Base64;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
 
 /**
  * Casca (WebView) do app Luna.
@@ -334,6 +338,56 @@ public class MainActivity extends Activity {
             try {
                 ReminderScheduler.sync(context, json);
             } catch (Exception ignored) { }
+        }
+
+        /**
+         * Compartilha uma imagem (PNG em base64) pelo menu nativo do Android
+         * (WhatsApp, Instagram, Google Fotos, etc.). O WebView nao tem
+         * navigator.share, entao gravamos a imagem no cache e disparamos um
+         * ACTION_SEND com permissao de leitura via ShareProvider.
+         *
+         * @return true se o menu de compartilhamento foi aberto.
+         */
+        @JavascriptInterface
+        public boolean shareImage(final String base64Image, final String mimeType, final String subject) {
+            if (base64Image == null || base64Image.trim().isEmpty()) return false;
+            try {
+                byte[] bytes = Base64.decode(base64Image.trim(), Base64.DEFAULT);
+                String mime = (mimeType == null || mimeType.trim().isEmpty()) ? "image/png" : mimeType.trim();
+                String ext = (mime.contains("jpeg") || mime.contains("jpg")) ? ".jpg" : ".png";
+                final String fileName = "luna-conselho-" + System.currentTimeMillis() + ext;
+                File file = new File(context.getCacheDir(), fileName);
+                FileOutputStream fos = new FileOutputStream(file);
+                fos.write(bytes);
+                fos.flush();
+                fos.close();
+
+                Uri uri = Uri.parse("content://com.luna.assistente.share/" + fileName);
+
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType(mime);
+                share.putExtra(Intent.EXTRA_STREAM, uri);
+                share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                if (subject != null && !subject.trim().isEmpty()) {
+                    share.putExtra(Intent.EXTRA_TEXT, subject.trim());
+                }
+
+                final Intent chooser = Intent.createChooser(share, "Compartilhar conselho");
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        try {
+                            context.startActivity(chooser);
+                        } catch (Exception e) {
+                            Toast.makeText(MainActivity.this,
+                                    "Nao foi possivel abrir o compartilhamento", Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
         }
     }
 

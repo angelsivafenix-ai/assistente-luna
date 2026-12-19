@@ -4813,6 +4813,28 @@ const PIADAS = {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const dataUrl = String(reader.result || '');
+        const comma = dataUrl.indexOf(',');
+        resolve(comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl);
+      };
+      reader.onerror = () => reject(reader.error || new Error('Falha ao ler a imagem'));
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  // Ponte nativa do APK (Android) para abrir o menu de compartilhar de verdade.
+  function nativeShareBridge() {
+    try {
+      if (typeof window === 'undefined') return null;
+      const b = window.LunaNative;
+      return b && typeof b.shareImage === 'function' ? b : null;
+    } catch (e) { return null; }
+  }
+
   async function shareAdviceCard(adviceText, category) {
     const text = String(adviceText || '').trim();
     if (!text) { showToast('Nenhum conselho para compartilhar.'); return; }
@@ -4823,6 +4845,16 @@ const PIADAS = {
       blob = await buildAdviceShareCard(text, category);
     } catch (e) {
       blob = null;
+    }
+
+    // 1) APK (WebView): abre o menu nativo do Android (WhatsApp, Instagram, etc.)
+    const bridge = nativeShareBridge();
+    if (blob && bridge) {
+      try {
+        const b64 = await blobToBase64(blob);
+        const ok = bridge.shareImage(b64, 'image/png', shareText);
+        if (ok) { showToast('Escolha um app para compartilhar.'); return; }
+      } catch (e) { /* segue para os fallbacks abaixo */ }
     }
 
     if (blob && typeof navigator.share === 'function') {
