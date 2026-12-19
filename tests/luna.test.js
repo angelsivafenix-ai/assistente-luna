@@ -128,6 +128,10 @@ test('nome com acento e salvamento de conselho em favoritos', async (t) => {
   assert.match(r, /salvei esse conselho/);
   assert.equal(getState(w).favorites.length, 1);
   assert.equal(getState(w).favorites[0].category, 'amor');
+
+  const favShare = w.document.querySelector('.favorite-share');
+  assert.ok(favShare, 'favorito deve ter botao de compartilhar');
+  assert.match(favShare.getAttribute('aria-label') || '', /compartilhar/i);
 });
 
 test('detecção de humor respeita negação', async (t) => {

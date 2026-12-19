@@ -15,7 +15,7 @@ Assistente virtual completa (em português) com painel do dia, conversa contextu
 - **Tarefas recorrentes**: todo dia, dias úteis, toda semana, todo mês ou dia da semana; a próxima ocorrência nasce ao concluir a atual.
 - **Timer de foco (Pomodoro)**: 5, 10, 25 ou 45 minutos, contador no topo e alarme nativo no APK.
 - **Diagnóstico e ajuda**: versão, tipo de instalação, permissões, estado do push, dados locais, cópia do diagnóstico, limpeza de cache e FAQ.
-- **Conselhos**: conselhos por 12 temas (amor, ansiedade, motivação, relacionamentos, família, estudos, trabalho, finanças, saúde, vida, autoestima e organização), com reconhecimento de pedidos como “eu quero ser amada”, sem desviar a conversa para tarefas pendentes; também inclui favoritos, cópia e compartilhamento.
+- **Conselhos**: conselhos por 12 temas (amor, ansiedade, motivação, relacionamentos, família, estudos, trabalho, finanças, saúde, vida, autoestima e organização), com reconhecimento de pedidos como “eu quero ser amada”, sem desviar a conversa para tarefas pendentes; também inclui favoritos, cópia e compartilhamento como imagem com a Luna e o nome dela.
 - **Anotações**: fixar, tags (`#tag`), cores, busca, filtro por tag e por fixadas, editar, copiar e excluir.
 - **Tarefas**: prioridade (alta/média/baixa), prazo, tags, busca, filtros (status, prioridade e tag), ordenação (recentes, prazo, prioridade) e limpeza das concluídas.
 - **Lembretes**: vários lembretes com horário/data, ativação individual e aviso na tela (e notificação do navegador, se você permitir).

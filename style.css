@@ -802,7 +802,14 @@ body.light .message.user .msg-avatar {
   font-size: 0.74rem;
   color: var(--text-muted);
 }
-.favorite-remove {
+.favorite-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.favorite-remove,
+.favorite-share {
   background: transparent;
   border: none;
   color: var(--text-muted);
@@ -810,6 +817,10 @@ body.light .message.user .msg-avatar {
   border-radius: 8px;
   cursor: pointer;
   flex-shrink: 0;
+}
+.favorite-share:hover {
+  color: var(--primary-2);
+  background: var(--primary-soft);
 }
 .favorite-remove:hover {
   color: var(--danger);

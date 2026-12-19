@@ -4632,20 +4632,253 @@ const PIADAS = {
     }
   }
 
-  async function shareCurrentAdvice() {
-    const text = currentAdvice.text ? `"${currentAdvice.text}" — Luna` : '';
+  function loadImageForShare(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+      setTimeout(() => resolve(null), 2500);
+    });
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth) {
+    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    return lines.length ? lines : [''];
+  }
+
+  async function buildAdviceShareCard(adviceText, category) {
+    const width = 1080;
+    const height = 1080;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas indisponível');
+
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, '#0b0820');
+    bg.addColorStop(0.45, '#1a1140');
+    bg.addColorStop(1, '#2a1458');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    const glow1 = ctx.createRadialGradient(180, 180, 20, 180, 180, 360);
+    glow1.addColorStop(0, 'rgba(168,85,247,0.35)');
+    glow1.addColorStop(1, 'rgba(168,85,247,0)');
+    ctx.fillStyle = glow1;
+    ctx.fillRect(0, 0, width, height);
+    const glow2 = ctx.createRadialGradient(900, 860, 20, 900, 860, 420);
+    glow2.addColorStop(0, 'rgba(34,211,238,0.20)');
+    glow2.addColorStop(1, 'rgba(34,211,238,0)');
+    ctx.fillStyle = glow2;
+    ctx.fillRect(0, 0, width, height);
+
+    for (let i = 0; i < 90; i++) {
+      const x = (i * 137) % width;
+      const y = (i * 89) % height;
+      const r = ((i % 3) + 1) * 0.7;
+      ctx.fillStyle = i % 7 === 0 ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.35)';
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const cardX = 72, cardY = 72, cardW = width - 144, cardH = height - 144, radius = 44;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(cardX + radius, cardY);
+    ctx.arcTo(cardX + cardW, cardY, cardX + cardW, cardY + cardH, radius);
+    ctx.arcTo(cardX + cardW, cardY + cardH, cardX, cardY + cardH, radius);
+    ctx.arcTo(cardX, cardY + cardH, cardX, cardY, radius);
+    ctx.arcTo(cardX, cardY, cardX + cardW, cardY, radius);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(20, 16, 45, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(168,85,247,0.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    const avatarSize = 112;
+    const avatarX = 130;
+    const avatarY = 140;
+    const avatar = await loadImageForShare('avatar-luna.svg');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+    ctx.closePath();
+    ctx.fillStyle = '#2a1a55';
+    ctx.fill();
+    ctx.clip();
+    if (avatar) {
+      ctx.drawImage(avatar, avatarX, avatarY, avatarSize, avatarSize);
+    } else {
+      ctx.fillStyle = '#c084fc';
+      ctx.font = 'bold 56px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('L', avatarX + avatarSize / 2, avatarY + avatarSize / 2 + 2);
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(192,132,252,0.9)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    ctx.fillStyle = '#f5f3ff';
+    ctx.font = 'bold 52px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('Luna', avatarX + avatarSize + 28, avatarY + 52);
+    ctx.fillStyle = '#c4b5fd';
+    ctx.font = '30px sans-serif';
+    ctx.fillText('Conselho da Luna', avatarX + avatarSize + 28, avatarY + 96);
+
+    ctx.fillStyle = 'rgba(168,85,247,0.25)';
+    ctx.font = 'bold 140px Georgia, serif';
+    ctx.fillText('“', 120, 360);
+
+    const text = String(adviceText || '').trim();
+    ctx.fillStyle = '#f8f7ff';
+    ctx.font = '42px sans-serif';
+    const maxWidth = cardW - 140;
+    const lines = wrapCanvasText(ctx, text, maxWidth);
+    const lineHeight = 62;
+    const maxLines = 9;
+    const visible = lines.slice(0, maxLines);
+    if (lines.length > maxLines) {
+      const last = visible[maxLines - 1];
+      visible[maxLines - 1] = (last.length > 60 ? last.slice(0, 57) + '...' : last + '...');
+    }
+    let y = 430;
+    for (const line of visible) {
+      ctx.fillText(line, 140, y);
+      y += lineHeight;
+    }
+
+    const cat = tCategory(category) || (category ? String(category) : 'Conselho');
+    ctx.fillStyle = 'rgba(34,211,238,0.18)';
+    const pillText = `Tema: ${cat}`;
+    ctx.font = '28px sans-serif';
+    const pillW = Math.min(maxWidth, ctx.measureText(pillText).width + 48);
+    const pillX = 140;
+    const pillY = 885;
+    ctx.beginPath();
+    const pr = 24;
+    ctx.moveTo(pillX + pr, pillY);
+    ctx.arcTo(pillX + pillW, pillY, pillX + pillW, pillY + 48, pr);
+    ctx.arcTo(pillX + pillW, pillY + 48, pillX, pillY + 48, pr);
+    ctx.arcTo(pillX, pillY + 48, pillX, pillY, pr);
+    ctx.arcTo(pillX, pillY, pillX + pillW, pillY, pr);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#a5f3fc';
+    ctx.fillText(pillText, pillX + 24, pillY + 33);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.font = '24px sans-serif';
+    ctx.fillText('assistente-luna', 140, 985);
+
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Falha ao gerar imagem'));
+      }, 'image/png');
+    });
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function shareAdviceCard(adviceText, category) {
+    const text = String(adviceText || '').trim();
     if (!text) { showToast('Nenhum conselho para compartilhar.'); return; }
-    if (navigator.share) {
+    const shareText = `"${text}" — Luna`;
+
+    let blob = null;
+    try {
+      blob = await buildAdviceShareCard(text, category);
+    } catch (e) {
+      blob = null;
+    }
+
+    if (blob && typeof navigator.share === 'function') {
+      const file = new File([blob], 'conselho-luna.png', { type: 'image/png' });
+      const shareData = { title: 'Conselho da Luna', text: shareText, files: [file] };
+      const canShareFiles = typeof navigator.canShare === 'function' ? navigator.canShare(shareData) : true;
+      if (canShareFiles) {
+        try {
+          await navigator.share(shareData);
+          showToast('Conselho compartilhado!');
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+          // continua para fallbacks
+        }
+      }
+      // sem suporte a arquivos: tenta compartilhar só texto
       try {
-        await navigator.share({ title: 'Conselho da Luna', text });
+        await navigator.share({ title: 'Conselho da Luna', text: shareText });
         showToast('Conselho compartilhado!');
         return;
       } catch (e) {
-        // usuário cancelou: não copia nada
         if (e && e.name === 'AbortError') return;
       }
     }
-    copyCurrentAdvice();
+
+    if (blob) {
+      downloadBlob(blob, 'conselho-luna.png');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareText).catch(() => {});
+      }
+      showToast('Imagem do conselho salva. Agora você pode compartilhar!');
+      return;
+    }
+
+    // fallback final sem imagem
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Conselho da Luna', text: shareText });
+        showToast('Conselho compartilhado!');
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(shareText).then(() => showToast('Conselho copiado!')).catch(() => fallbackCopy(shareText));
+    } else {
+      fallbackCopy(shareText);
+    }
+  }
+
+  async function shareCurrentAdvice() {
+    const text = currentAdvice.text ? String(currentAdvice.text) : '';
+    if (!text) { showToast('Nenhum conselho para compartilhar.'); return; }
+    await shareAdviceCard(text, currentAdvice.category);
   }
 
   function fallbackCopy(text) {
@@ -4710,10 +4943,18 @@ const PIADAS = {
           <p class="favorite-text">"${escapeHtml(fav.text)}"</p>
           <span class="favorite-meta">${escapeHtml(cat)} • ${escapeHtml(formatDateTime(fav.time))}</span>
         </div>
-        <button class="favorite-remove" data-id="${escapeHtml(fav.id)}" aria-label="Remover favorito" title="Remover">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
+        <div class="favorite-actions">
+          <button class="favorite-share" data-id="${escapeHtml(fav.id)}" aria-label="Compartilhar favorito" title="Compartilhar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>
+          </button>
+          <button class="favorite-remove" data-id="${escapeHtml(fav.id)}" aria-label="Remover favorito" title="Remover">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
       `;
+      item.querySelector('.favorite-share').addEventListener('click', async () => {
+        await shareAdviceCard(fav.text, fav.category);
+      });
       item.querySelector('.favorite-remove').addEventListener('click', () => removeFavorite(fav.id));
       favoritesList.appendChild(item);
     });
@@ -6822,12 +7063,12 @@ const PIADAS = {
     const text = profileSummaryText();
     if (profileShareText) profileShareText.value = text;
     if (profileShareBox) profileShareBox.style.display = '';
-    try {
-      if (navigator.share) {
-        navigator.share({ title: 'Meu perfil da Luna', text }).catch(() => {});
-        return;
-      }
-    } catch (e) { /* segue para o fallback */ }
+    // Mostra sempre a caixa com o texto para o usuário escolher onde colar/compartilhar.
+    if (navigator.share) {
+      navigator.share({ title: 'Meu perfil da Luna', text })
+        .then(() => showToast('Perfil compartilhado!'))
+        .catch(() => {});
+    }
     copyProfileText(text);
   }
 
