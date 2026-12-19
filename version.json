@@ -1,15 +1,14 @@
 {
-  "version": "2.6.14",
+  "version": "2.6.15",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.14: conselhos compartilhados como imagem com a Luna e o nome dela; melhorias de PWA e acessibilidade.",
+  "releaseNotes": "Luna 2.6.15: service worker mais seguro (notificacoes so abrem a mesma origem) e melhor offline (app shell em vez de pagina em branco).",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [
-      "Compartilhamento de conselhos como imagem (avatar e nome da Luna)",
-      "Botao de compartilhar nos conselhos favoritos",
-      "Metadados PWA e suporte a zoom no celular"
+    "added": [],
+    "improved": [
+      "Clique em notificacao push so abre URLs da mesma origem",
+      "Navegacao offline devolve o app cacheado em vez de pagina em branco"
     ],
-    "improved": [],
     "fixed": []
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
