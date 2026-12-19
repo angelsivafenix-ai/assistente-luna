@@ -8,6 +8,9 @@ const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const appjs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
 
+const WEB_VERSION = (appjs.match(/const APP_VERSION = '([^']+)'/) || [])[1];
+assert.ok(WEB_VERSION, 'APP_VERSION deve existir no app.js');
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function createApp(seed, exposeInternals = false) {
@@ -1001,11 +1004,12 @@ test('atualização: aviso automático, botão de download do APK e ponte nativa
   t.after(() => window.close());
 
   const opened = [];
-  // O APK instalado tem a MESMA versão da interface (2.6.4) e existe
-  // uma release mais nova (2.6.5): aí sim é preciso baixar o APK.
+  // O APK instalado tem a MESMA versão da interface atual e existe
+  // uma release mais nova: aí sim é preciso baixar o APK.
+  const newerApk = '99.0.0';
   window.LunaNative = {
     setReminders() {},
-    getAppVersion() { return '2.6.4'; },
+    getAppVersion() { return WEB_VERSION; },
     openUrl(url) { opened.push(url); }
   };
   window.fetch = (url) => {
@@ -1013,11 +1017,11 @@ test('atualização: aviso automático, botão de download do APK e ponte nativa
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          tag_name: 'v2.6.5',
-          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.6.5',
+          tag_name: `v${newerApk}`,
+          html_url: `https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v${newerApk}`,
           assets: [{
             name: 'luna-debug.apk',
-            browser_download_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v2.6.5/luna-debug.apk'
+            browser_download_url: `https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v${newerApk}/luna-debug.apk`
           }]
         })
       });
@@ -1034,26 +1038,26 @@ test('atualização: aviso automático, botão de download do APK e ponte nativa
 
   // aviso automático no começo (sem precisar abrir Configurações)
   await sleep(1400);
-  assert.match(window.document.querySelector('#toast').textContent, /Nova versão v2\.6\.5/);
+  assert.match(window.document.querySelector('#toast').textContent, new RegExp(`Nova versão v${newerApk.replace(/\./g,'\\.')}`));
 
   window.document.querySelector('.nav-item[data-view="settings"]').click();
   await sleep(80);
-  assert.equal(window.document.querySelector('#appVersionLabel').textContent, '2.6.4');
+  assert.equal(window.document.querySelector('#appVersionLabel').textContent, WEB_VERSION);
 
   window.document.querySelector('#checkUpdateBtn').click();
   await sleep(250);
   const status = window.document.querySelector('#updateStatus');
-  assert.match(status.textContent, /Nova versão disponível: v2\.6\.5/);
-  assert.match(status.textContent, /Baixar APK v2\.6\.5/);
+  assert.match(status.textContent, new RegExp(`Nova versão disponível: v${newerApk.replace(/\./g,'\\.')}`));
+  assert.match(status.textContent, new RegExp(`Baixar APK v${newerApk.replace(/\./g,'\\.')}`));
 
   const btn = window.document.querySelector('#downloadUpdateBtn');
   assert.equal(btn.style.display, '');
   btn.click();
   await sleep(120);
-  assert.ok(opened.some(u => /v2\.6\.5\/luna-debug\.apk$/.test(u)), 'deve abrir o link direto do APK');
+  assert.ok(opened.some(u => u.endsWith(`/v${newerApk}/luna-debug.apk`)), 'deve abrir o link direto do APK');
 });
 
-test('release somente da interface não obriga o APK a baixar outro pacote', async (t) => {
+test('APK desatualizado recebe atualização mesmo sem asset explícito na release', async (t) => {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', () => {});
   const dom = new JSDOM(html, {
@@ -1065,10 +1069,11 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
   const { window } = dom;
   t.after(() => window.close());
 
+  const opened = [];
   window.LunaNative = {
     setReminders() {},
     getAppVersion() { return '2.0.0'; },
-    openUrl() {}
+    openUrl(url) { opened.push(url); }
   };
   window.fetch = (url) => {
     if (String(url).includes('/releases/latest')) {
@@ -1084,7 +1089,7 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ version: '2.3.1' })
+        json: () => Promise.resolve({ version: '2.3.1', requiresApk: true })
       });
     }
     return Promise.reject(new Error('offline'));
@@ -1100,11 +1105,13 @@ test('release somente da interface não obriga o APK a baixar outro pacote', asy
   window.document.querySelector('.nav-item[data-view="settings"]').click();
   await sleep(80);
   const status = window.document.querySelector('#updateStatus');
-  assert.match(status.textContent, /Interface web v2\.6\.4 atual/);
-  assert.match(status.textContent, /APK v2\.0\.0/);
-  assert.doesNotMatch(status.textContent, /Baixar APK|Nova versão disponível/);
-  assert.equal(window.document.querySelector('#downloadUpdateBtn').style.display, 'none');
-  assert.doesNotMatch(window.document.querySelector('#toast').textContent, /Nova versão v2\.3\.0/);
+  assert.match(status.textContent, /Nova versão disponível: v2\.3\.1/);
+  assert.match(status.textContent, /Baixar APK v2\.3\.1/);
+  const btn = window.document.querySelector('#downloadUpdateBtn');
+  assert.notEqual(btn.style.display, 'none');
+  btn.click();
+  await sleep(120);
+  assert.ok(opened.some(u => u.includes('/v2.3.1/luna-debug.apk')));
 });
 
 test('APK na mesma versão da interface não pede download de outro pacote', async (t) => {
@@ -1120,10 +1127,10 @@ test('APK na mesma versão da interface não pede download de outro pacote', asy
   t.after(() => window.close());
 
   const opened = [];
-  // O APK instalado tem a MESMA versão da interface (2.6.4).
+  // O APK instalado tem a MESMA versão da interface atual.
   window.LunaNative = {
     setReminders() {},
-    getAppVersion() { return '2.6.4'; },
+    getAppVersion() { return WEB_VERSION; },
     openUrl(url) { opened.push(url); }
   };
   window.fetch = (url) => {
@@ -1131,11 +1138,11 @@ test('APK na mesma versão da interface não pede download de outro pacote', asy
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          tag_name: 'v2.6.4',
-          html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.6.4',
+          tag_name: `v${WEB_VERSION}`,
+          html_url: `https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v${WEB_VERSION}`,
           assets: [{
             name: 'luna-debug.apk',
-            browser_download_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v2.6.4/luna-debug.apk'
+            browser_download_url: `https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v${WEB_VERSION}/luna-debug.apk`
           }]
         })
       });
@@ -1143,7 +1150,7 @@ test('APK na mesma versão da interface não pede download de outro pacote', asy
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ version: '2.6.4', requiresApk: false })
+        json: () => Promise.resolve({ version: WEB_VERSION, requiresApk: true })
       });
     }
     return Promise.reject(new Error('offline'));
@@ -1162,8 +1169,7 @@ test('APK na mesma versão da interface não pede download de outro pacote', asy
   await sleep(250);
 
   const status = window.document.querySelector('#updateStatus');
-  assert.match(status.textContent, /Interface web v2\.6\.4 atual/);
-  assert.match(status.textContent, /APK v2\.6\.4/);
+  assert.match(status.textContent, new RegExp(`Interface e APK na versão mais recente \\(v${WEB_VERSION.replace(/\./g,'\\.')}\\)`));
   assert.doesNotMatch(status.textContent, /Baixar APK|Nova versão disponível/);
   assert.equal(window.document.querySelector('#downloadUpdateBtn').style.display, 'none');
   assert.deepEqual(opened, [], 'não deve abrir nenhum download');
@@ -1185,14 +1191,14 @@ test('após atualizar, a Luna mostra as novidades da versão instalada', async (
     if (String(url).includes('/releases/latest')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ tag_name: 'v2.6.4', html_url: 'https://example.com/v2.6.4', assets: [] })
+        json: () => Promise.resolve({ tag_name: `v${WEB_VERSION}`, html_url: `https://example.com/v${WEB_VERSION}`, assets: [] })
       });
     }
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
         json: () => Promise.resolve({
-          version: '2.6.4',
+          version: WEB_VERSION,
           releaseChanges: {
             added: ['Diálogo de novidades da atualização.'],
             improved: ['Atualização sem baixar outro app.']
@@ -1215,7 +1221,7 @@ test('após atualizar, a Luna mostra as novidades da versão instalada', async (
   assert.match(modal.textContent, /já está instalada/);
   assert.match(modal.textContent, /Diálogo de novidades/);
   assert.match(window.document.querySelector('#updateNowBtn').textContent, /Continuar/);
-  assert.equal(window.localStorage.getItem('luna_changelog_seen_2.6.4'), '1');
+  assert.equal(window.localStorage.getItem(`luna_changelog_seen_${WEB_VERSION}`), '1');
 
   window.document.querySelector('#updateNowBtn').click();
   await sleep(50);
@@ -1294,7 +1300,7 @@ test('nova versão da interface abre diálogo de novidades sem baixar APK', asyn
   assert.notEqual(modal.style.display, 'none', 'a verificação manual deve reabrir o diálogo');
 });
 
-test('APK antigo recebe atualização da interface sem novo download', async (t) => {
+test('APK antigo recebe atualização e oferece download do APK correspondente', async (t) => {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', () => {});
   const dom = new JSDOM(html, {
@@ -1306,10 +1312,11 @@ test('APK antigo recebe atualização da interface sem novo download', async (t)
   const { window } = dom;
   t.after(() => window.close());
 
+  const opened = [];
   window.LunaNative = {
     setReminders() {},
     getAppVersion() { return '2.0.0'; },
-    openUrl() {}
+    openUrl(url) { opened.push(url); }
   };
   window.fetch = (url) => {
     if (String(url).includes('/releases/latest')) {
@@ -1318,15 +1325,15 @@ test('APK antigo recebe atualização da interface sem novo download', async (t)
         json: () => Promise.resolve({
           tag_name: 'v2.7.0',
           html_url: 'https://github.com/angelsivafenix-ai/assistente-luna/releases/tag/v2.7.0',
-          body: 'Atualização somente da interface.',
-          assets: []
+          body: 'Atualização da interface e do APK.',
+          assets: [{ name: 'luna-debug.apk', browser_download_url: 'https://example.com/luna-debug.apk' }]
         })
       });
     }
     if (String(url).includes('version.json')) {
       return Promise.resolve({
         ok: true,
-        json: () => Promise.resolve({ version: '2.7.0', releaseChanges: { improved: ['Nova interface aplicada dentro do APK.'] } })
+        json: () => Promise.resolve({ version: '2.7.0', requiresApk: true, releaseChanges: { improved: ['Nova versão da interface com APK correspondente.'] } })
       });
     }
     return Promise.reject(new Error('offline'));
@@ -1337,14 +1344,18 @@ test('APK antigo recebe atualização da interface sem novo download', async (t)
   await sleep(300);
   const skip = window.document.querySelector('#onboardingSkipBtn');
   if (skip) skip.click();
-  await sleep(1500);
+  await sleep(1300);
 
-  const modal = window.document.querySelector('#updateModal');
-  assert.notEqual(modal.style.display, 'none');
-  assert.match(modal.textContent, /2\.7\.0/);
-  assert.match(modal.textContent, /Nova interface aplicada dentro do APK/);
-  assert.doesNotMatch(modal.textContent, /Baixar APK/);
-  assert.match(window.document.querySelector('#updateStatus').textContent, /sem baixar outro APK/i);
+  window.document.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(80);
+  const status = window.document.querySelector('#updateStatus');
+  assert.match(status.textContent, /Nova versão disponível: v2\.7\.0/);
+  assert.match(status.textContent, /Baixar APK v2\.7\.0/);
+  const btn = window.document.querySelector('#downloadUpdateBtn');
+  assert.notEqual(btn.style.display, 'none');
+  btn.click();
+  await sleep(120);
+  assert.deepEqual(opened, ['https://example.com/luna-debug.apk']);
 });
 
 test('perfil: interesses podem ser adicionados, removidos e usados pela Luna', async (t) => {
@@ -1642,4 +1653,23 @@ test('diagnóstico mostra versão, instalação e dados locais', async (t) => {
   assert.ok(rows.length >= 6);
   assert.match(doc.querySelector('#diagnosticsList').textContent, /Versão da interface/);
   assert.match(doc.querySelector('#diagnosticsList').textContent, /PWA/);
+});
+
+test('comando de piada funciona por slash e linguagem natural', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  const input = doc.getElementById('chatInput');
+  const sendBtn = doc.getElementById('sendBtn');
+
+  input.value = '/piada';
+  sendBtn.click();
+  await sleep(800);
+  let last = [...doc.querySelectorAll('.message.bot .msg-bubble')].at(-1).textContent;
+  assert.match(last, /😄/);
+
+  input.value = 'me conta uma piada';
+  sendBtn.click();
+  await sleep(800);
+  last = [...doc.querySelectorAll('.message.bot .msg-bubble')].at(-1).textContent;
+  assert.match(last, /😄/);
 });

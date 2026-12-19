@@ -66,6 +66,20 @@ let reminders = readJson(REMINDERS_FILE, {});   // deviceId -> { timezone, items
 const saveSubs = () => writeJson(SUBS_FILE, subscriptions);
 const saveRem = () => writeJson(REMINDERS_FILE, reminders);
 
+function pruneFired(data, now = Date.now(), maxAgeMs = 30 * 24 * 60 * 60 * 1000) {
+  const fired = data && data.fired;
+  if (!fired || typeof fired !== 'object') return false;
+  let changed = false;
+  for (const [key, value] of Object.entries(fired)) {
+    const ts = Date.parse(String(value || ''));
+    if (!Number.isFinite(ts) || (now - ts) > maxAgeMs) {
+      delete fired[key];
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 // ---------- Helpers de data/fuso ----------
 // (implementados em datetime.js — compartilhados com os testes)
 
@@ -103,10 +117,12 @@ function notifyAll(payload, opts) {
 function fireDueReminders() {
   const now = new Date();
   const jobs = [];
+  let pruned = false;
   for (const [deviceId, data] of Object.entries(reminders)) {
     const tz = data.timezone || 'UTC';
     const items = Array.isArray(data.items) ? data.items : [];
     const fired = data.fired || (data.fired = {});
+    if (pruneFired(data, now.getTime())) pruned = true;
     for (const rem of items) {
       if (!rem || rem.enabled === false) continue;
       const hm = parseHM(rem.time);
@@ -133,7 +149,10 @@ function fireDueReminders() {
     }
     reminders[deviceId] = data;
   }
-  if (!jobs.length) return;
+  if (!jobs.length) {
+    if (pruned) saveRem();
+    return;
+  }
   saveRem();
   for (const job of jobs) {
     const text = job.rem.text || 'Lembrete da Luna';

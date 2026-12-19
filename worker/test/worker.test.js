@@ -232,6 +232,52 @@ test('lembrete agendado dispara na hora correta (fuso America/Sao_Paulo)', async
   assert.equal(plain.body, 'Lembrete de teste');
 });
 
+test('mark-fired aceita formato antigo id/date/time e evita reenvio', async () => {
+  const localKv = makeKV();
+  const localEnv = { ...env, LUNA_DATA: localKv };
+  const fakePort = await startFakePush('mark-fired-compat');
+  const endpoint = `https://127.0.0.1:${fakePort}/push/compat`;
+  const receiver = makeReceiver();
+
+  await worker.fetch(new Request(`${BASE}/api/subscribe`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: 'compat-device', endpoint, keys: receiver.subscription.keys })
+  }), localEnv);
+
+  const agora = new Date();
+  const p = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'America/Sao_Paulo', hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit'
+  }).formatToParts(agora).reduce((acc, part) => {
+    if (part.type !== 'literal') acc[part.type] = part.value;
+    return acc;
+  }, {});
+  const hhmm = `${p.hour}:${p.minute}`;
+  const date = `${p.year}-${p.month}-${p.day}`;
+
+  await worker.fetch(new Request(`${BASE}/api/reminders`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      deviceId: 'compat-device', timezone: 'America/Sao_Paulo',
+      items: [{ id: 'lem-compat', time: hhmm, date, text: 'Não deve duplicar', enabled: true }]
+    })
+  }), localEnv);
+
+  const markRes = await worker.fetch(new Request(`${BASE}/api/mark-fired`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: 'compat-device', id: 'lem-compat', date, time: hhmm })
+  }), localEnv);
+  const mark = await markRes.json();
+  assert.equal(mark.ok, true);
+
+  const before = received.filter((r) => r.tag === 'mark-fired-compat').length;
+  const cronResult = await worker.scheduled({}, localEnv, {});
+  await new Promise((r) => setTimeout(r, 1500));
+  const after = received.filter((r) => r.tag === 'mark-fired-compat').length;
+  assert.equal(after - before, 0, `não deveria reenviar; cron=${JSON.stringify(cronResult)}`);
+});
+
 test.after(async () => {
   for (const s of fakePushServers) {
     await new Promise((r) => s.close(r));

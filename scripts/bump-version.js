@@ -20,6 +20,7 @@ fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
 
 // Atualiza version.json
 ver.version = newVersion;
+ver.requiresApk = true;
 fs.writeFileSync(verPath, JSON.stringify(ver, null, 2) + '\n');
 
 // Atualiza APP_VERSION no app.js

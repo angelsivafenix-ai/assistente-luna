@@ -6,7 +6,7 @@
 (() => {
   'use strict';
 
-  const APP_VERSION = '2.6.8';
+  const APP_VERSION = '2.6.9';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
@@ -3144,7 +3144,6 @@ const PIADAS = {
 
     // Piada (linguagem natural)
     if (n === 'piada' || n === 'piadas' || /\b(contar? uma piada|conte uma piada|conta uma piada|me conta uma piada|me conte uma piada|me faz rir|me faça rir|me faca rir|quero uma piada)\b/.test(n)) {
-      unlockAchievement('primeiro_piada');
       return `😄 ${getPiada()}`;
     }
 
@@ -3922,7 +3921,7 @@ const PIADAS = {
       return generateResponseCore(rest ? `me dê um conselho sobre ${rest}` : 'me dê um conselho');
     }
     if (name === 'musica') return generateResponseCore('música do dia');
-    if (name === 'piada') { unlockAchievement('primeiro_piada'); return `😄 ${getPiada()}`; }
+    if (name === 'piada') return `😄 ${getPiada()}`;
     if (name === 'horoscopo') return generateResponseCore('meu horóscopo');
     if (name === 'checkin') { showView('today'); return 'Abri o check-in na tela **Hoje**. Escolha seu humor, energia e sono.'; }
     if (name === 'habitos' || name === 'habito') { showView('today'); return 'Abri seus hábitos na tela **Hoje**. Marque os que você concluiu.'; }
@@ -5920,8 +5919,12 @@ const PIADAS = {
         timezone,
         items: reminderItemsForServer()
       });
+      if (pushStatusEl && /Falha ao sincronizar/.test(pushStatusEl.textContent || '')) {
+        setPushStatus('Push ativo. Lembretes sincronizados com o servidor.', 'ok');
+      }
       return true;
     } catch (e) {
+      setPushStatus('Push ativo, mas falhou ao sincronizar lembretes: ' + (e && e.message ? e.message : 'erro'), 'error');
       return false;
     }
   }
@@ -7502,21 +7505,6 @@ const PIADAS = {
     } catch (e) { /* offline: nada a fazer */ }
   }
 
-  async function handleWebOnlyRelease(latest, nativeVersion, manual) {
-    const webIsNewer = compareVersions(latest, APP_VERSION) > 0;
-    checkServiceWorkerUpdate(true);
-
-    if (webIsNewer) {
-      const info = await fetchWebReleaseInfo();
-      setUpdateStatus(`Atualização da interface v${latest} disponível. Seu APK v${nativeVersion} não precisa de nova instalação.`, 'warn');
-      await showWebUpdateDialog(latest, info, manual);
-      return;
-    }
-
-    setUpdateStatus(`Interface web v${APP_VERSION} atual; seu APK v${nativeVersion} é compatível e não precisa de nova instalação.`, 'ok');
-    if (manual) showToast('A interface já está atualizada; não é necessário baixar outro APK.');
-  }
-
   async function checkForUpdates(manual = true) {
     const nativeVersion = getNativeAppVersion();
     const current = nativeVersion || APP_VERSION;
@@ -7542,45 +7530,37 @@ const PIADAS = {
       }
       if (!latest) throw new Error('no version');
 
-      // A interface da PWA e as releases sem APK podem ser atualizadas no
-      // próprio app. Só exigimos outro APK quando a release realmente trouxer
-      // uma versão nativa nova para o aplicativo Android.
+      // PWA/web: atualiza a interface sem APK. No app Android, o APK acompanha
+      // sempre a mesma versão da interface.
       const webUpdateAvailable = compareVersions(latest, APP_VERSION) > 0;
-      if (webUpdateAvailable && (!nativeVersion || !apkUrl)) {
+      if (webUpdateAvailable && !nativeVersion) {
         const info = await fetchWebReleaseInfo();
         if (!info.releaseChanges && data.body) info.releaseNotes = data.body;
         await showWebUpdateDialog(latest, info, manual);
         return;
       }
 
-      // Uma release somente da interface não traz APK novo. No app Android,
-      // isso não deve ser tratado como obrigação de baixar outro pacote.
-      if (nativeVersion && !apkUrl && compareVersions(latest, current) > 0) {
-        await handleWebOnlyRelease(latest, nativeVersion, manual);
-        return;
+      if (nativeVersion && compareVersions(latest, current) > 0 && !apkUrl) {
+        apkUrl = `https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v${latest}/luna-debug.apk`;
       }
 
-      // O número da release (ex.: 2.6.3) e o do pacote Android (ex.: 1.5.4)
-      // são escalas diferentes: comparar os dois diretamente faz o app pedir
-      // "Baixar APK" mesmo com o APK mais recente já instalado.
-      // No APK Android, a referência é a versão da INTERFACE (APP_VERSION),
-      // porque o WebView carrega a PWA publicada.
+      // No APK Android a versão do pacote acompanha a versão da interface.
+      // Quando existe release mais nova, o APK correspondente também existe.
       if (nativeVersion) {
-        const needsApk = compareVersions(latest, APP_VERSION) > 0;
-        if (needsApk && apkUrl) {
+        if (compareVersions(latest, current) > 0) {
           pendingUpdate = { version: latest, url: apkUrl || releaseUrl, apkUrl };
           renderUpdateAvailable(latest, pendingUpdate.url, apkUrl);
           checkServiceWorkerUpdate(true);
           if (manual) {
             showToast(`Atualização disponível: v${latest}`, {
-              label: 'Atualizar',
+              label: 'Atualizar APK',
               onClick: openUpdateDownload
             });
           } else {
             maybeShowUpdateNotice(latest, pendingUpdate.url, apkUrl);
           }
         } else {
-          setUpdateStatus(`Interface web v${APP_VERSION} atual; seu APK v${nativeVersion} é compatível e não precisa de nova instalação.`, 'ok');
+          setUpdateStatus(`Interface e APK na versão mais recente (v${current}).`, 'ok');
           if (manual) showToast('Você já está na versão mais recente.');
         }
         return;
@@ -7613,13 +7593,10 @@ const PIADAS = {
           const latestLocal = normalizeVersion(local.version || '');
           if (latestLocal && compareVersions(latestLocal, current) > 0) {
             const requiresApk = local.requiresApk === true;
-            if (nativeVersion && requiresApk) {
-              const guess = `https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v${latestLocal}/luna-${latestLocal}.apk`;
+            if (nativeVersion) {
+              const guess = `https://github.com/angelsivafenix-ai/assistente-luna/releases/download/v${latestLocal}/luna-debug.apk`;
               pendingUpdate = { version: latestLocal, url: guess, apkUrl: guess };
               renderUpdateAvailable(latestLocal, guess, guess);
-            } else if (nativeVersion) {
-              await handleWebOnlyRelease(latestLocal, nativeVersion, manual);
-              return;
             } else {
               await showWebUpdateDialog(latestLocal, local, manual);
               return;

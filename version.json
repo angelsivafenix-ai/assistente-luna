@@ -1,17 +1,19 @@
 {
-  "version": "2.6.8",
+  "version": "2.6.9",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.8: melhora o modo de piadas com comando /piada no menu, gatilho por linguagem natural e conquista ao pedir piada.",
-  "requiresApk": false,
+  "releaseNotes": "Luna 2.6.9: APK sempre acompanha a versão da interface. Também melhora piadas e corrige duplicidade de lembretes push.",
+  "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Comando /piada no menu de atalhos e pedido por linguagem natural (\"me conta uma piada\")"
+      "Comando /piada no menu e pedido de piada por linguagem natural"
     ],
     "improved": [
-      "Ajuda/comandos incluem piadas"
+      "APK passa a acompanhar sempre a mesma versão da interface em cada release",
+      "Feedback no app quando falha a sincronização de lembretes push"
     ],
     "fixed": [
-      "Conquista de primeira piada passa a ser desbloqueada ao usar o comando"
+      "Marcação de lembrete/hábito disparado compatível (app/servidor/worker) para evitar notificação duplicada",
+      "Limpeza de histórico antigo de lembretes disparados no push"
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"

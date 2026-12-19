@@ -25,6 +25,7 @@ Assistente virtual completa (em português) com painel do dia, conversa contextu
 - **Personalização**: nome, apelido, foto de perfil, aniversário (com descoberta automática do signo), bio, tom da assistente (amigável/direta/motivacional), tema claro/escuro, tamanho do texto, cor de destaque e voz (TTS).
 - **Perfil e jornada**: aba *Perfil* com seus dados, foto (ou iniciais), interesses, metas com progresso, estatísticas de uso, gráfico dos últimos 7 dias, sequência de dias usando a Luna e uma seção "Sobre a Luna".
 - **Luna usa seu perfil**: com o botão "Usar meu perfil nas respostas" ligado, ela usa seu apelido, signo, aniversário, interesses e metas nas respostas, nas sugestões de música e nos conselhos (você pode desligar quando quiser).
+- **Piadas**: peça "me conta uma piada" ou use `/piada` para receber uma piada leve.
 - **Onboarding**: primeiro uso com nome e signo, editável depois em Configurações.
 - **Tags personalizadas**: crie, renome e exclua tags; elas valem para notas e tarefas e alimentam os filtros e as sugestões.
 - **Backup automático local**: pontos de restauração automáticos (até 5) que você pode criar na hora, restaurar ou excluir; a Luna também lembra de exportar uma cópia.
@@ -38,6 +39,7 @@ Assistente virtual completa (em português) com painel do dia, conversa contextu
 | Comando | Exemplo |
 | --- | --- |
 | Conselho | "me dê um conselho sobre amor" |
+| Piada | "me conta uma piada" / "/piada" |
 | Anotar | "anotar comprar leite #casa" |
 | Tarefa | "tarefa pagar conta amanhã alta prioridade" |
 | Tarefa recorrente | "tarefa revisar anotações toda segunda" |
@@ -77,8 +79,9 @@ Depois abra no navegador: `http://localhost:8765`
 5. Daqui em diante as atualizações chegam sozinhas: ao abrir o app aparece **"Nova versão disponível — toque aqui para atualizar"** e basta tocar no aviso.
 
 ## APK oficial (GitHub Releases)
-O arquivo `luna-<versão>.apk` (por exemplo, `luna-2.0.0.apk`) está anexado às releases que trazem mudanças nativas. Releases somente de interface, como a `v2.3.0`, são publicadas pelo GitHub Pages e não exigem outro APK. O APK é uma casca simples (WebView) que carrega a PWA publicada, então:
-- **Atualiza junto com a PWA**: não precisa baixar APK a cada versão nova.
+O arquivo `luna-debug.apk` é anexado a **toda release** (cada versão da interface tem um APK correspondente). O APK é uma casca simples (WebView) que carrega a PWA publicada, então:
+- **Sempre junto da interface**: a cada nova versão, a release inclui APK + atualização da PWA.
+- **Atualiza junto com a PWA**: quando possível, o conteúdo web também atualiza dentro do app.
 - **Offline**: usa a cópia embutida no APK quando não há internet.
 - Assinatura: chave de debug mantida em `~/.config/.android/luna-debug.keystore` (fora do repositório) — **todas** as versões do APK usam a mesma chave, então atualizam por cima sem conflito.
 

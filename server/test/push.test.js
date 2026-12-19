@@ -48,3 +48,54 @@ test('zonedParts devolve as partes da data no fuso', () => {
   assert.equal(p.hour, 9);
   assert.equal(p.minute, 0);
 });
+
+test('mark-fired aceita formato antigo id/date/time (compat) e formato key', async () => {
+  const { spawn } = require('node:child_process');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const http = require('node:http');
+
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'luna-push-test-'));
+  const port = 18787;
+  const child = spawn(process.execPath, ['server/server.js'], {
+    cwd: path.join(__dirname, '..', '..'),
+    env: { ...process.env, PORT: String(port), LUNA_PUSH_DATA_DIR: dataDir },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  const waitReady = () => new Promise((resolve, reject) => {
+    let out = '';
+    const timer = setTimeout(() => reject(new Error('server timeout: ' + out)), 5000);
+    child.stdout.on('data', (d) => { out += d.toString(); if (out.includes('ouvindo')) { clearTimeout(timer); resolve(out); } });
+    child.stderr.on('data', (d) => { out += d.toString(); });
+    child.on('exit', (code) => { clearTimeout(timer); reject(new Error('server exited ' + code + ': ' + out)); });
+  });
+
+  const req = (method, p, body) => new Promise((resolve, reject) => {
+    const data = body ? JSON.stringify(body) : '';
+    const r = http.request({ hostname: '127.0.0.1', port, path: p, method, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } }, (res) => {
+      let buf = ''; res.on('data', c => buf += c); res.on('end', () => resolve({ status: res.statusCode, body: buf ? JSON.parse(buf) : null }));
+    });
+    r.on('error', reject);
+    r.write(data); r.end();
+  });
+
+  try {
+    await waitReady();
+    await req('POST', '/api/reminders', { deviceId: 'dev1', timezone: 'America/Sao_Paulo', items: [{ id: 'r1', time: '09:00', date: '2026-12-20', text: 'Oi', enabled: true }] });
+    const r1 = await req('POST', '/api/mark-fired', { deviceId: 'dev1', id: 'r1', date: '2026-12-20', time: '09:00' });
+    assert.equal(r1.body.ok, true);
+
+    const r2 = await req('POST', '/api/mark-fired', { deviceId: 'dev1', key: 'habit-h1@2026-12-20' });
+    assert.equal(r2.body.ok, true);
+
+    const saved = JSON.parse(fs.readFileSync(path.join(dataDir, 'reminders.json'), 'utf8'));
+    assert.ok(saved.dev1.fired['r1@2026-12-20 09:00']);
+    assert.ok(saved.dev1.fired['habit-h1@2026-12-20']);
+  } finally {
+    child.kill('SIGTERM');
+    await new Promise((r) => child.on('exit', r));
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});

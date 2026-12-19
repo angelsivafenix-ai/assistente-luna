@@ -25,6 +25,20 @@
 import { encryptPayload, createVapidJwt, importVapidKeys, toB64Url } from './crypto.js';
 import { zonedParts, zonedToUtc, dayKeyIn, parseHM } from './datetime.js';
 
+function pruneFired(data, now = Date.now(), maxAgeMs = 30 * 24 * 60 * 60 * 1000) {
+  const fired = data && data.fired;
+  if (!fired || typeof fired !== 'object') return false;
+  let changed = false;
+  for (const [key, value] of Object.entries(fired)) {
+    const ts = Date.parse(String(value || ''));
+    if (!Number.isFinite(ts) || (now - ts) > maxAgeMs) {
+      delete fired[key];
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 const ADMIN_TOKEN = 'luna-admin';
 const MAX_BODY = 256 * 1024;
 
@@ -153,6 +167,7 @@ async function fireDueReminders(env, now = new Date()) {
     const items = Array.isArray(data.items) ? data.items : [];
     const firedMap = data.fired || (data.fired = {});
     const jobs = [];
+    let changed = pruneFired(data, now.getTime());
 
     for (const rem of items) {
       if (!rem || rem.enabled === false) continue;
@@ -176,12 +191,13 @@ async function fireDueReminders(env, now = new Date()) {
 
       firedMap[key] = new Date().toISOString();
       fired++;
+      changed = true;
       // atrasado há mais de 24h -> marca como entregue sem notificar
       if (now.getTime() - fireAt.getTime() > 24 * 60 * 60 * 1000) continue;
       jobs.push(rem);
     }
 
-    if (fired) await env.LUNA_DATA.put(`rem:${deviceId}`, JSON.stringify(data));
+    if (changed) await env.LUNA_DATA.put(`rem:${deviceId}`, JSON.stringify(data));
 
     for (const rem of jobs) {
       const result = await sendToDevice(env, deviceId, {

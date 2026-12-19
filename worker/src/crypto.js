@@ -18,6 +18,8 @@
    ========================================== */
 
 const TE = new TextEncoder();
+const crypto = globalThis.crypto || (await import('node:crypto')).webcrypto;
+const crypto = globalThis.crypto;
 
 export function toB64Url(bytes) {
   let s = '';
