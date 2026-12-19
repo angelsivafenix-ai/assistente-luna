@@ -1,15 +1,16 @@
 {
-  "version": "2.6.15",
+  "version": "2.6.16",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.15: service worker mais seguro (notificacoes so abrem a mesma origem) e melhor offline (app shell em vez de pagina em branco).",
+  "releaseNotes": "Luna 2.6.16: no APK, o conselho compartilhado abre o menu nativo do Android (WhatsApp, Instagram, Google Fotos etc.). Importante: instale este APK para o compartilhamento nativo funcionar.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [],
-    "improved": [
-      "Clique em notificacao push so abre URLs da mesma origem",
-      "Navegacao offline devolve o app cacheado em vez de pagina em branco"
+    "added": [
+      "Compartilhamento de conselho pelo menu nativo do Android no APK"
     ],
-    "fixed": []
+    "improved": [],
+    "fixed": [
+      "Conselho compartilhado no APK nao abria mais o seletor de apps e nao era salvo"
+    ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
