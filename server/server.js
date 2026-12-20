@@ -18,7 +18,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const webpush = require('web-push');
-const { zonedParts, zonedToUtc, dayKeyIn, parseHM } = require('./datetime.js');
+// Núcleo compartilhado com o worker Cloudflare (fonte única da regra de disparo).
+const { dayKeyIn, pruneFired, computeDueReminders } = require('../shared/luna-core.cjs');
 
 // Os dados ficam fora do repositório para sobreviver a git pull / reinícios
 const DATA_DIR = process.env.LUNA_PUSH_DATA_DIR || path.join(os.homedir(), '.config', 'luna-push');
@@ -70,22 +71,8 @@ let reminders = readJson(REMINDERS_FILE, {});   // deviceId -> { timezone, items
 const saveSubs = () => writeJson(SUBS_FILE, subscriptions);
 const saveRem = () => writeJson(REMINDERS_FILE, reminders);
 
-function pruneFired(data, now = Date.now(), maxAgeMs = 30 * 24 * 60 * 60 * 1000) {
-  const fired = data && data.fired;
-  if (!fired || typeof fired !== 'object') return false;
-  let changed = false;
-  for (const [key, value] of Object.entries(fired)) {
-    const ts = Date.parse(String(value || ''));
-    if (!Number.isFinite(ts) || (now - ts) > maxAgeMs) {
-      delete fired[key];
-      changed = true;
-    }
-  }
-  return changed;
-}
-
 // ---------- Helpers de data/fuso ----------
-// (implementados em datetime.js — compartilhados com os testes)
+// (zonedParts/zonedToUtc/dayKeyIn/parseHM e pruneFired vêm de shared/luna-core.cjs)
 
 // ---------- Envio de push ----------
 function sendPush(deviceId, payload, opts = {}) {
@@ -121,43 +108,18 @@ function notifyAll(payload, opts) {
 function fireDueReminders() {
   const now = new Date();
   const jobs = [];
-  let pruned = false;
+  let changed = false;
   for (const [deviceId, data] of Object.entries(reminders)) {
     const tz = data.timezone || 'UTC';
-    const items = Array.isArray(data.items) ? data.items : [];
     const fired = data.fired || (data.fired = {});
-    if (pruneFired(data, now.getTime())) pruned = true;
-    for (const rem of items) {
-      if (!rem || rem.enabled === false) continue;
-      const hm = parseHM(rem.time);
-      if (!hm) continue;
-      let fireAt;
-      let key;
-      if (rem.date) {
-        const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rem.date);
-        if (!dm) continue;
-        fireAt = zonedToUtc(+dm[1], +dm[2], +dm[3], hm.hour, hm.minute, tz);
-        key = `${rem.id}@${rem.date} ${rem.time}`;
-      } else {
-        const p = zonedParts(now, tz);
-        fireAt = zonedToUtc(p.year, p.month, p.day, hm.hour, hm.minute, tz);
-        key = `${rem.id}@${dayKeyIn(now, tz)}`;
-      }
-      if (now < fireAt) continue;
-      if (fired[key]) continue;
-      // atrasado há mais de 24h -> marca como entregue sem notificar
-      const lateMs = now - fireAt;
-      fired[key] = new Date().toISOString();
-      if (lateMs > 24 * 60 * 60 * 1000) continue;
-      jobs.push({ deviceId, rem, key });
-    }
+    if (pruneFired(data, now.getTime())) changed = true;
+    // Regra de disparo única (compartilhada com o worker Cloudflare).
+    const due = computeDueReminders(data.items, fired, now, tz);
+    if (due.changed) changed = true;
+    for (const rem of due.jobs) jobs.push({ deviceId, rem });
     reminders[deviceId] = data;
   }
-  if (!jobs.length) {
-    if (pruned) saveRem();
-    return;
-  }
-  saveRem();
+  if (changed) saveRem();
   for (const job of jobs) {
     const text = job.rem.text || 'Lembrete da Luna';
     sendPush(job.deviceId, {

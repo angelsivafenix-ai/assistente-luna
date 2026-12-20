@@ -23,21 +23,11 @@
    ========================================== */
 
 import { encryptPayload, createVapidJwt, importVapidKeys, toB64Url } from './crypto.js';
-import { zonedParts, zonedToUtc, dayKeyIn, parseHM } from './datetime.js';
+// Núcleo compartilhado com o servidor Node (fonte única da regra de disparo).
+// .cjs = CommonJS, empacotado pelo wrangler/esbuild junto com o worker.
+import lunaCore from '../../shared/luna-core.cjs';
 
-function pruneFired(data, now = Date.now(), maxAgeMs = 30 * 24 * 60 * 60 * 1000) {
-  const fired = data && data.fired;
-  if (!fired || typeof fired !== 'object') return false;
-  let changed = false;
-  for (const [key, value] of Object.entries(fired)) {
-    const ts = Date.parse(String(value || ''));
-    if (!Number.isFinite(ts) || (now - ts) > maxAgeMs) {
-      delete fired[key];
-      changed = true;
-    }
-  }
-  return changed;
-}
+const { dayKeyIn, pruneFired, computeDueReminders } = lunaCore;
 
 const DEFAULT_ADMIN_TOKEN = 'luna-admin';
 const MAX_BODY = 256 * 1024;
@@ -164,42 +154,17 @@ async function fireDueReminders(env, now = new Date()) {
     try { data = JSON.parse(raw); } catch { continue; }
 
     const tz = data.timezone || 'UTC';
-    const items = Array.isArray(data.items) ? data.items : [];
     const firedMap = data.fired || (data.fired = {});
-    const jobs = [];
     let changed = pruneFired(data, now.getTime());
 
-    for (const rem of items) {
-      if (!rem || rem.enabled === false) continue;
-      const hm = parseHM(rem.time);
-      if (!hm) continue;
-
-      let fireAt;
-      let key;
-      if (rem.date) {
-        const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(rem.date);
-        if (!dm) continue;
-        fireAt = zonedToUtc(+dm[1], +dm[2], +dm[3], hm.hour, hm.minute, tz);
-        key = `${rem.id}@${rem.date} ${rem.time}`;
-      } else {
-        const p = zonedParts(now, tz);
-        fireAt = zonedToUtc(p.year, p.month, p.day, hm.hour, hm.minute, tz);
-        key = `${rem.id}@${dayKeyIn(now, tz)}`;
-      }
-      if (now < fireAt) continue;
-      if (firedMap[key]) continue;
-
-      firedMap[key] = new Date().toISOString();
-      fired++;
-      changed = true;
-      // atrasado há mais de 24h -> marca como entregue sem notificar
-      if (now.getTime() - fireAt.getTime() > 24 * 60 * 60 * 1000) continue;
-      jobs.push(rem);
-    }
+    // Regra de disparo única (compartilhada com o servidor Node).
+    const due = computeDueReminders(data.items, firedMap, now, tz);
+    if (due.changed) changed = true;
+    fired += due.marked;
 
     if (changed) await env.LUNA_DATA.put(`rem:${deviceId}`, JSON.stringify(data));
 
-    for (const rem of jobs) {
+    for (const rem of due.jobs) {
       const result = await sendToDevice(env, deviceId, {
         title: 'Luna 🌙',
         body: rem.text || 'Lembrete da Luna',
