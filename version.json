@@ -1,14 +1,16 @@
 {
-  "version": "2.6.19",
+  "version": "2.6.20",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.19: se algo der errado, o app agora avisa (com opção de recarregar) em vez de falhar em silêncio.",
+  "releaseNotes": "Luna 2.6.20: as estatísticas do perfil agora são traduzidas (inglês/espanhol). Antes ficavam presas em português.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [
-      "Aviso quando ocorre um erro inesperado, com opção de recarregar"
+    "added": [],
+    "improved": [
+      "Estatísticas do perfil traduzidas conforme o idioma da interface"
     ],
-    "improved": [],
-    "fixed": []
+    "fixed": [
+      "Estatísticas apareciam em português fixo para quem usa inglês/espanhol"
+    ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
