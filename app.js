@@ -124,7 +124,7 @@
       openTasks: 'tarefas abertas',
       doneTasks: 'tarefas concluídas',
       moods: 'registros de humor',
-      reminders: 'lembretes ativos',
+      remindersActive: 'lembretes ativos',
       favorites: 'conselhos salvos',
       goalsDone: 'metas concluídas',
       streak: 'dias seguidos',
@@ -296,7 +296,7 @@
       openTasks: 'open tasks',
       doneTasks: 'completed tasks',
       moods: 'mood records',
-      reminders: 'active reminders',
+      remindersActive: 'active reminders',
       favorites: 'saved advice',
       goalsDone: 'completed goals',
       streak: 'consecutive days',
@@ -467,7 +467,7 @@
       openTasks: 'tareas abiertas',
       doneTasks: 'tareas completadas',
       moods: 'registros de ánimo',
-      reminders: 'recordatorios activos',
+      remindersActive: 'recordatorios activos',
       favorites: 'consejos guardados',
       goalsDone: 'metas completadas',
       streak: 'días seguidos',
@@ -6511,16 +6511,16 @@ const PIADAS = {
     const goals = profileGoals();
     const goalsDone = goals.filter(g => g.progress >= 100).length;
     const items = [
-      { value: userMsgs, label: 'mensagens suas' },
-      { value: state.notes.length, label: 'anotações' },
-      { value: openTasks, label: 'tarefas abertas' },
-      { value: doneTasks, label: 'tarefas concluídas' },
-      { value: state.moods.length, label: 'registros de humor' },
-      { value: activeReminders, label: 'lembretes ativos' },
-      { value: state.favorites.length, label: 'conselhos salvos' },
-      { value: goalsDone, label: 'metas concluídas' },
-      { value: computeStreak(), label: 'dias seguidos' },
-      { value: profileDaysWithLuna(), label: 'dias com a Luna' }
+      { value: userMsgs, label: t('msgs') },
+      { value: state.notes.length, label: t('notes') },
+      { value: openTasks, label: t('openTasks') },
+      { value: doneTasks, label: t('doneTasks') },
+      { value: state.moods.length, label: t('moods') },
+      { value: activeReminders, label: t('remindersActive') },
+      { value: state.favorites.length, label: t('favorites') },
+      { value: goalsDone, label: t('goalsDone') },
+      { value: computeStreak(), label: t('streak') },
+      { value: profileDaysWithLuna(), label: t('stats') }
     ];
     profileStats.innerHTML = items.map(item => `
       <div class="profile-stat">
