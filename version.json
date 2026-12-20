@@ -1,14 +1,14 @@
 {
-  "version": "2.6.18",
+  "version": "2.6.19",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.18: no APK, os avisos e as edicoes voltam a funcionar — excluir nota/tarefa/lembrete/tag, limpar conversa e editar agora abrem dialogos nativos do Android.",
+  "releaseNotes": "Luna 2.6.19: se algo der errado, o app agora avisa (com opção de recarregar) em vez de falhar em silêncio.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [],
+    "added": [
+      "Aviso quando ocorre um erro inesperado, com opção de recarregar"
+    ],
     "improved": [],
-    "fixed": [
-      "Corrigido: acoes de excluir/editar falhavam silenciosamente no APK (confirm/prompt sem tratamento no WebView)"
-    ]
+    "fixed": []
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
