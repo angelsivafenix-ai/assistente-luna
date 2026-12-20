@@ -224,6 +224,41 @@ test('apk: atualiza por dentro do app sem salvar APK na pasta Downloads', async 
   assert.match(doc.querySelector('#toast').textContent, /Instalar/);
 });
 
+test('segurança: conteúdo do usuário é escapado (notas, tarefas e chat sem XSS)', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  const payload = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
+
+  doc.querySelector('#noteInput').value = payload;
+  doc.querySelector('#addNoteBtn').click();
+  await sleep(120);
+
+  doc.querySelector('#taskInput').value = payload;
+  doc.querySelector('#addTaskBtn').click();
+  await sleep(120);
+
+  await ask(w, payload);
+
+  doc.querySelector('.nav-item[data-view="notes"]').click();
+  await sleep(80);
+  doc.querySelector('.nav-item[data-view="tasks"]').click();
+  await sleep(80);
+
+  // O payload nunca pode virar elemento HTML de verdade...
+  assert.equal(w.__xss, undefined, 'onerror/onload não podem disparar');
+  assert.equal(doc.querySelectorAll('.note-text img, .note-text script').length, 0, 'nota: payload não pode virar elemento');
+  assert.equal(doc.querySelectorAll('.task-text img, .task-text script').length, 0, 'tarefa: payload não pode virar elemento');
+  assert.equal(doc.querySelectorAll('.msg-bubble img, .msg-bubble script').length, 0, 'chat: payload não pode virar elemento');
+
+  // ...e deve aparecer como texto literal (escaped).
+  const noteText = doc.querySelector('.note-text');
+  assert.ok(noteText && noteText.textContent.includes('<img src=x'), 'nota: payload deve aparecer como texto escapado');
+});
+
 test('detecção de humor respeita negação', async (t) => {
   const w = await ready(t);
   let r = await ask(w, 'não estou bem');
