@@ -8631,6 +8631,32 @@ const PIADAS = {
     }
   }
 
+  // ---------- Rede de segurança: erros não tratados ----------
+  // Se algo lançar um erro inesperado (fora dos try/catch existentes), avisamos
+  // o usuário com a opção de recarregar, em vez de falhar em silêncio. O aviso
+  // é throttled para não repetir em loop, e o próprio handler nunca lança.
+  let lastGlobalErrorAt = 0;
+  function handleGlobalError(err, source) {
+    try {
+      console.error('[Luna] erro não tratado (' + source + '):', err);
+      const now = Date.now();
+      if (now - lastGlobalErrorAt < 5000) return; // evita spam/loop
+      lastGlobalErrorAt = now;
+      if (typeof showToast === 'function') {
+        showToast('Algo deu errado. Toque em Recarregar para tentar de novo.', {
+          label: 'Recarregar',
+          onClick: () => { try { location.reload(); } catch (e) { /* ignore */ } }
+        });
+      }
+    } catch (e) { /* o handler nunca pode lançar */ }
+  }
+  window.addEventListener('error', (e) => {
+    handleGlobalError((e && (e.error || e.message)) || 'erro', 'error');
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    handleGlobalError((e && e.reason) || 'promessa rejeitada', 'unhandledrejection');
+  });
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {

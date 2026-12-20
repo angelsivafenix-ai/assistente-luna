@@ -259,6 +259,19 @@ test('segurança: conteúdo do usuário é escapado (notas, tarefas e chat sem X
   assert.ok(noteText && noteText.textContent.includes('<img src=x'), 'nota: payload deve aparecer como texto escapado');
 });
 
+test('rede de segurança: erro não tratado avisa o usuário com opção de recarregar', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+
+  const event = new w.ErrorEvent('error', { message: 'boom', error: new Error('boom') });
+  w.dispatchEvent(event);
+  await sleep(60);
+
+  const toast = doc.querySelector('#toast');
+  assert.match(toast.textContent, /Algo deu errado/, 'deve avisar sobre o erro');
+  assert.ok(toast.classList.contains('actionable'), 'deve oferecer a ação de recarregar');
+});
+
 test('detecção de humor respeita negação', async (t) => {
   const w = await ready(t);
   let r = await ask(w, 'não estou bem');
