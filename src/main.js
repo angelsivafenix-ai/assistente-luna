@@ -8,7 +8,7 @@ import { CATEGORY_LABELS } from './data/categoryLabels.js';
 import { CONQUISTAS } from './data/achievements.js';
   'use strict';
 
-  const APP_VERSION = '2.6.20';
+  const APP_VERSION = '2.6.21';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 

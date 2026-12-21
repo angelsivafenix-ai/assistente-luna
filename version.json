@@ -1,16 +1,14 @@
 {
-  "version": "2.6.20",
+  "version": "2.6.21",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.20: as estatísticas do perfil agora são traduzidas (inglês/espanhol). Antes ficavam presas em português.",
+  "releaseNotes": "Luna 2.6.21: refatoracao interna — codigo-fonte modularizado em src/ (app.js gerado por build). O app continua igual; sem mudancas visiveis.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [],
     "improved": [
-      "Estatísticas do perfil traduzidas conforme o idioma da interface"
+      "Codigo-fonte modularizado em src/; app.js agora e gerado por build (esbuild)"
     ],
-    "fixed": [
-      "Estatísticas apareciam em português fixo para quem usa inglês/espanhol"
-    ]
+    "fixed": []
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
