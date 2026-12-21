@@ -5,10 +5,12 @@
   "description": "Luna 2.0 — assistente virtual (PWA) em português, funciona offline",
   "scripts": {
     "check": "node --check app.js && node --check sw.js",
+    "build": "esbuild src/main.js --bundle --format=iife --charset=utf8 --outfile=app.js",
     "test": "node --test tests/",
     "bump": "node scripts/bump-version.js"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "jsdom": "^22.1.0"
   }
 }

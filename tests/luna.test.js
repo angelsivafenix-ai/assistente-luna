@@ -8,7 +8,7 @@ const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const appjs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
 
-const WEB_VERSION = (appjs.match(/const APP_VERSION = '([^']+)'/) || [])[1];
+const WEB_VERSION = (appjs.match(/(?:const|var|let) APP_VERSION = ['\"]([^'\"]+)['\"]/) || [])[1];
 assert.ok(WEB_VERSION, 'APP_VERSION deve existir no app.js');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
