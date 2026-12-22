@@ -10,6 +10,8 @@ import { ZODIAC, ELEMENT_LABELS, QUALITY_LABELS, MOON_PHASES } from './data/zodi
 import { TODAY_MOOD_OPTIONS, MOOD_MESSAGES } from './data/mood.js';
 import { HOROSCOPE_MESSAGES, HOROSCOPE_BY_AREA, HOROSCOPE_DAILY_EXTRA } from './data/horoscope.js';
 import { ADVICE, CATEGORY_TIPS, ADVICE_OF_THE_DAY, COMFORT_RESPONSES } from './data/advice.js';
+import { INTEREST_SUGGESTIONS, INTEREST_TIPS } from './data/profile.js';
+import { SLASH_COMMANDS } from './data/commands.js';
   'use strict';
 
   const APP_VERSION = '2.6.21';
@@ -3256,26 +3258,6 @@ import { ADVICE, CATEGORY_TIPS, ADVICE_OF_THE_DAY, COMFORT_RESPONSES } from './d
     speakText(text);
   }
 
-  const SLASH_COMMANDS = [
-    { command: '/hoje', label: 'Abrir minha tela de hoje', description: 'Resumo do dia, tarefas, hábitos e timer' },
-    { command: '/tarefas', label: 'Mostrar tarefas', description: 'Lista as tarefas pendentes' },
-    { command: '/notas', label: 'Mostrar anotações', description: 'Lista suas anotações recentes' },
-    { command: '/tarefa ', label: 'Criar tarefa', description: 'Ex.: /tarefa estudar 30 minutos' },
-    { command: '/anotar ', label: 'Criar anotação', description: 'Ex.: /anotar comprar leite' },
-    { command: '/lembrar ', label: 'Criar lembrete', description: 'Ex.: /lembrar amanhã às 8h de beber água' },
-    { command: '/conselho', label: 'Pedir um conselho', description: 'Conselho com ou sem tema' },
-    { command: '/musica', label: 'Música do dia', description: 'Sugestão musical do dia' },
-    { command: '/piada', label: 'Contar uma piada', description: 'Uma piada leve para melhorar o humor' },
-    { command: '/horoscopo', label: 'Meu horóscopo', description: 'Horóscopo do seu signo' },
-    { command: '/checkin', label: 'Fazer check-in', description: 'Registrar humor, energia e sono' },
-    { command: '/habitos', label: 'Ver hábitos', description: 'Marcar hábito e ver sequência' },
-    { command: '/timer', label: 'Iniciar timer de foco', description: 'Ex.: /timer 25' },
-    { command: '/buscar', label: 'Buscar em tudo', description: 'Abrir a busca global' },
-    { command: '/perfil', label: 'Ver meu perfil', description: 'Resumo do seu perfil na Luna' },
-    { command: '/backup', label: 'Exportar backup', description: 'Salvar uma cópia dos dados' },
-    { command: '/diagnostico', label: 'Abrir diagnóstico', description: 'Verificar versão, permissões e estado do app' },
-    { command: '/ajuda', label: 'Mostrar ajuda', description: 'Lista de comandos disponíveis' }
-  ];
 
   function renderSlashMenu(query = '') {
     if (!slashMenu) return;
@@ -5785,30 +5767,8 @@ import { ADVICE, CATEGORY_TIPS, ADVICE_OF_THE_DAY, COMFORT_RESPONSES } from './d
   }
 
   // ---------- Perfil 2.0: interesses, metas, jornada e personalização ----------
-  const INTEREST_SUGGESTIONS = [
-    'música', 'leitura', 'cinema', 'séries', 'treino', 'corrida', 'yoga', 'meditação',
-    'viagem', 'culinária', 'games', 'fotografia', 'tecnologia', 'arte', 'natureza',
-    'pets', 'família', 'amigos', 'dinheiro', 'estudos', 'caminhada', 'dança', 'café', 'plantas'
-  ];
 
   // Dicas leves que combinam com o interesse escolhido
-  const INTEREST_TIPS = [
-    { keys: ['musica', 'cantor', 'canta', 'banda', 'rock', 'pop', 'sertanejo', 'forro', 'mpb', 'samba', 'pagode', 'bossa', 'trap', 'funk', 'reggae', 'classico', 'soul'], categories: ['vida', 'ansiedade', 'motivacao'], tip: 'Que tal ouvir uma música que combine com o seu gosto?' },
-    { keys: ['leitura', 'livro', 'ler', 'resenha', 'poesia'], categories: ['estudos', 'vida'], tip: 'Uma página de leitura já muda o ritmo do dia.' },
-    { keys: ['treino', 'academia', 'musculacao', 'exercicio', 'corrida', 'caminhada', 'esporte', 'yoga', 'pilates', 'natacao'], categories: ['saude', 'motivacao', 'ansiedade'], tip: 'Um movimento de 10 minutos já conta como progresso.' },
-    { keys: ['viagem', 'turismo', 'passeio', 'rota'], categories: ['vida', 'motivacao'], tip: 'Planejar um passeio curto por aqui já vale.' },
-    { keys: ['culinaria', 'cozinhar', 'cozinha', 'receita', 'comida', 'bolo'], categories: ['vida', 'saude'], tip: 'Uma receita nova pode ser o plano da semana.' },
-    { keys: ['game', 'games', 'jogo', 'jogar', 'videogame'], categories: ['vida'], tip: 'Uma partida rápida também pode ajudar a relaxar.' },
-    { keys: ['serie', 'filme', 'cinema', 'netflix'], categories: ['vida'], tip: 'Um episódio curtinho pode adoçar o dia.' },
-    { keys: ['planta', 'plantas', 'jardim', 'natureza', 'praia', 'parque'], categories: ['vida', 'ansiedade', 'saude'], tip: 'Um pouco de verde faz bem para a cabeça.' },
-    { keys: ['familia', 'filho', 'filha', 'pai', 'mae', 'amigo', 'amigos'], categories: ['familia', 'relacionamentos', 'vida'], tip: 'Um carinho para alguém que você gosta também alimenta você.' },
-    { keys: ['dinheiro', 'financas', 'economia'], categories: ['financas', 'organizacao'], tip: 'Um passo pequeno no orçamento já muda o mês.' },
-    { keys: ['estudos', 'estudar', 'curso', 'aprender'], categories: ['estudos', 'trabalho', 'motivacao'], tip: 'Meia hora de estudo focado rende mais que duas horas dispersas.' },
-    { keys: ['meditacao', 'yoga', 'respirar', 'calma'], categories: ['ansiedade', 'saude', 'vida'], tip: 'Um minuto de respiração agora já muda o tom do dia.' },
-    { keys: ['tecnologia', 'programar', 'codigo', 'computador'], categories: ['trabalho', 'estudos', 'motivacao'], tip: 'Uma ideia nova de projeto pode render bons dias.' },
-    { keys: ['arte', 'desenho', 'desenhar', 'pintura', 'fotografia'], categories: ['vida', 'motivacao', 'ansiedade'], tip: 'Criar alguma coisa hoje dá um eixo pro dia.' },
-    { keys: ['pets', 'cachorro', 'gato'], categories: ['vida', 'ansiedade'], tip: 'Um carinho do seu pet já melhora o humor na hora.' }
-  ];
 
   function profileInterests() {
     return sanitizeInterests(state.settings.interests);
