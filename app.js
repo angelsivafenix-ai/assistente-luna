@@ -1027,6 +1027,11 @@
     { title: "Vem Dançar", artist: "MC Joao", vibe: "pagode", msg: "Não tem erro: a melhor música é a que faz você levantar.", url: "https://www.youtube.com/watch?v=V3mD4nç4r" }
   ].filter((m) => m.title && m.artist && m.vibe && m.msg);
 
+  // src/data/constants.js
+  var REPEAT_TYPES = ["none", "daily", "weekdays", "weekly", "monthly"];
+  var WEEKDAY_NAMES = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  var BIRTH_MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
   // src/main.js
   var APP_VERSION = "2.6.21";
   var REPO_RELEASES_URL = "https://github.com/angelsivafenix-ai/assistente-luna/releases";
@@ -1884,8 +1889,6 @@
     const mm = String(Math.min(59, parseInt(m[2] || "0", 10))).padStart(2, "0");
     return `${hh}:${mm}`;
   }
-  var REPEAT_TYPES = ["none", "daily", "weekdays", "weekly", "monthly"];
-  var WEEKDAY_NAMES = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
   function sanitizeRepeatType(value) {
     const v = String(value || "none").toLowerCase();
     return REPEAT_TYPES.includes(v) ? v : "none";
@@ -6284,7 +6287,6 @@ _Para entretenimento e reflexão leve._`;
     if (installAppBtn) installAppBtn.style.display = "none";
     if (installAppBtnSettings) installAppBtnSettings.style.display = "none";
   }
-  var BIRTH_MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   function populateBirthdaySelects() {
     if (!profileBirthDay || !profileBirthMonth || !profileBirthYear) return;
     if (!profileBirthDay.options.length) {

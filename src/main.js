@@ -13,6 +13,7 @@ import { ADVICE, CATEGORY_TIPS, ADVICE_OF_THE_DAY, COMFORT_RESPONSES } from './d
 import { INTEREST_SUGGESTIONS, INTEREST_TIPS } from './data/profile.js';
 import { SLASH_COMMANDS } from './data/commands.js';
 import { MUSIC } from './data/music.js';
+import { REPEAT_TYPES, WEEKDAY_NAMES, BIRTH_MONTHS } from './data/constants.js';
   'use strict';
 
   const APP_VERSION = '2.6.21';
@@ -981,8 +982,6 @@ import { MUSIC } from './data/music.js';
     return `${hh}:${mm}`;
   }
 
-  const REPEAT_TYPES = ['none', 'daily', 'weekdays', 'weekly', 'monthly'];
-  const WEEKDAY_NAMES = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
   function sanitizeRepeatType(value) {
     const v = String(value || 'none').toLowerCase();
@@ -5419,7 +5418,6 @@ import { MUSIC } from './data/music.js';
 
 
   // ---------- Profile ----------
-  const BIRTH_MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
   function populateBirthdaySelects() {
     if (!profileBirthDay || !profileBirthMonth || !profileBirthYear) return;
