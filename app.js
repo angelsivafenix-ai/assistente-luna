@@ -1796,57 +1796,7 @@
     }
   };
 
-  // src/main.js
-  var APP_VERSION = "2.6.21";
-  var REPO_RELEASES_URL = "https://github.com/angelsivafenix-ai/assistente-luna/releases";
-  var LATEST_RELEASE_API = "https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest";
-  var $ = (sel, ctx = document) => ctx.querySelector(sel);
-  var $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
-  var currentLang = "pt";
-  function getLang() {
-    return currentLang;
-  }
-  function setLang(lang) {
-    if (I18N[lang]) {
-      currentLang = lang;
-      state.settings.language = lang;
-      saveState();
-    }
-  }
-  function t(key) {
-    const langStrings = I18N[currentLang] || I18N.pt;
-    return langStrings[key] || key;
-  }
-  function tCategory(category) {
-    const labels = CATEGORY_LABELS[currentLang] || CATEGORY_LABELS.pt;
-    return labels[category] || category;
-  }
-  function tTip(category) {
-    const tips = CATEGORY_TIPS[currentLang] || CATEGORY_TIPS.pt;
-    return tips[category] || "";
-  }
-  function applyTranslations() {
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-      const key = el.getAttribute("data-i18n");
-      if (key) el.textContent = t(key);
-    });
-    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
-      const key = el.getAttribute("data-i18n-placeholder");
-      if (key) el.placeholder = t(key);
-    });
-    document.querySelectorAll("[data-i18n-label]").forEach((el) => {
-      const key = el.getAttribute("data-i18n-label");
-      if (key) el.textContent = t(key);
-    });
-    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
-      const key = el.getAttribute("data-i18n-title");
-      if (key) el.title = t(key);
-    });
-    document.querySelectorAll("[data-i18n-hint]").forEach((el) => {
-      const key = el.getAttribute("data-i18n-hint");
-      if (key) el.textContent = t(key);
-    });
-  }
+  // src/storage.js
   var STORAGE_KEY = "luna_assistente_v1";
   var defaultState = () => ({
     settings: {
@@ -1903,8 +1853,6 @@
     timer: { endsAt: 0, label: "", notified: false },
     conquistas: []
   });
-  var state = loadState();
-  currentLang = state.settings.language || "pt";
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -1995,6 +1943,60 @@
       return defaultState();
     }
   }
+
+  // src/main.js
+  var APP_VERSION = "2.6.21";
+  var REPO_RELEASES_URL = "https://github.com/angelsivafenix-ai/assistente-luna/releases";
+  var LATEST_RELEASE_API = "https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest";
+  var $ = (sel, ctx = document) => ctx.querySelector(sel);
+  var $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+  var currentLang = "pt";
+  function getLang() {
+    return currentLang;
+  }
+  function setLang(lang) {
+    if (I18N[lang]) {
+      currentLang = lang;
+      state.settings.language = lang;
+      saveState();
+    }
+  }
+  function t(key) {
+    const langStrings = I18N[currentLang] || I18N.pt;
+    return langStrings[key] || key;
+  }
+  function tCategory(category) {
+    const labels = CATEGORY_LABELS[currentLang] || CATEGORY_LABELS.pt;
+    return labels[category] || category;
+  }
+  function tTip(category) {
+    const tips = CATEGORY_TIPS[currentLang] || CATEGORY_TIPS.pt;
+    return tips[category] || "";
+  }
+  function applyTranslations() {
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const key = el.getAttribute("data-i18n");
+      if (key) el.textContent = t(key);
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-placeholder");
+      if (key) el.placeholder = t(key);
+    });
+    document.querySelectorAll("[data-i18n-label]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-label");
+      if (key) el.textContent = t(key);
+    });
+    document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-title");
+      if (key) el.title = t(key);
+    });
+    document.querySelectorAll("[data-i18n-hint]").forEach((el) => {
+      const key = el.getAttribute("data-i18n-hint");
+      if (key) el.textContent = t(key);
+    });
+  }
+  var state = loadState();
+  currentLang = state.settings.language || "pt";
   var AUTO_BACKUP_LIMIT = 5;
   var AUTO_BACKUP_MIN_MS = 5 * 60 * 1e3;
   var AUTO_BACKUP_MAX_MESSAGES = 120;
