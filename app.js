@@ -1032,12 +1032,7 @@
   var WEEKDAY_NAMES = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
   var BIRTH_MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-  // src/main.js
-  var APP_VERSION = "2.6.21";
-  var REPO_RELEASES_URL = "https://github.com/angelsivafenix-ai/assistente-luna/releases";
-  var LATEST_RELEASE_API = "https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest";
-  var $ = (sel, ctx = document) => ctx.querySelector(sel);
-  var $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
+  // src/utils.js
   var uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var nowISO = () => (/* @__PURE__ */ new Date()).toISOString();
   var escapeHtml = (str) => String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -1077,6 +1072,244 @@
     const after = idx + key.length >= text.length ? " " : text[idx + key.length];
     return !/[a-z0-9]/.test(before) && !/[a-z0-9]/.test(after);
   };
+  function extractTags(text) {
+    const tags = [];
+    const re = /#([\p{L}\p{N}_-]{2,20})/gu;
+    let m;
+    while (m = re.exec(String(text || ""))) tags.push(m[1].toLowerCase());
+    return Array.from(new Set(tags)).slice(0, 8);
+  }
+  function normalizeTagsInput(raw) {
+    return Array.from(new Set(
+      String(raw || "").split(",").map((t2) => t2.trim().replace(/^#/, "").toLowerCase()).filter((t2) => t2.length >= 2 && t2.length <= 20)
+    )).slice(0, 8);
+  }
+  function priorityWeight(p) {
+    return { alta: 3, media: 2, baixa: 1 }[p] || 2;
+  }
+  function priorityLabel(p) {
+    return { alta: "Alta", media: "Média", baixa: "Baixa" }[p] || "Média";
+  }
+  function sanitizeInterests(list) {
+    if (!Array.isArray(list)) return [];
+    return Array.from(new Set(
+      list.map((i) => String(i || "").trim().toLowerCase()).filter((i) => i.length >= 2 && i.length <= 24)
+    )).slice(0, 12);
+  }
+  function sanitizeGoals(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter((g) => g && typeof g === "object").map((g) => ({
+      id: String(g.id || uid()),
+      title: String(g.title || "").trim().slice(0, 60),
+      progress: Math.max(0, Math.min(100, parseInt(g.progress, 10) || 0)),
+      createdAt: g.createdAt || nowISO(),
+      doneAt: g.doneAt || ""
+    })).filter((g) => g.title);
+  }
+  function sanitizeCheckins(list) {
+    if (!Array.isArray(list)) return [];
+    const seenDates = /* @__PURE__ */ new Set();
+    return list.filter((c) => c && typeof c === "object").map((c) => {
+      let date = isValidDateStr(c.date) ? c.date : "";
+      if (!date) {
+        const fallback = new Date(c.time || Date.now());
+        if (!Number.isNaN(fallback.getTime())) date = dayKey(fallback);
+      }
+      return {
+        id: String(c.id || uid()),
+        date,
+        mood: String(c.mood || "").slice(0, 20),
+        energy: Math.max(0, Math.min(5, parseInt(c.energy, 10) || 0)),
+        sleep: Math.max(0, Math.min(24, parseFloat(c.sleep) || 0)),
+        gratitude: String(c.gratitude || "").slice(0, 240),
+        time: c.time || nowISO()
+      };
+    }).filter((c) => {
+      if (!c.date || seenDates.has(c.date)) return false;
+      seenDates.add(c.date);
+      return true;
+    }).slice(0, 120);
+  }
+  function sanitizeHabits(list) {
+    if (!Array.isArray(list)) return [];
+    return list.filter((h) => h && typeof h === "object").map((h) => ({
+      id: String(h.id || uid()),
+      title: String(h.title || "").trim().slice(0, 40),
+      icon: String(h.icon || "⭐").slice(0, 4),
+      reminderTime: /^\d{2}:\d{2}$/.test(h.reminderTime || "") ? h.reminderTime : "",
+      lastFired: h.lastFired || "",
+      createdAt: h.createdAt || nowISO(),
+      logs: h.logs && typeof h.logs === "object" ? h.logs : {}
+    })).filter((h) => h.title);
+  }
+  function stripDateWords(text) {
+    return String(text || "").replace(/(^|[^\p{L}])(amanh[ãa]|hoje)(?=$|[^\p{L}])/giu, "$1").replace(/\s+/g, " ").trim();
+  }
+  function formatDateShort(isoDate) {
+    if (!isoDate) return "";
+    const d = /* @__PURE__ */ new Date(isoDate + "T00:00:00");
+    if (Number.isNaN(d.getTime())) return isoDate;
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  }
+  function isValidDateStr(value) {
+    const v = String(value || "").trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    const d = /* @__PURE__ */ new Date(v + "T00:00:00");
+    return !Number.isNaN(d.getTime()) && dayKey(d) === v;
+  }
+  function normalizeTimeStr(value) {
+    const m = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return "";
+    const hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    if (hh > 23 || mm > 59) return "";
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  }
+  function isOverdue(due, done) {
+    if (!due || done) return false;
+    return due < dayKey(/* @__PURE__ */ new Date());
+  }
+  function isDueSoon(due, done) {
+    if (!due || done) return false;
+    const today = dayKey(/* @__PURE__ */ new Date());
+    const d = /* @__PURE__ */ new Date();
+    d.setDate(d.getDate() + 2);
+    const soon = dayKey(d);
+    return due >= today && due <= soon;
+  }
+  function parseDateFromText(n) {
+    const today = /* @__PURE__ */ new Date();
+    if (n.includes("hoje")) return dayKey(today);
+    if (n.includes("amanha")) {
+      const d = /* @__PURE__ */ new Date();
+      d.setDate(d.getDate() + 1);
+      return dayKey(d);
+    }
+    const m = n.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+    if (m) {
+      const dd = String(parseInt(m[1], 10)).padStart(2, "0");
+      const mm = String(parseInt(m[2], 10)).padStart(2, "0");
+      const yy = m[3] ? m[3].length === 2 ? "20" + m[3] : m[3] : String(today.getFullYear());
+      return `${yy}-${mm}-${dd}`;
+    }
+    return "";
+  }
+  function parseTimeFromText(n) {
+    const m = n.match(/(?:as|às)?\s*(\d{1,2})(?::|h)(\d{2})|\b(\d{1,2})\s*h\b/);
+    if (!m) return "";
+    const hh = String(Math.min(23, parseInt(m[1] || m[3], 10))).padStart(2, "0");
+    const mm = String(Math.min(59, parseInt(m[2] || "0", 10))).padStart(2, "0");
+    return `${hh}:${mm}`;
+  }
+  function sanitizeRepeatType(value) {
+    const v = String(value || "none").toLowerCase();
+    return REPEAT_TYPES.includes(v) ? v : "none";
+  }
+  function repeatLabel(task) {
+    const type = sanitizeRepeatType(task && task.repeatType);
+    if (type === "daily") return "Todo dia";
+    if (type === "weekdays") return "Dias úteis";
+    if (type === "monthly") return "Todo mês";
+    if (type === "weekly") {
+      const days = Array.isArray(task && task.repeatDays) ? task.repeatDays : [];
+      if (!days.length) return "Toda semana";
+      return days.map((d) => WEEKDAY_NAMES[d]).join(", ");
+    }
+    return "";
+  }
+  function repeatTypeFromPrompt(value) {
+    const n = normalize(value);
+    if (n.includes("todo dia")) return "daily";
+    if (n.includes("dias uteis")) return "weekdays";
+    if (n.includes("toda semana")) return "weekly";
+    if (n.includes("todo mes")) return "monthly";
+    if (n.includes("daily")) return "daily";
+    if (n.includes("weekdays")) return "weekdays";
+    if (n.includes("weekly")) return "weekly";
+    if (n.includes("monthly")) return "monthly";
+    return "none";
+  }
+  function repeatPromptLabel(type) {
+    return { none: "Não repetir", daily: "Todo dia", weekdays: "Dias úteis", weekly: "Toda semana", monthly: "Todo mês" }[sanitizeRepeatType(type)] || "Não repetir";
+  }
+  function parseRepeatFromText(n) {
+    const days = [];
+    WEEKDAY_NAMES.forEach((name2, index) => {
+      const short = name2.split("-")[0];
+      const normalizedName = normalize(name2);
+      const normalizedShort = normalize(short);
+      if (n.includes(normalizedName) || normalizedShort.length >= 4 && n.includes(normalizedShort)) days.push(index);
+    });
+    if (days.length) return { repeatType: "weekly", repeatDays: days };
+    if (n.includes("todo dia") || n.includes("todos os dias") || n.includes("diariamente")) return { repeatType: "daily", repeatDays: [] };
+    if (n.includes("dias uteis") || n.includes("de segunda a sexta") || n.includes("segunda a sexta")) return { repeatType: "weekdays", repeatDays: [] };
+    if (n.includes("toda semana") || n.includes("semanalmente") || n.includes("todo sabado") || n.includes("todo domingo")) return { repeatType: "weekly", repeatDays: [] };
+    if (n.includes("todo mes") || n.includes("mensalmente")) return { repeatType: "monthly", repeatDays: [] };
+    return { repeatType: "none", repeatDays: [] };
+  }
+  function stripRepeatWords(text) {
+    let out = String(text || "");
+    out = out.replace(/\b(todos os dias|diariamente|dias uteis|de segunda a sexta|segunda a sexta|toda semana|semanalmente|todo mes|mensalmente|todo dia)\b/gi, "");
+    WEEKDAY_NAMES.forEach((name2) => {
+      const escaped = name2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const short = name2.split("-")[0];
+      const escapedShort = short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      out = out.replace(new RegExp(`\\b(toda|todo|às?)\\s+${escaped}\\b`, "gi"), "");
+      out = out.replace(new RegExp(`\\b${escaped}\\b`, "gi"), "");
+      out = out.replace(new RegExp(`\\b(toda|todo|às?)\\s+${escapedShort}\\b`, "gi"), "");
+      out = out.replace(new RegExp(`\\b${escapedShort}\\b`, "gi"), "");
+    });
+    return out.replace(/\s{2,}/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "").trim();
+  }
+  function nextRecurringDate(task, fromDate) {
+    const type = sanitizeRepeatType(task && task.repeatType);
+    if (type === "none") return "";
+    const base = isValidDateStr(task && task.due) ? /* @__PURE__ */ new Date(`${task.due}T12:00:00`) : fromDate ? /* @__PURE__ */ new Date(`${fromDate}T12:00:00`) : /* @__PURE__ */ new Date();
+    if (fromDate && isValidDateStr(fromDate)) {
+      const todayDate = /* @__PURE__ */ new Date(`${fromDate}T12:00:00`);
+      if (todayDate > base) base.setTime(todayDate.getTime());
+    }
+    const date = new Date(base.getTime());
+    if (Number.isNaN(date.getTime())) return "";
+    if (type === "daily") {
+      date.setDate(date.getDate() + 1);
+      return dayKey(date);
+    }
+    if (type === "weekdays") {
+      do {
+        date.setDate(date.getDate() + 1);
+      } while (date.getDay() === 0 || date.getDay() === 6);
+      return dayKey(date);
+    }
+    if (type === "weekly") {
+      const wanted = Array.isArray(task.repeatDays) && task.repeatDays.length ? task.repeatDays : [date.getDay()];
+      for (let i = 1; i <= 14; i++) {
+        const candidate = new Date(base.getTime());
+        candidate.setDate(base.getDate() + i);
+        if (wanted.includes(candidate.getDay())) return dayKey(candidate);
+      }
+      return "";
+    }
+    if (type === "monthly") {
+      const anchorValue = isValidDateStr(task && task.recurrenceFrom) ? task.recurrenceFrom : dayKey(base);
+      const anchor = /* @__PURE__ */ new Date(`${anchorValue}T12:00:00`);
+      const targetYear = date.getFullYear();
+      const targetMonth = date.getMonth() + 1;
+      const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+      const targetDay = Math.min(anchor.getDate(), lastDay);
+      const next = new Date(targetYear, targetMonth, targetDay, 12);
+      if (Number.isNaN(next.getTime())) return "";
+      return dayKey(next);
+    }
+    return "";
+  }
+
+  // src/main.js
+  var APP_VERSION = "2.6.21";
+  var REPO_RELEASES_URL = "https://github.com/angelsivafenix-ai/assistente-luna/releases";
+  var LATEST_RELEASE_API = "https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest";
+  var $ = (sel, ctx = document) => ctx.querySelector(sel);
+  var $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
   var I18N = {
     pt: {
       // Perfil
@@ -1759,237 +1992,6 @@
     } catch (e) {
       return defaultState();
     }
-  }
-  function extractTags(text) {
-    const tags = [];
-    const re = /#([\p{L}\p{N}_-]{2,20})/gu;
-    let m;
-    while (m = re.exec(String(text || ""))) tags.push(m[1].toLowerCase());
-    return Array.from(new Set(tags)).slice(0, 8);
-  }
-  function normalizeTagsInput(raw) {
-    return Array.from(new Set(
-      String(raw || "").split(",").map((t2) => t2.trim().replace(/^#/, "").toLowerCase()).filter((t2) => t2.length >= 2 && t2.length <= 20)
-    )).slice(0, 8);
-  }
-  function priorityWeight(p) {
-    return { alta: 3, media: 2, baixa: 1 }[p] || 2;
-  }
-  function priorityLabel(p) {
-    return { alta: "Alta", media: "Média", baixa: "Baixa" }[p] || "Média";
-  }
-  function sanitizeInterests(list) {
-    if (!Array.isArray(list)) return [];
-    return Array.from(new Set(
-      list.map((i) => String(i || "").trim().toLowerCase()).filter((i) => i.length >= 2 && i.length <= 24)
-    )).slice(0, 12);
-  }
-  function sanitizeGoals(list) {
-    if (!Array.isArray(list)) return [];
-    return list.filter((g) => g && typeof g === "object").map((g) => ({
-      id: String(g.id || uid()),
-      title: String(g.title || "").trim().slice(0, 60),
-      progress: Math.max(0, Math.min(100, parseInt(g.progress, 10) || 0)),
-      createdAt: g.createdAt || nowISO(),
-      doneAt: g.doneAt || ""
-    })).filter((g) => g.title);
-  }
-  function sanitizeCheckins(list) {
-    if (!Array.isArray(list)) return [];
-    const seenDates = /* @__PURE__ */ new Set();
-    return list.filter((c) => c && typeof c === "object").map((c) => {
-      let date = isValidDateStr(c.date) ? c.date : "";
-      if (!date) {
-        const fallback = new Date(c.time || Date.now());
-        if (!Number.isNaN(fallback.getTime())) date = dayKey(fallback);
-      }
-      return {
-        id: String(c.id || uid()),
-        date,
-        mood: String(c.mood || "").slice(0, 20),
-        energy: Math.max(0, Math.min(5, parseInt(c.energy, 10) || 0)),
-        sleep: Math.max(0, Math.min(24, parseFloat(c.sleep) || 0)),
-        gratitude: String(c.gratitude || "").slice(0, 240),
-        time: c.time || nowISO()
-      };
-    }).filter((c) => {
-      if (!c.date || seenDates.has(c.date)) return false;
-      seenDates.add(c.date);
-      return true;
-    }).slice(0, 120);
-  }
-  function sanitizeHabits(list) {
-    if (!Array.isArray(list)) return [];
-    return list.filter((h) => h && typeof h === "object").map((h) => ({
-      id: String(h.id || uid()),
-      title: String(h.title || "").trim().slice(0, 40),
-      icon: String(h.icon || "⭐").slice(0, 4),
-      reminderTime: /^\d{2}:\d{2}$/.test(h.reminderTime || "") ? h.reminderTime : "",
-      lastFired: h.lastFired || "",
-      createdAt: h.createdAt || nowISO(),
-      logs: h.logs && typeof h.logs === "object" ? h.logs : {}
-    })).filter((h) => h.title);
-  }
-  function stripDateWords(text) {
-    return String(text || "").replace(/(^|[^\p{L}])(amanh[ãa]|hoje)(?=$|[^\p{L}])/giu, "$1").replace(/\s+/g, " ").trim();
-  }
-  function formatDateShort(isoDate) {
-    if (!isoDate) return "";
-    const d = /* @__PURE__ */ new Date(isoDate + "T00:00:00");
-    if (Number.isNaN(d.getTime())) return isoDate;
-    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-  }
-  function isValidDateStr(value) {
-    const v = String(value || "").trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-    const d = /* @__PURE__ */ new Date(v + "T00:00:00");
-    return !Number.isNaN(d.getTime()) && dayKey(d) === v;
-  }
-  function normalizeTimeStr(value) {
-    const m = String(value || "").trim().match(/^(\d{1,2}):(\d{2})$/);
-    if (!m) return "";
-    const hh = parseInt(m[1], 10);
-    const mm = parseInt(m[2], 10);
-    if (hh > 23 || mm > 59) return "";
-    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
-  }
-  function isOverdue(due, done) {
-    if (!due || done) return false;
-    return due < dayKey(/* @__PURE__ */ new Date());
-  }
-  function isDueSoon(due, done) {
-    if (!due || done) return false;
-    const today = dayKey(/* @__PURE__ */ new Date());
-    const d = /* @__PURE__ */ new Date();
-    d.setDate(d.getDate() + 2);
-    const soon = dayKey(d);
-    return due >= today && due <= soon;
-  }
-  function parseDateFromText(n) {
-    const today = /* @__PURE__ */ new Date();
-    if (n.includes("hoje")) return dayKey(today);
-    if (n.includes("amanha")) {
-      const d = /* @__PURE__ */ new Date();
-      d.setDate(d.getDate() + 1);
-      return dayKey(d);
-    }
-    const m = n.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
-    if (m) {
-      const dd = String(parseInt(m[1], 10)).padStart(2, "0");
-      const mm = String(parseInt(m[2], 10)).padStart(2, "0");
-      const yy = m[3] ? m[3].length === 2 ? "20" + m[3] : m[3] : String(today.getFullYear());
-      return `${yy}-${mm}-${dd}`;
-    }
-    return "";
-  }
-  function parseTimeFromText(n) {
-    const m = n.match(/(?:as|às)?\s*(\d{1,2})(?::|h)(\d{2})|\b(\d{1,2})\s*h\b/);
-    if (!m) return "";
-    const hh = String(Math.min(23, parseInt(m[1] || m[3], 10))).padStart(2, "0");
-    const mm = String(Math.min(59, parseInt(m[2] || "0", 10))).padStart(2, "0");
-    return `${hh}:${mm}`;
-  }
-  function sanitizeRepeatType(value) {
-    const v = String(value || "none").toLowerCase();
-    return REPEAT_TYPES.includes(v) ? v : "none";
-  }
-  function repeatLabel(task) {
-    const type = sanitizeRepeatType(task && task.repeatType);
-    if (type === "daily") return "Todo dia";
-    if (type === "weekdays") return "Dias úteis";
-    if (type === "monthly") return "Todo mês";
-    if (type === "weekly") {
-      const days = Array.isArray(task && task.repeatDays) ? task.repeatDays : [];
-      if (!days.length) return "Toda semana";
-      return days.map((d) => WEEKDAY_NAMES[d]).join(", ");
-    }
-    return "";
-  }
-  function repeatTypeFromPrompt(value) {
-    const n = normalize(value);
-    if (n.includes("todo dia")) return "daily";
-    if (n.includes("dias uteis")) return "weekdays";
-    if (n.includes("toda semana")) return "weekly";
-    if (n.includes("todo mes")) return "monthly";
-    if (n.includes("daily")) return "daily";
-    if (n.includes("weekdays")) return "weekdays";
-    if (n.includes("weekly")) return "weekly";
-    if (n.includes("monthly")) return "monthly";
-    return "none";
-  }
-  function repeatPromptLabel(type) {
-    return { none: "Não repetir", daily: "Todo dia", weekdays: "Dias úteis", weekly: "Toda semana", monthly: "Todo mês" }[sanitizeRepeatType(type)] || "Não repetir";
-  }
-  function parseRepeatFromText(n) {
-    const days = [];
-    WEEKDAY_NAMES.forEach((name2, index) => {
-      const short = name2.split("-")[0];
-      const normalizedName = normalize(name2);
-      const normalizedShort = normalize(short);
-      if (n.includes(normalizedName) || normalizedShort.length >= 4 && n.includes(normalizedShort)) days.push(index);
-    });
-    if (days.length) return { repeatType: "weekly", repeatDays: days };
-    if (n.includes("todo dia") || n.includes("todos os dias") || n.includes("diariamente")) return { repeatType: "daily", repeatDays: [] };
-    if (n.includes("dias uteis") || n.includes("de segunda a sexta") || n.includes("segunda a sexta")) return { repeatType: "weekdays", repeatDays: [] };
-    if (n.includes("toda semana") || n.includes("semanalmente") || n.includes("todo sabado") || n.includes("todo domingo")) return { repeatType: "weekly", repeatDays: [] };
-    if (n.includes("todo mes") || n.includes("mensalmente")) return { repeatType: "monthly", repeatDays: [] };
-    return { repeatType: "none", repeatDays: [] };
-  }
-  function stripRepeatWords(text) {
-    let out = String(text || "");
-    out = out.replace(/\b(todos os dias|diariamente|dias uteis|de segunda a sexta|segunda a sexta|toda semana|semanalmente|todo mes|mensalmente|todo dia)\b/gi, "");
-    WEEKDAY_NAMES.forEach((name2) => {
-      const escaped = name2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const short = name2.split("-")[0];
-      const escapedShort = short.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      out = out.replace(new RegExp(`\\b(toda|todo|às?)\\s+${escaped}\\b`, "gi"), "");
-      out = out.replace(new RegExp(`\\b${escaped}\\b`, "gi"), "");
-      out = out.replace(new RegExp(`\\b(toda|todo|às?)\\s+${escapedShort}\\b`, "gi"), "");
-      out = out.replace(new RegExp(`\\b${escapedShort}\\b`, "gi"), "");
-    });
-    return out.replace(/\s{2,}/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "").trim();
-  }
-  function nextRecurringDate(task, fromDate) {
-    const type = sanitizeRepeatType(task && task.repeatType);
-    if (type === "none") return "";
-    const base = isValidDateStr(task && task.due) ? /* @__PURE__ */ new Date(`${task.due}T12:00:00`) : fromDate ? /* @__PURE__ */ new Date(`${fromDate}T12:00:00`) : /* @__PURE__ */ new Date();
-    if (fromDate && isValidDateStr(fromDate)) {
-      const todayDate = /* @__PURE__ */ new Date(`${fromDate}T12:00:00`);
-      if (todayDate > base) base.setTime(todayDate.getTime());
-    }
-    const date = new Date(base.getTime());
-    if (Number.isNaN(date.getTime())) return "";
-    if (type === "daily") {
-      date.setDate(date.getDate() + 1);
-      return dayKey(date);
-    }
-    if (type === "weekdays") {
-      do {
-        date.setDate(date.getDate() + 1);
-      } while (date.getDay() === 0 || date.getDay() === 6);
-      return dayKey(date);
-    }
-    if (type === "weekly") {
-      const wanted = Array.isArray(task.repeatDays) && task.repeatDays.length ? task.repeatDays : [date.getDay()];
-      for (let i = 1; i <= 14; i++) {
-        const candidate = new Date(base.getTime());
-        candidate.setDate(base.getDate() + i);
-        if (wanted.includes(candidate.getDay())) return dayKey(candidate);
-      }
-      return "";
-    }
-    if (type === "monthly") {
-      const anchorValue = isValidDateStr(task && task.recurrenceFrom) ? task.recurrenceFrom : dayKey(base);
-      const anchor = /* @__PURE__ */ new Date(`${anchorValue}T12:00:00`);
-      const targetYear = date.getFullYear();
-      const targetMonth = date.getMonth() + 1;
-      const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
-      const targetDay = Math.min(anchor.getDate(), lastDay);
-      const next = new Date(targetYear, targetMonth, targetDay, 12);
-      if (Number.isNaN(next.getTime())) return "";
-      return dayKey(next);
-    }
-    return "";
   }
   var AUTO_BACKUP_LIMIT = 5;
   var AUTO_BACKUP_MIN_MS = 5 * 60 * 1e3;
