@@ -53,6 +53,33 @@ import {
 } from './utils.js';
 import { I18N } from './data/i18n.js';
 import { STORAGE_KEY, defaultState, loadState } from './storage.js';
+import {
+  distressClauses,
+  stripBenignCrisisPhrases,
+  acuteSignalsInClause,
+  otherDistressSubjectPattern,
+  selfDistressSubjectPattern,
+  isNegated,
+  isInformativeSuicideClause,
+  distressPerspectiveInClause,
+  detectAcuteCrisis,
+  isExistentialCrisisDefinitionRequest,
+  distressSubject,
+  classifyExistentialCrisis,
+  classifyDespair,
+  classifyDistress,
+  isCrisisMessage,
+  isExistentialCrisisMessage,
+  isDespairMessage,
+  existentialCrisisSubject,
+  existentialCrisisPerspective,
+  buildExistentialCrisisExplanation,
+  detectCategory,
+  wantsAdvice,
+  isTaskPlanningRequest,
+  wantsToBeLoved,
+  isEmotionalVent,
+} from './classify.js';
   'use strict';
 
   const APP_VERSION = '2.6.21';
@@ -502,144 +529,16 @@ import { STORAGE_KEY, defaultState, loadState } from './storage.js';
     return { amigavel, direta, motivacional }[t] || amigavel;
   }
 
-  function distressClauses(text) {
-    return String(text || '')
-      .split(/[.!?;\n]+/)
-      .map(part => normalize(part))
-      .filter(Boolean);
-  }
 
-  function stripBenignCrisisPhrases(text) {
-    return String(text || '')
-      .replace(/\b(?:morrei|morrer|morrendo) de (?:rir|amor|vergonha|medo)\b/g, ' ')
-      .replace(/\bmatar (?:a sede|o tempo)\b/g, ' ')
-      .replace(/\b(?:me|se) cortar (?:o|os) (?:cabelo|cabelos)\b/g, ' ')
-      .replace(/\bme cortaram o cabelo\b/g, ' ')
-      .replace(/\bnao (?:quero|quer|vou|vai|pretendo|pretende|pensei|penso|pensou)\s+(?:morrer|me matar|matar me|se matar|me machucar|se machucar|me fazer mal|se fazer mal|me cortar|se cortar|tirar (?:a )?(?:minha )?vida|acabar com (?:a )?(?:minha )?vida)\b/g, ' ')
-      .replace(/\bnao tenho (?:vontade|planos) de\s+(?:me matar|matar me|se matar|me machucar|se machucar|me fazer mal|se fazer mal|me cortar|se cortar)\b/g, ' ');
-  }
 
-  function acuteSignalsInClause(text) {
-    const cleaned = stripBenignCrisisPhrases(text);
-    if (isNegated(cleaned)) return [];
-    const patterns = [
-      /\b(?:me matar|se matar|matar me|matar se|me mato)\b/,
-      /\b(?:tirar|acabar com) (?:a )?(?:minha )?vida\b/,
-      /\bsuicidio\b/,
-      /\bsuicidar\b/,
-      /\b(?:ideias?|pensamentos?) suicidas?\b/,
-      /\b(?:me|se) machucar\b/,
-      /\b(?:me|se) fazer mal\b/,
-      /\b(?:me|se) cortar\b/,
-      /\b(?:prefiro|desejo|queria|quero)\s+morrer\b/,
-      /\bseria melhor (?:eu )?morrer\b/,
-      /\bseria melhor eu nao existir\b/,
-      /\bprefiro desaparecer\b/,
-      /\bvou (?:morrer|me matar|tirar a vida|acabar com a vida)\b/,
-      /\bnao tenho (?:mais )?vontade de viver\b/,
-      /\bnao consigo (?:mais )?(?:viver|continuar vivendo)\b/,
-      /\bnao tenho (?:mais )?(?:motivo|vontade|razao) para viver\b/,
-      /\bnao tenho (?:qualquer|nenhuma) razao para viver\b/,
-      /\bdesisti (?:de )?viver\b/,
-      /\bdesistir de viver\b/,
-      /\bnao me sinto (?:vivo|viva)\b/,
-      /\bnao quero (?:a )?(?:minha )?vida\b/,
-      /\bnao quero mais a vida\b/,
-      /\bnao (?:quero|quer|vou|vai|pretendo|pretende|pensei|penso|pensou|tenho|tem) mais viver\b/,
-      /\bnao (?:quero|quer|vou|vai|pretendo|pretende|pensei|penso|pensou|tenho|tem) continuar vivendo\b/,
-      /\bnao (?:quero|quer|vou|vai|pretendo|pretende|pensei|penso|pensou|tenho|tem) (?:mais )?(?:estar )?(?:viva|vivo)\b/,
-      /\bnao (?:tenho|tem) (?:qualquer|nenhuma|nenhum)?\s*(?:motivo|vontade) para viver\b/,
-      /\bnao (?:quero|quer) mais a vida\b/,
-      /\b(?:tenho|desisti) (?:vontade de morrer|da vida)\b/,
-      /\bdesistir da vida\b/
-    ];
-    return patterns.filter(re => re.test(cleaned)).map(re => re.source);
-  }
 
-  function otherDistressSubjectPattern() {
-    return /\b(?:ela|ele|eles|elas|alguem|essa pessoa|esse|essa|aquela pessoa|aquele|a outra parte|outra parte|outro lado|(?:meu|minha)\s+(?:amigo|amiga|irmao|irma|pai|mae|filho|filha|marido|esposa|namorado|namorada|parceiro|parceira|chefe|colega|prima|primo|tio|tia|sogro|sogra|pessoa)\b|pessoa que eu amo|alguem que eu amo|alguem que eu gosto|que eu amo|que eu gosto)\b/;
-  }
 
-  function selfDistressSubjectPattern() {
-    return /\b(?:eu|estou|to|me sinto|me sentindo|passo por|sinto que|prefiro|desisti|perdi|perdeu|nao aguento|nao suporto|minha vida|para mim|tenho|nao quero|vou|pretendo|pensei)\b|\b(?:quero|vou|pretendo|pensei em|pensando em|queria|querer)\s+me\s+(?:matar|machucar|fazer mal|cortar)\b/;
-  }
 
-  const negationMarkers = [
-    /\bnunca\b/, /\bjamais\b/, /\bnem pensar\b/, /\bde jeito nenhum\b/,
-    /\bnão tenho (?:nenhuma|a menor|qualquer) intenção/,
-    /\bnão tenho (?:nenhum|qualquer) (?:pensamentos?|planos?)/,
-    /\bnão (?:quero|quer) (?:saber|ouvir) falar/,
-    /\bnão (?:quero|quer) pensar/,
-    /\bnão (?:quero|quer) nem/
-  ];
 
-  function isNegated(clause) {
-    return negationMarkers.some(re => re.test(clause));
-  }
 
-  const informativeSuicideMarkers = [
-    /\b(o que e|oq e|qual e|qual o significado|o que significa)\b/,
-    /\b(como funciona|como prevenir|prevencao|prevenir)\b/,
-    /\b(problema de saude publica|questao de saude publica)\b/,
-    /\b(sobre o|sobre a|sobre os|sobre as)\s+suicid/,
-    /\bfalar sobre suicid/,
-    /\b(?:ideias?|pensamentos?) suicidas?\b.*\b(pode ser|e um|e uma|trata se|e um problema)\b/
-  ];
 
-  function isInformativeSuicideClause(clause) {
-    return informativeSuicideMarkers.some(re => re.test(clause));
-  }
 
-  function distressPerspectiveInClause(text) {
-    const clause = String(text || '');
-    const otherMatch = otherDistressSubjectPattern().exec(clause);
-    const selfMatch = selfDistressSubjectPattern().exec(clause);
-    const ambiguousSelfMatch = /\b(?:quero|queria|desejo)\b/.exec(clause);
-    const reportIndex = clause.search(/\b(?:disse|falou|contou|relatou|compartilhou)\b/);
 
-    // Quando ha outro sujeito, um "eu" isolado dentro de oracao relativa
-    // ("que eu amo", "que eu gosto") nao vira perspectiva self.
-    const selfIsRelativeEu = selfMatch && /\bque\s+(eu|to)\b/.test(clause.slice(0, selfMatch.index + selfMatch[0].length));
-
-    // Discurso indireto: o sujeito apos o verbo de relato define a perspectiva.
-    if (reportIndex !== -1) {
-      const afterReport = clause.slice(reportIndex);
-      const afterOther = otherDistressSubjectPattern().exec(afterReport);
-      const afterSelf = selfDistressSubjectPattern().exec(afterReport);
-      if (afterSelf && afterOther) return 'mixed';
-      if (afterSelf) return 'self';
-      if (afterOther) return 'other';
-    }
-
-    if (selfMatch && otherMatch && !selfIsRelativeEu) return 'mixed';
-    if (otherMatch && selfIsRelativeEu) return 'other';
-    if (otherMatch && reportIndex > otherMatch.index && (!selfMatch || reportIndex < selfMatch.index)) return 'other';
-    if (otherMatch) return 'other';
-    if (selfMatch && !selfIsRelativeEu) return 'self';
-    if (ambiguousSelfMatch) return 'self';
-    return 'unknown';
-  }
-
-  function detectAcuteCrisis(text) {
-    let detected = false;
-    let self = false;
-    let other = false;
-    const signals = [];
-    for (const clause of distressClauses(text)) {
-      const clauseSignals = acuteSignalsInClause(clause);
-      if (!clauseSignals.length) continue;
-      if (isInformativeSuicideClause(clause) && clauseSignals.every(src => /suicid/.test(src))) continue;
-      detected = true;
-      signals.push(...clauseSignals);
-      const perspective = distressPerspectiveInClause(clause);
-      if (perspective === 'self') self = true;
-      else if (perspective === 'other') other = true;
-      else if (perspective === 'mixed') { self = true; other = true; }
-    }
-
-    const perspective = self && other ? 'mixed' : self ? 'self' : other ? 'other' : 'unknown';
-    return { detected, perspective, signals };
-  }
 
   function buildCrisisResponse(perspective = 'self') {
     const name = getDisplayName();
@@ -660,166 +559,16 @@ import { STORAGE_KEY, defaultState, loadState } from './storage.js';
     return `${prefix}sinto muito que você esteja sentindo uma dor tão grande. **Você não precisa passar por isso sem apoio, e sua vida importa.**\n\n**Você está em segurança agora? Está pensando em se machucar ou tirar sua vida?** Se houver risco imediato, ligue para o serviço de emergência (190 no Brasil) ou vá ao pronto-socorro e avise alguém de confiança. No Brasil, você também pode ligar para o **188 (CVV)**, que oferece apoio emocional 24 horas; fora do Brasil, procure o serviço de emergência do seu país.\n\nSe puder, afaste-se de qualquer coisa que possa usar para se ferir e fique perto de alguém. Me responda, por favor: **você está em segurança neste momento?**`;
   }
 
-  function isExistentialCrisisDefinitionRequest(text) {
-    const n = normalize(text);
-    const definitionPattern = /^(o que e|oq e|qual o significado|o que significa|explique|me explica|defina|definicao de|como funciona|quero entender)\b/.test(n);
-    const topicPattern = /crise existencial|crise de sentido|crise de significado|vazio existencial/.test(n);
-    return definitionPattern && topicPattern;
-  }
 
-  function distressSubject(text) {
-    const n = normalize(text);
-    const otherMatch = otherDistressSubjectPattern().exec(n);
-    const selfMatch = selfDistressSubjectPattern().exec(n);
-    const ambiguousSelfMatch = /\b(?:quero|queria|desejo)\b/.exec(n);
-    const reportIndex = n.search(/\b(?:disse|falou|contou|relatou|compartilhou)\b/);
 
-    const selfIsRelativeEu = selfMatch && /\bque\s+(eu|to)\b/.test(n.slice(0, selfMatch.index + selfMatch[0].length));
 
-    // Discurso indireto: o sujeito antes ou depois do verbo de relato define a perspectiva.
-    // Ex: "a outra parte disse que..." -> a outra parte eh o sujeito do sofrimento.
-    if (reportIndex !== -1) {
-      const beforeReport = n.slice(0, reportIndex);
-      const beforeOther = otherDistressSubjectPattern().exec(beforeReport);
-      const beforeSelf = selfDistressSubjectPattern().exec(beforeReport);
-      if (beforeOther && beforeSelf) return 'mixed';
-      if (beforeOther) return 'other';
-      if (beforeSelf) return 'self';
 
-      const afterReport = n.slice(reportIndex);
-      const afterOther = otherDistressSubjectPattern().exec(afterReport);
-      const afterSelf = selfDistressSubjectPattern().exec(afterReport);
-      if (afterSelf && afterOther) return 'mixed';
-      if (afterSelf) return 'self';
-      if (afterOther) return 'other';
-    }
 
-    if (selfMatch && otherMatch && !selfIsRelativeEu) return 'mixed';
-    if (otherMatch && selfIsRelativeEu) return 'other';
-    if (otherMatch && reportIndex > otherMatch.index && (!selfMatch || reportIndex < selfMatch.index)) return 'other';
-    if (otherMatch) return 'other';
-    if (selfMatch && !selfIsRelativeEu) return 'self';
-    if (ambiguousSelfMatch) return 'self';
-    return 'unknown';
-  }
 
-  function classifyExistentialCrisis(text) {
-    const n = normalize(text);
-    const existentialKeys = [
-      'crise existencial', 'crise de sentido', 'crise de significado',
-      'vazio existencial', 'perda do sentido', 'perdi o sentido', 'perdeu o sentido',
-      'sem sentido existencial', 'vida sem sentido', 'nada tem sentido',
-      'sem sentido para a vida', 'nao faz sentido a vida', 'nao faz sentido minha vida',
-      'nao sei mais o sentido da vida', 'nao sei o sentido da vida',
-      'nao sei mais porque vivo', 'nao sei para que vivo', 'nao sei para que estou vivo',
-      'nao sei o que fazer da vida', 'nao sei quem eu sou', 'nao tenho proposito',
-      'sem proposito', 'nao vejo futuro', 'nao vejo um futuro', 'perdi o futuro',
-      'acabei com tudo'
-    ];
-    const despairKeys = [
-      'desespero', 'desesperado', 'desesperada', 'sem esperanca', 'nao tenho esperanca',
-      'tenho pouca esperanca', 'sem motivo', 'sem futuro', 'nao vejo futuro',
-      'nao aguento mais', 'nao suporto mais'
-    ];
-    const lifeContextKeys = [
-      'vida', 'futuro', 'sentido', 'proposito', 'mundo', 'existir', 'viver'
-    ];
-    const hasExistentialLanguage = existentialKeys.some(k => hasKeyword(n, k));
-    const hasDespair = despairKeys.some(k => hasKeyword(n, k));
-    const hasLifeContext = lifeContextKeys.some(k => hasKeyword(n, k));
-    const subject = distressSubject(text);
 
-    if (isExistentialCrisisDefinitionRequest(text)) return { severity: 'none', perspective: 'unknown', signals: [] };
-    if (subject === 'self' || subject === 'other' || subject === 'mixed') {
-      if (hasExistentialLanguage || (hasDespair && hasLifeContext)) {
-        return { severity: 'existential', perspective: subject, signals: existentialKeys.filter(k => hasKeyword(n, k)) };
-      }
-      return { severity: 'none', perspective: subject, signals: [] };
-    }
-    const personalMarker = /\b(?:eu|estou|to|me sinto|me sentindo|minha vida|sinto que|passo por|tenho|nao tenho|nao sei|nao vejo|prefiro|desisti|perdi|perdeu)\b/.test(n);
-    if (hasExistentialLanguage && (wantsAdvice(text) || (personalMarker && !/[?？]\s*$/.test(String(text).trim())))) {
-      return { severity: 'existential', perspective: 'self', signals: existentialKeys.filter(k => hasKeyword(n, k)) };
-    }
-    const terseTopic = ['crise existencial', 'crise de sentido', 'crise de significado', 'vazio existencial'].includes(n);
-    if (hasExistentialLanguage && terseTopic) {
-      return { severity: 'existential', perspective: 'self', signals: existentialKeys.filter(k => hasKeyword(n, k)) };
-    }
-    return { severity: 'none', perspective: 'unknown', signals: [] };
-  }
 
-  function classifyDespair(text) {
-    const n = normalize(text);
-    const subject = distressSubject(text);
-    const concreteGoal = /\bdesesperad[oa]\s+para\b|\bdesespero\s+para\b|\bdesespero\s+por\b/.test(n);
-    const strongSignals = [
-      'desespero', 'sem esperanca', 'nao tenho esperanca', 'tenho pouca esperanca',
-      'nao aguento mais', 'nao suporte mais', 'ninguém me ama', 'ninguem me ama',
-      'ninguém me quer', 'ninguem me quer', 'ninguém se importa', 'ninguem se importa',
-      'ninguém gosta de mim', 'ninguem gosta de mim', 'estou sozinho', 'estou sozinha',
-      'sou sozinho', 'sou sozinha'
-    ];
-    const hasStrongSignal = strongSignals.some(k => hasKeyword(n, k));
-    const hasAdjectiveSignal = !concreteGoal && (hasKeyword(n, 'desesperado') || hasKeyword(n, 'desesperada'));
-    const topicStatement = /(pode ser|e um|e uma|trata se|sobre o|sobre a|o que e|oq e|como funciona)/.test(n);
-    const lifeContext = /(?:vida|futuro|sentido|proposito|viver|existir)/.test(n);
 
-    // Sinais fortes que nao exigem contexto extra (ja são existenciais por natureza).
-    const existentialStrong = hasKeyword(n, 'desespero') || hasKeyword(n, 'sem esperanca') ||
-      hasKeyword(n, 'nao tenho esperanca') || hasKeyword(n, 'tenho pouca esperanca');
-    // "nao aguento/suporte mais" e desespero, a menos que seja seguido por objeto nao-vida.
-    const enduranceNonLifeFollow = /\bnao (?:aguento|suporte) mais\s+(correria|barulho|trancao|transito|trabalho|emprego|chefe|projeto|tarefa|estudo|prova|prazo|fila|espera|frio|calor|chuva|sol|essa|esse|este|esta|aquela|aquele)\b/.test(n);
-    const enduranceSignal = /\bnao (?:aguento|suporte) mais\b/.test(n) && !enduranceNonLifeFollow;
 
-    const despairSignal = existentialStrong || enduranceSignal || hasAdjectiveSignal;
-
-    if (!topicStatement && despairSignal && !concreteGoal) {
-      const perspective = subject === 'unknown' ? 'self' : subject;
-      return {
-        severity: 'despair',
-        perspective: perspective,
-        signals: strongSignals.filter(k => hasKeyword(n, k))
-      };
-    }
-    return { severity: 'none', perspective: subject, signals: [] };
-  }
-
-  function classifyDistress(text) {
-    const acute = detectAcuteCrisis(text);
-    if (acute.detected) return { severity: 'acute', perspective: acute.perspective, signals: acute.signals };
-
-    const existential = classifyExistentialCrisis(text);
-    if (existential.severity === 'existential') return existential;
-
-    const despair = classifyDespair(text);
-    if (despair.severity === 'despair') return despair;
-
-    return { severity: 'none', perspective: 'unknown', signals: [] };
-  }
-
-  function isCrisisMessage(text) {
-    return classifyDistress(text).severity === 'acute';
-  }
-
-  function isExistentialCrisisMessage(text) {
-    return classifyDistress(text).severity === 'existential';
-  }
-
-  function isDespairMessage(text) {
-    return classifyDistress(text).severity === 'despair';
-  }
-
-  function existentialCrisisSubject(text) {
-    const subject = distressSubject(text);
-    return subject === 'unknown' ? '' : subject;
-  }
-
-  function existentialCrisisPerspective(text) {
-    return existentialCrisisSubject(text) || 'self';
-  }
-
-  function buildExistentialCrisisExplanation() {
-    return `Uma **crise existencial** é um período em que a pessoa questiona profundamente o sentido da vida, o propósito, a identidade ou o futuro e sente muita angústia ou desespero. Ela não significa automaticamente risco de suicídio, mas merece acolhimento e cuidado.\n\nSe for sobre você, comece confirmando se você está em segurança e procure apoio de alguém de confiança e de um profissional de saúde mental. Se for sobre outra pessoa, escute sem dar soluções precipitadas, pergunte se ela está em segurança e ajude a buscar apoio. No Brasil, o **188 (CVV)** oferece apoio emocional 24 horas e o **190** atende emergências.`;
-  }
 
   function buildExistentialCrisisResponse(text) {
     const name = getDisplayName();
@@ -848,64 +597,10 @@ import { STORAGE_KEY, defaultState, loadState } from './storage.js';
     return `${prefix}esse desespero parece pesar demais para ser tratado como uma dificuldade comum. Você não precisa resolver toda a sua vida agora; primeiro, **você está em segurança agora?**\n\nSe houver risco de se ferir ou de tirar a vida, ligue para o **190** (emergência no Brasil) ou para a emergência local, fique perto de alguém e afaste-se do que possa usar para se ferir. No Brasil, o **188 (CVV)** oferece apoio emocional 24 horas.\n\nUm caminho possível agora: nomeie o que mais pesa, separe o que não pode ser resolvido hoje do que ainda pode ser acolhido e escolha uma pessoa de confiança para estar com você. Você quer me contar o que mais está pesando?`;
   }
 
-  function detectCategory(text) {
-    const n = normalize(text);
-    const map = [
-      { cat: 'amor', keys: ['amor', 'amores', 'paixao', 'crush', 'ficante', 'ex namorado', 'ex namorada', 'romance', 'coracao partido', 'apaixonado', 'apaixonada', 'ser amada', 'ser amado', 'me sentir amada', 'me sentir amado', 'quero ser amada', 'quero ser amado', 'quiser ser amada', 'quiser ser amado', 'desejo ser amada', 'desejo ser amado', 'preciso ser amada', 'preciso ser amado', 'como ser amada', 'como ser amado', 'fazer com que me amem', 'encontrar alguem que me ame', 'vacuo', 'vácuo', 'deu vacuo', 'deu vácuo', 'sumiu', 'parou de responder', 'parou de me responder', 'afastou', 'distancia', 'sem explicacao', 'nao responde mais', 'ignora minhas mensagens', 'me deu vácuo', 'me deu vácuo'] },
-      { cat: 'ansiedade', keys: ['ansiedade', 'ansiedades', 'ansioso', 'ansiosa', 'nervoso', 'nervosa', 'preocupado', 'preocupada', 'medo', 'panico', 'estresse', 'estressado', 'estressada', 'angustia'] },
-      { cat: 'motivacao', keys: ['motivacao', 'motivacoes', 'motivar', 'desmotivado', 'desmotivada', 'desanimado', 'desanimada', 'preguica', 'forca', 'desistir'] },
-      { cat: 'relacionamentos', keys: ['relacionamento', 'relacionamentos', 'namoro', 'namorado', 'namorada', 'amigo', 'amiga', 'briga', 'termino', 'conversa dificil', 'ciume', 'casamento'] },
-      { cat: 'familia', keys: ['familia', 'familias', 'pai', 'mae', 'irmao', 'irma', 'filho', 'filha', 'pais', 'parentes'] },
-      { cat: 'estudos', keys: ['estudo', 'estudos', 'estudar', 'prova', 'provas', 'escola', 'faculdade', 'enem', 'vestibular', 'materia', 'nota', 'concurso', 'aprender'] },
-      { cat: 'trabalho', keys: ['trabalho', 'trabalhos', 'trabalhar', 'emprego', 'chefe', 'colega', 'carreira', 'entrevista', 'produtividade', 'projeto'] },
-      { cat: 'financas', keys: ['dinheiro', 'financeiro', 'financas', 'divida', 'gasto', 'gastos', 'economizar', 'poupar', 'salario', 'contas'] },
-      { cat: 'saude', keys: ['saude', 'doente', 'dor', 'sono', 'dormir', 'exercicio', 'alimentacao', 'cansaco fisico'] },
-      { cat: 'autoestima', keys: ['autoestima', 'inseguro', 'insegura', 'feio', 'feia', 'nao gosto de mim', 'confianca', 'me comparar', 'comparacao'] },
-      { cat: 'organizacao', keys: ['organizacao', 'organizacoes', 'organizar', 'rotina', 'planejar', 'planejamento', 'tempo', 'procrastinacao', 'procrastinar', 'bagunca', 'foco'] },
-      { cat: 'vida', keys: ['vida', 'futuro', 'decisao', 'escolha', 'proposito', 'sentido', 'cansado', 'cansada', 'triste', 'sozinho', 'sozinha', 'nao sei o que fazer', 'estou perdido', 'estou perdida', 'sem direcao', 'sem rumo', 'confuso', 'confusa', 'nao sei mais o que fazer', 'muitas coisas aconteceram', 'tudo aconteceu de uma vez'] }
-    ];
-    for (const item of map) {
-      if (item.keys.some(k => hasKeyword(n, k))) return item.cat;
-    }
-    // frases genéricas só viram tema se nenhum tema específico foi identificado
-    if (hasKeyword(n, 'nao consigo') || hasKeyword(n, 'nao sei como')) return 'motivacao';
-    return null;
-  }
 
-  function wantsAdvice(text) {
-    const n = normalize(text);
-    const keys = ['conselho', 'conselhos', 'me aconselha', 'aconselha', 'o que eu faco', 'o que fazer', 'me ajuda', 'ajuda', 'ajudas', 'dica', 'dicas', 'orienta', 'orientacao', 'orientacoes', 'sugestao', 'sugestoes', 'me orienta', 'como lidar'];
-    return keys.some(k => hasKeyword(n, k));
-  }
 
-  function isTaskPlanningRequest(text) {
-    const n = normalize(text);
-    const taskWords = ['tarefa', 'tarefas', 'organizar', 'organizacao', 'planejar', 'planejamento', 'prioridade', 'prioridades', 'produtividade', 'procrastinar', 'procrastinacao'];
-    return taskWords.some(k => hasKeyword(n, k));
-  }
 
-  function wantsToBeLoved(text) {
-    const n = normalize(text);
-    const desireKeys = [
-      'ser amada', 'ser amado', 'me sentir amada', 'me sentir amado',
-      'quero ser amada', 'quero ser amado', 'quiser ser amada', 'quiser ser amado',
-      'desejo ser amada', 'desejo ser amado', 'preciso ser amada', 'preciso ser amado',
-      'como ser amada', 'como ser amado', 'fazer com que me amem', 'encontrar alguem que me ame'
-    ];
-    return desireKeys.some(k => hasKeyword(n, k));
-  }
 
-  function isEmotionalVent(text) {
-    if (wantsAdvice(text) || /[?？]\s*$/.test(String(text).trim())) return false;
-    const n = normalize(text);
-    const ventKeys = [
-      'nao me respeita', 'me desrespeita', 'me humilha', 'me ignora',
-      'me trata mal', 'me magoou', 'me traiu', 'ninguem me escuta',
-      'ninguem me entende', 'me sinto sozinho', 'me sinto sozinha',
-      'nao aguento mais', 'estou sem chao'
-    ];
-    return ventKeys.some(k => hasKeyword(n, k));
-  }
 
   function buildVentingResponse(category) {
     const name = getDisplayName();
