@@ -2308,6 +2308,69 @@ Se for sobre você, comece confirmando se você está em segurança e procure ap
     ];
     return ventKeys.some((k) => hasKeyword(n, k));
   }
+  function isGreeting(text) {
+    const n = normalize(text);
+    return /^(oi|ola|oie|opa|bom dia|boa tarde|boa noite|eai|e ai|hey|hello)\b/.test(n);
+  }
+  function isWhoAreYou(text) {
+    const n = normalize(text);
+    return n.includes("quem e voce") || n.includes("quem voce e") || n.includes("seu nome") || n.includes("o que voce faz");
+  }
+  function isThanks(text) {
+    const n = normalize(text);
+    return /\b(obrigado|obrigada|valeu|agradeco|thanks)\b/.test(n);
+  }
+  function isTimeQuestion(text) {
+    const n = normalize(text);
+    return n.includes("que horas") || n.includes("hora agora") || n.includes("horas sao");
+  }
+  function isDateQuestion(text) {
+    const n = normalize(text);
+    return n.includes("que dia") || n.includes("data de hoje") || n.includes("dia e hoje") || n.includes("hoje e que dia");
+  }
+  function isHowAreYou(text) {
+    const n = normalize(text);
+    return n.includes("como voce esta") || n.includes("tudo bem") || n.includes("como vai");
+  }
+  function detectMoodState(text) {
+    const n = normalize(text);
+    const map = [
+      { mood: "feliz", words: "feliz" },
+      { mood: "bem", words: "bem" },
+      { mood: "triste", words: "triste" },
+      { mood: "ansioso", words: "(?:ansioso|ansiosa)" },
+      { mood: "cansado", words: "(?:cansado|cansada)" },
+      { mood: "mal", words: "mal" }
+    ];
+    const matches = [];
+    for (const item of map) {
+      const re = new RegExp(`\\b(?:estou|me sinto|to|me sentindo)\\s+${item.words}\\b`, "g");
+      let match;
+      while ((match = re.exec(n)) !== null) {
+        matches.push({
+          mood: item.mood,
+          negated: /\bnao\s+$/.test(n.slice(0, match.index)),
+          index: match.index
+        });
+      }
+    }
+    if (!matches.length) return null;
+    matches.sort((a, b) => a.index - b.index);
+    const affirmed = matches.filter((match) => !match.negated);
+    return affirmed.length ? affirmed[affirmed.length - 1] : matches[matches.length - 1];
+  }
+  function extractAfter(text, patterns) {
+    const raw = String(text).trim();
+    const lower = raw.toLowerCase();
+    for (const p of patterns) {
+      const i = lower.indexOf(p);
+      if (i !== -1) {
+        const rest = raw.slice(i + p.length).trim().replace(/^[\s:,-]+/, "");
+        if (rest) return rest;
+      }
+    }
+    return "";
+  }
 
   // src/main.js
   var APP_VERSION = "2.6.21";
@@ -2818,69 +2881,6 @@ Quer me contar o que aconteceu? Assim eu posso ajudar com a sua situação, sem 
     return `${name2 ? name2 + ", " : ""}estou aqui para te ouvir sem julgamentos. Não preciso transformar o que você sente em uma solução imediata.
 
 Quer me contar o que aconteceu e desde quando você está se sentindo assim?`;
-  }
-  function isGreeting(text) {
-    const n = normalize(text);
-    return /^(oi|ola|oie|opa|bom dia|boa tarde|boa noite|eai|e ai|hey|hello)\b/.test(n);
-  }
-  function isWhoAreYou(text) {
-    const n = normalize(text);
-    return n.includes("quem e voce") || n.includes("quem voce e") || n.includes("seu nome") || n.includes("o que voce faz");
-  }
-  function isThanks(text) {
-    const n = normalize(text);
-    return /\b(obrigado|obrigada|valeu|agradeco|thanks)\b/.test(n);
-  }
-  function isTimeQuestion(text) {
-    const n = normalize(text);
-    return n.includes("que horas") || n.includes("hora agora") || n.includes("horas sao");
-  }
-  function isDateQuestion(text) {
-    const n = normalize(text);
-    return n.includes("que dia") || n.includes("data de hoje") || n.includes("dia e hoje") || n.includes("hoje e que dia");
-  }
-  function isHowAreYou(text) {
-    const n = normalize(text);
-    return n.includes("como voce esta") || n.includes("tudo bem") || n.includes("como vai");
-  }
-  function detectMoodState(text) {
-    const n = normalize(text);
-    const map = [
-      { mood: "feliz", words: "feliz" },
-      { mood: "bem", words: "bem" },
-      { mood: "triste", words: "triste" },
-      { mood: "ansioso", words: "(?:ansioso|ansiosa)" },
-      { mood: "cansado", words: "(?:cansado|cansada)" },
-      { mood: "mal", words: "mal" }
-    ];
-    const matches = [];
-    for (const item of map) {
-      const re = new RegExp(`\\b(?:estou|me sinto|to|me sentindo)\\s+${item.words}\\b`, "g");
-      let match;
-      while ((match = re.exec(n)) !== null) {
-        matches.push({
-          mood: item.mood,
-          negated: /\bnao\s+$/.test(n.slice(0, match.index)),
-          index: match.index
-        });
-      }
-    }
-    if (!matches.length) return null;
-    matches.sort((a, b) => a.index - b.index);
-    const affirmed = matches.filter((match) => !match.negated);
-    return affirmed.length ? affirmed[affirmed.length - 1] : matches[matches.length - 1];
-  }
-  function extractAfter(text, patterns) {
-    const raw = String(text).trim();
-    const lower = raw.toLowerCase();
-    for (const p of patterns) {
-      const i = lower.indexOf(p);
-      if (i !== -1) {
-        const rest = raw.slice(i + p.length).trim().replace(/^[\s:,-]+/, "");
-        if (rest) return rest;
-      }
-    }
-    return "";
   }
   var lastAdviceCategory = "";
   var conversationMemory = { topic: "", intent: "", perspective: "", lastUserText: "", lastReply: "" };

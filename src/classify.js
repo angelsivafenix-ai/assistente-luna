@@ -360,3 +360,74 @@ import { normalize, hasKeyword } from './utils.js';
     ];
     return ventKeys.some(k => hasKeyword(n, k));
   }
+
+  export function isGreeting(text) {
+    const n = normalize(text);
+    return /^(oi|ola|oie|opa|bom dia|boa tarde|boa noite|eai|e ai|hey|hello)\b/.test(n);
+  }
+
+  export function isWhoAreYou(text) {
+    const n = normalize(text);
+    return n.includes('quem e voce') || n.includes('quem voce e') || n.includes('seu nome') || n.includes('o que voce faz');
+  }
+
+  export function isThanks(text) {
+    const n = normalize(text);
+    return /\b(obrigado|obrigada|valeu|agradeco|thanks)\b/.test(n);
+  }
+
+  export function isTimeQuestion(text) {
+    const n = normalize(text);
+    return n.includes('que horas') || n.includes('hora agora') || n.includes('horas sao');
+  }
+
+  export function isDateQuestion(text) {
+    const n = normalize(text);
+    return n.includes('que dia') || n.includes('data de hoje') || n.includes('dia e hoje') || n.includes('hoje e que dia');
+  }
+
+  export function isHowAreYou(text) {
+    const n = normalize(text);
+    return n.includes('como voce esta') || n.includes('tudo bem') || n.includes('como vai');
+  }
+
+  export function detectMoodState(text) {
+    const n = normalize(text);
+    const map = [
+      { mood: 'feliz', words: 'feliz' },
+      { mood: 'bem', words: 'bem' },
+      { mood: 'triste', words: 'triste' },
+      { mood: 'ansioso', words: '(?:ansioso|ansiosa)' },
+      { mood: 'cansado', words: '(?:cansado|cansada)' },
+      { mood: 'mal', words: 'mal' }
+    ];
+    const matches = [];
+    for (const item of map) {
+      const re = new RegExp(`\\b(?:estou|me sinto|to|me sentindo)\\s+${item.words}\\b`, 'g');
+      let match;
+      while ((match = re.exec(n)) !== null) {
+        matches.push({
+          mood: item.mood,
+          negated: /\bnao\s+$/.test(n.slice(0, match.index)),
+          index: match.index
+        });
+      }
+    }
+    if (!matches.length) return null;
+    matches.sort((a, b) => a.index - b.index);
+    const affirmed = matches.filter(match => !match.negated);
+    return affirmed.length ? affirmed[affirmed.length - 1] : matches[matches.length - 1];
+  }
+
+  export function extractAfter(text, patterns) {
+    const raw = String(text).trim();
+    const lower = raw.toLowerCase();
+    for (const p of patterns) {
+      const i = lower.indexOf(p);
+      if (i !== -1) {
+        const rest = raw.slice(i + p.length).trim().replace(/^[\s:,-]+/, '');
+        if (rest) return rest;
+      }
+    }
+    return '';
+  }
