@@ -1339,6 +1339,143 @@
     out = out.replace(/(<br>\s*){2,}/g, "<br>");
     return out;
   }
+  function checkinMoodScore(mood) {
+    return { otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 }[mood] || 0;
+  }
+  function moodScore(mood) {
+    return { otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 }[mood] || 3;
+  }
+  function moodLabelByScore(score) {
+    if (score >= 4.2) return "ótimo";
+    if (score >= 3.4) return "bom";
+    if (score >= 2.6) return "misto";
+    if (score >= 1.8) return "difícil";
+    return "bem difícil";
+  }
+  function formatTimer(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1e3));
+    const minutes = Math.floor(total / 60);
+    const seconds = total % 60;
+    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  function habitIconForTitle(title) {
+    const n = normalize(title);
+    if (n.includes("agua") || n.includes("beber")) return "💧";
+    if (n.includes("leitura") || n.includes("ler") || n.includes("estudar") || n.includes("estudo")) return "📚";
+    if (n.includes("caminhada") || n.includes("caminhar") || n.includes("exercicio")) return "🚶";
+    if (n.includes("meditar") || n.includes("meditacao") || n.includes("yoga")) return "🧘";
+    if (n.includes("sono") || n.includes("dormir")) return "🌙";
+    if (n.includes("comida") || n.includes("alimentacao") || n.includes("almocar")) return "🥗";
+    return "⭐";
+  }
+  function habitStreak(habit) {
+    if (!habit || !habit.logs) return 0;
+    const cursor = /* @__PURE__ */ new Date();
+    const today = dayKey(cursor);
+    if (!habit.logs[today]) cursor.setDate(cursor.getDate() - 1);
+    let streak = 0;
+    while (habit.logs[dayKey(cursor)]) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+  function zodiacFromBirthday(value) {
+    const m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return "";
+    const month = parseInt(m[2], 10);
+    const day = parseInt(m[3], 10);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return "";
+    const starts = [
+      [1, 20, "aquario"],
+      [2, 19, "peixes"],
+      [3, 21, "aries"],
+      [4, 20, "touro"],
+      [5, 21, "gemeos"],
+      [6, 21, "cancer"],
+      [7, 23, "leao"],
+      [8, 23, "virgem"],
+      [9, 23, "libra"],
+      [10, 23, "escorpiao"],
+      [11, 22, "sagitario"],
+      [12, 22, "capricornio"]
+    ];
+    let sign = "capricornio";
+    starts.forEach(([mm, dd, key]) => {
+      if (month > mm || month === mm && day >= dd) sign = key;
+    });
+    return sign;
+  }
+  function formatBirthday(value) {
+    if (!isValidDateStr(value)) return "";
+    const d = /* @__PURE__ */ new Date(value + "T00:00:00");
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
+  }
+  function sanitizeImportedNotes(list) {
+    return (Array.isArray(list) ? list : []).filter((n) => n && typeof n === "object").map((n) => ({
+      ...n,
+      id: String(n.id || uid()),
+      text: String(n.text || "").slice(0, 1e4),
+      time: n.time || nowISO(),
+      pinned: !!n.pinned,
+      color: n.color || "default",
+      tags: (Array.isArray(n.tags) ? n.tags : extractTags(String(n.text || ""))).map((t2) => String(t2).trim().toLowerCase()).filter(Boolean).slice(0, 8)
+    }));
+  }
+  function sanitizeImportedTasks(list) {
+    return (Array.isArray(list) ? list : []).filter((t2) => t2 && typeof t2 === "object").map((t2) => ({
+      ...t2,
+      id: String(t2.id || uid()),
+      text: String(t2.text || "").slice(0, 1e4),
+      done: !!t2.done,
+      time: t2.time || nowISO(),
+      completedAt: t2.completedAt || "",
+      priority: ["alta", "media", "baixa"].includes(t2.priority) ? t2.priority : "media",
+      due: isValidDateStr(t2.due) ? t2.due : "",
+      tags: (Array.isArray(t2.tags) ? t2.tags : []).map((tag) => String(tag).trim().toLowerCase()).filter(Boolean).slice(0, 8),
+      repeatType: ["daily", "weekdays", "weekly", "monthly"].includes(t2.repeatType) ? t2.repeatType : "none",
+      repeatDays: Array.isArray(t2.repeatDays) ? t2.repeatDays.map((d) => parseInt(d, 10)).filter((d) => d >= 0 && d <= 6) : [],
+      recurrenceFrom: isValidDateStr(t2.recurrenceFrom) ? t2.recurrenceFrom : "",
+      nextTaskId: String(t2.nextTaskId || "")
+    }));
+  }
+  function sanitizeImportedReminders(list) {
+    return (Array.isArray(list) ? list : []).filter((r) => r && typeof r === "object").map((r) => ({
+      ...r,
+      id: String(r.id || uid()),
+      enabled: r.enabled !== false,
+      time: normalizeTimeStr(r.time) || "09:00",
+      text: String(r.text || "Lembrete da Luna").slice(0, 140),
+      date: isValidDateStr(r.date) ? r.date : "",
+      createdAt: r.createdAt || nowISO(),
+      lastFired: r.lastFired || ""
+    }));
+  }
+  function normalizeVersion(v) {
+    return String(v || "").trim().replace(/^v/i, "");
+  }
+  function compareVersions(a, b) {
+    const pa = normalizeVersion(a).split(".").map((n) => parseInt(n, 10) || 0);
+    const pb = normalizeVersion(b).split(".").map((n) => parseInt(n, 10) || 0);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const na = pa[i] || 0;
+      const nb = pb[i] || 0;
+      if (na > nb) return 1;
+      if (na < nb) return -1;
+    }
+    return 0;
+  }
+  function releaseItems(value) {
+    if (Array.isArray(value)) {
+      return value.map((item) => String(item || "").trim()).filter(Boolean);
+    }
+    const text = String(value || "").trim();
+    if (!text) return [];
+    return text.split(/\r?\n/).map(
+      (item) => item.replace(/^\s*[-*]\s+/, "").replace(/^\s*#+\s*/, "").replace(/\*\*/g, "").trim()
+    ).filter(Boolean);
+  }
 
   // src/data/i18n.js
   var I18N = {
@@ -2407,6 +2544,72 @@ Se for sobre você, comece confirmando se você está em segurança e procure ap
     }
     return "";
   }
+  function detectMusicRequest(text) {
+    const n = normalize(text);
+    if (!n) return null;
+    if (n.includes("musica do dia") || n.includes("som do dia") || n.includes("musica de hoje") || n.includes("som de hoje")) {
+      return "dia";
+    }
+    const musicWords = [
+      "musica",
+      "musicas",
+      "cancao",
+      "cancoes",
+      "faixa",
+      "faixas",
+      "track",
+      "som",
+      "sons",
+      "disco",
+      "album",
+      "playlist",
+      "banda",
+      "cantora",
+      "cantor"
+    ];
+    const hasMusicWord = musicWords.some((k) => hasKeyword(n, k));
+    if (hasKeyword(n, "alto astral") || hasKeyword(n, "al astral")) return "astral";
+    if (!hasMusicWord) return null;
+    const askWords = [
+      "indique",
+      "indica",
+      "indicar",
+      "indicação",
+      "recomende",
+      "recomenda",
+      "recomendar",
+      "sugere",
+      "sugira",
+      "sugerir",
+      "sugestao",
+      "toca",
+      "tocar",
+      "toque",
+      "coloca",
+      "colocar",
+      "bota",
+      "botar",
+      "manda",
+      "mandar",
+      "me indica",
+      "me indica",
+      "me indica",
+      "me toca",
+      "me bota",
+      "qual",
+      "qual musica",
+      "passa",
+      "queria",
+      "quero ouvir",
+      "escute",
+      "ouvir",
+      "tema"
+    ];
+    const hasAskWord = askWords.some((k) => hasKeyword(n, k));
+    if (hasAskWord) return "aleatoria";
+    if (/\b(musica|musicas|cancao|faixa|playlist|disco)\b/.test(n)) return "aleatoria";
+    return null;
+  }
 
   // src/horoscope.js
   function getMoonPhase(date = /* @__PURE__ */ new Date()) {
@@ -2853,72 +3056,6 @@ _"${music.msg}"_
 *${music.vibe}*
 🔗 Ouça aqui: ${music.url}`
     });
-  }
-  function detectMusicRequest(text) {
-    const n = normalize(text);
-    if (!n) return null;
-    if (n.includes("musica do dia") || n.includes("som do dia") || n.includes("musica de hoje") || n.includes("som de hoje")) {
-      return "dia";
-    }
-    const musicWords = [
-      "musica",
-      "musicas",
-      "cancao",
-      "cancoes",
-      "faixa",
-      "faixas",
-      "track",
-      "som",
-      "sons",
-      "disco",
-      "album",
-      "playlist",
-      "banda",
-      "cantora",
-      "cantor"
-    ];
-    const hasMusicWord = musicWords.some((k) => hasKeyword(n, k));
-    if (hasKeyword(n, "alto astral") || hasKeyword(n, "al astral")) return "astral";
-    if (!hasMusicWord) return null;
-    const askWords = [
-      "indique",
-      "indica",
-      "indicar",
-      "indicação",
-      "recomende",
-      "recomenda",
-      "recomendar",
-      "sugere",
-      "sugira",
-      "sugerir",
-      "sugestao",
-      "toca",
-      "tocar",
-      "toque",
-      "coloca",
-      "colocar",
-      "bota",
-      "botar",
-      "manda",
-      "mandar",
-      "me indica",
-      "me indica",
-      "me indica",
-      "me toca",
-      "me bota",
-      "qual",
-      "qual musica",
-      "passa",
-      "queria",
-      "quero ouvir",
-      "escute",
-      "ouvir",
-      "tema"
-    ];
-    const hasAskWord = askWords.some((k) => hasKeyword(n, k));
-    if (hasAskWord) return "aleatoria";
-    if (/\b(musica|musicas|cancao|faixa|playlist|disco)\b/.test(n)) return "aleatoria";
-    return null;
   }
   function getUserName() {
     return (state.settings.userName || "").trim();
@@ -5292,9 +5429,6 @@ _Para entretenimento e reflexão leve._`;
     const today = dayKey(/* @__PURE__ */ new Date());
     return (state.checkins || []).find((c) => c.date === today) || null;
   }
-  function checkinMoodScore(mood) {
-    return { otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 }[mood] || 0;
-  }
   function renderTodayCheckin() {
     if (!todayMoodRow) return;
     const checkin = getTodayCheckin();
@@ -5375,28 +5509,6 @@ _Para entretenimento e reflexão leve._`;
     renderTodayCheckin();
     renderToday();
     showToast("Check-in salvo. Obrigada por cuidar de você 🌙");
-  }
-  function habitIconForTitle(title) {
-    const n = normalize(title);
-    if (n.includes("agua") || n.includes("beber")) return "💧";
-    if (n.includes("leitura") || n.includes("ler") || n.includes("estudar") || n.includes("estudo")) return "📚";
-    if (n.includes("caminhada") || n.includes("caminhar") || n.includes("exercicio")) return "🚶";
-    if (n.includes("meditar") || n.includes("meditacao") || n.includes("yoga")) return "🧘";
-    if (n.includes("sono") || n.includes("dormir")) return "🌙";
-    if (n.includes("comida") || n.includes("alimentacao") || n.includes("almocar")) return "🥗";
-    return "⭐";
-  }
-  function habitStreak(habit) {
-    if (!habit || !habit.logs) return 0;
-    const cursor = /* @__PURE__ */ new Date();
-    const today = dayKey(cursor);
-    if (!habit.logs[today]) cursor.setDate(cursor.getDate() - 1);
-    let streak = 0;
-    while (habit.logs[dayKey(cursor)]) {
-      streak++;
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    return streak;
   }
   function renderTodayHabits() {
     if (!todayHabitsList) return;
@@ -5621,12 +5733,6 @@ _Para entretenimento e reflexão leve._`;
     const endsAt = Number(state.timer && state.timer.endsAt) || 0;
     return Math.max(0, endsAt - Date.now());
   }
-  function formatTimer(ms) {
-    const total = Math.max(0, Math.ceil(ms / 1e3));
-    const minutes = Math.floor(total / 60);
-    const seconds = total % 60;
-    return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-  }
   function updateTimerUI() {
     const remaining = timerRemaining();
     const running = remaining > 0;
@@ -5713,16 +5819,6 @@ _Para entretenimento e reflexão leve._`;
       moodHistory.appendChild(item);
     });
     renderMoodChart();
-  }
-  function moodScore(mood) {
-    return { otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 }[mood] || 3;
-  }
-  function moodLabelByScore(score) {
-    if (score >= 4.2) return "ótimo";
-    if (score >= 3.4) return "bom";
-    if (score >= 2.6) return "misto";
-    if (score >= 1.8) return "difícil";
-    return "bem difícil";
   }
   function renderMoodChart() {
     if (!moodChart) return;
@@ -6347,37 +6443,6 @@ _Para entretenimento e reflexão leve._`;
     const value = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
     if (!isValidDateStr(value)) return { value: "", partial: false, invalid: true };
     return { value, partial: false, invalid: false };
-  }
-  function zodiacFromBirthday(value) {
-    const m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return "";
-    const month = parseInt(m[2], 10);
-    const day = parseInt(m[3], 10);
-    if (month < 1 || month > 12 || day < 1 || day > 31) return "";
-    const starts = [
-      [1, 20, "aquario"],
-      [2, 19, "peixes"],
-      [3, 21, "aries"],
-      [4, 20, "touro"],
-      [5, 21, "gemeos"],
-      [6, 21, "cancer"],
-      [7, 23, "leao"],
-      [8, 23, "virgem"],
-      [9, 23, "libra"],
-      [10, 23, "escorpiao"],
-      [11, 22, "sagitario"],
-      [12, 22, "capricornio"]
-    ];
-    let sign = "capricornio";
-    starts.forEach(([mm, dd, key]) => {
-      if (month > mm || month === mm && day >= dd) sign = key;
-    });
-    return sign;
-  }
-  function formatBirthday(value) {
-    if (!isValidDateStr(value)) return "";
-    const d = /* @__PURE__ */ new Date(value + "T00:00:00");
-    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
   }
   function profileDaysWithLuna() {
     const times = [];
@@ -7226,46 +7291,6 @@ _Para entretenimento e reflexão leve._`;
       showToast("Não foi possível exportar o backup.");
     }
   }
-  function sanitizeImportedNotes(list) {
-    return (Array.isArray(list) ? list : []).filter((n) => n && typeof n === "object").map((n) => ({
-      ...n,
-      id: String(n.id || uid()),
-      text: String(n.text || "").slice(0, 1e4),
-      time: n.time || nowISO(),
-      pinned: !!n.pinned,
-      color: n.color || "default",
-      tags: (Array.isArray(n.tags) ? n.tags : extractTags(String(n.text || ""))).map((t2) => String(t2).trim().toLowerCase()).filter(Boolean).slice(0, 8)
-    }));
-  }
-  function sanitizeImportedTasks(list) {
-    return (Array.isArray(list) ? list : []).filter((t2) => t2 && typeof t2 === "object").map((t2) => ({
-      ...t2,
-      id: String(t2.id || uid()),
-      text: String(t2.text || "").slice(0, 1e4),
-      done: !!t2.done,
-      time: t2.time || nowISO(),
-      completedAt: t2.completedAt || "",
-      priority: ["alta", "media", "baixa"].includes(t2.priority) ? t2.priority : "media",
-      due: isValidDateStr(t2.due) ? t2.due : "",
-      tags: (Array.isArray(t2.tags) ? t2.tags : []).map((tag) => String(tag).trim().toLowerCase()).filter(Boolean).slice(0, 8),
-      repeatType: ["daily", "weekdays", "weekly", "monthly"].includes(t2.repeatType) ? t2.repeatType : "none",
-      repeatDays: Array.isArray(t2.repeatDays) ? t2.repeatDays.map((d) => parseInt(d, 10)).filter((d) => d >= 0 && d <= 6) : [],
-      recurrenceFrom: isValidDateStr(t2.recurrenceFrom) ? t2.recurrenceFrom : "",
-      nextTaskId: String(t2.nextTaskId || "")
-    }));
-  }
-  function sanitizeImportedReminders(list) {
-    return (Array.isArray(list) ? list : []).filter((r) => r && typeof r === "object").map((r) => ({
-      ...r,
-      id: String(r.id || uid()),
-      enabled: r.enabled !== false,
-      time: normalizeTimeStr(r.time) || "09:00",
-      text: String(r.text || "Lembrete da Luna").slice(0, 140),
-      date: isValidDateStr(r.date) ? r.date : "",
-      createdAt: r.createdAt || nowISO(),
-      lastFired: r.lastFired || ""
-    }));
-  }
   function importData(file) {
     if (!file) {
       showToast("Nenhum arquivo escolhido.");
@@ -7354,35 +7379,10 @@ _Para entretenimento e reflexão leve._`;
     const d = getDailyAdvice();
     dailyAdviceText.textContent = `"${d.text}"`;
   }
-  function normalizeVersion(v) {
-    return String(v || "").trim().replace(/^v/i, "");
-  }
-  function compareVersions(a, b) {
-    const pa = normalizeVersion(a).split(".").map((n) => parseInt(n, 10) || 0);
-    const pb = normalizeVersion(b).split(".").map((n) => parseInt(n, 10) || 0);
-    const len = Math.max(pa.length, pb.length);
-    for (let i = 0; i < len; i++) {
-      const na = pa[i] || 0;
-      const nb = pb[i] || 0;
-      if (na > nb) return 1;
-      if (na < nb) return -1;
-    }
-    return 0;
-  }
   function setUpdateStatus(text, type) {
     if (!updateStatus) return;
     updateStatus.textContent = text;
     updateStatus.className = `update-status ${type || ""}`.trim();
-  }
-  function releaseItems(value) {
-    if (Array.isArray(value)) {
-      return value.map((item) => String(item || "").trim()).filter(Boolean);
-    }
-    const text = String(value || "").trim();
-    if (!text) return [];
-    return text.split(/\r?\n/).map(
-      (item) => item.replace(/^\s*[-*]\s+/, "").replace(/^\s*#+\s*/, "").replace(/\*\*/g, "").trim()
-    ).filter(Boolean);
   }
   function renderUpdateModalChanges(info) {
     if (!updateModalChanges) return;

@@ -431,3 +431,43 @@ import { normalize, hasKeyword } from './utils.js';
     }
     return '';
   }
+
+
+  // Detecta qualquer pedido de música, em qualquer formato:
+  // "música", "indique uma música", "toca algo alegre", "música do dia"...
+  export function detectMusicRequest(text) {
+    const n = normalize(text);
+    if (!n) return null;
+
+    // música do dia / som do dia
+    if (n.includes('musica do dia') || n.includes('som do dia') ||
+        n.includes('musica de hoje') || n.includes('som de hoje')) {
+      return 'dia';
+    }
+
+    // palavras que indicam o assunto "música"
+    const musicWords = ['musica', 'musicas', 'cancao', 'cancoes', 'faixa', 'faixas',
+      'track', 'som', 'sons', 'disco', 'album', 'playlist', 'banda', 'cantora', 'cantor'];
+    const hasMusicWord = musicWords.some(k => hasKeyword(n, k));
+
+    // "alto astral" com música implícita (ex.: "alto astral", "música de alto astral")
+    if (hasKeyword(n, 'alto astral') || hasKeyword(n, 'al astral')) return 'astral';
+
+    if (!hasMusicWord) return null;
+
+    // pedidos/ordens que pedem uma indicação
+    const askWords = ['indique', 'indica', 'indicar', 'indicação', 'recomende', 'recomenda',
+      'recomendar', 'sugere', 'sugira', 'sugerir', 'sugestao', 'toca', 'tocar', 'toque',
+      'coloca', 'colocar', 'bota', 'botar', 'manda', 'mandar', 'me indica', 'me indica',
+      'me indica', 'me toca', 'me bota', 'qual', 'qual musica', 'passa', 'queria', 'quero ouvir',
+      'escute', 'ouvir', 'tema'];
+    const hasAskWord = askWords.some(k => hasKeyword(n, k));
+
+    // "música" sozinho, ou complements de vibe -> indicação
+    if (hasAskWord) return 'aleatoria';
+
+    // a palavra música sozinha (ex.: "música", "quero música")
+    if (/\b(musica|musicas|cancao|faixa|playlist|disco)\b/.test(n)) return 'aleatoria';
+
+    return null;
+  }

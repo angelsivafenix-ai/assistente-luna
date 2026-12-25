@@ -51,6 +51,20 @@ import {
   stripRepeatWords,
   nextRecurringDate,
   formatMessageText,
+  checkinMoodScore,
+  moodScore,
+  moodLabelByScore,
+  formatTimer,
+  habitIconForTitle,
+  habitStreak,
+  zodiacFromBirthday,
+  formatBirthday,
+  sanitizeImportedNotes,
+  sanitizeImportedTasks,
+  sanitizeImportedReminders,
+  normalizeVersion,
+  compareVersions,
+  releaseItems,
 } from './utils.js';
 import { I18N } from './data/i18n.js';
 import { STORAGE_KEY, defaultState, loadState } from './storage.js';
@@ -88,6 +102,7 @@ import {
   isHowAreYou,
   detectMoodState,
   extractAfter,
+  detectMusicRequest,
 } from './classify.js';
 import {
   getMoonPhase,
@@ -489,44 +504,6 @@ import {
     });
   }
 
-  // Detecta qualquer pedido de música, em qualquer formato:
-  // "música", "indique uma música", "toca algo alegre", "música do dia"...
-  function detectMusicRequest(text) {
-    const n = normalize(text);
-    if (!n) return null;
-
-    // música do dia / som do dia
-    if (n.includes('musica do dia') || n.includes('som do dia') ||
-        n.includes('musica de hoje') || n.includes('som de hoje')) {
-      return 'dia';
-    }
-
-    // palavras que indicam o assunto "música"
-    const musicWords = ['musica', 'musicas', 'cancao', 'cancoes', 'faixa', 'faixas',
-      'track', 'som', 'sons', 'disco', 'album', 'playlist', 'banda', 'cantora', 'cantor'];
-    const hasMusicWord = musicWords.some(k => hasKeyword(n, k));
-
-    // "alto astral" com música implícita (ex.: "alto astral", "música de alto astral")
-    if (hasKeyword(n, 'alto astral') || hasKeyword(n, 'al astral')) return 'astral';
-
-    if (!hasMusicWord) return null;
-
-    // pedidos/ordens que pedem uma indicação
-    const askWords = ['indique', 'indica', 'indicar', 'indicação', 'recomende', 'recomenda',
-      'recomendar', 'sugere', 'sugira', 'sugerir', 'sugestao', 'toca', 'tocar', 'toque',
-      'coloca', 'colocar', 'bota', 'botar', 'manda', 'mandar', 'me indica', 'me indica',
-      'me indica', 'me toca', 'me bota', 'qual', 'qual musica', 'passa', 'queria', 'quero ouvir',
-      'escute', 'ouvir', 'tema'];
-    const hasAskWord = askWords.some(k => hasKeyword(n, k));
-
-    // "música" sozinho, ou complements de vibe -> indicação
-    if (hasAskWord) return 'aleatoria';
-
-    // a palavra música sozinha (ex.: "música", "quero música")
-    if (/\b(musica|musicas|cancao|faixa|playlist|disco)\b/.test(n)) return 'aleatoria';
-
-    return null;
-  }
 
   // ---------- Chat engine ----------
   function getUserName() {
@@ -2897,9 +2874,6 @@ import {
     return (state.checkins || []).find(c => c.date === today) || null;
   }
 
-  function checkinMoodScore(mood) {
-    return ({ otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 }[mood] || 0);
-  }
 
   function renderTodayCheckin() {
     if (!todayMoodRow) return;
@@ -2992,29 +2966,7 @@ import {
     showToast('Check-in salvo. Obrigada por cuidar de você 🌙');
   }
 
-  function habitIconForTitle(title) {
-    const n = normalize(title);
-    if (n.includes('agua') || n.includes('beber')) return '💧';
-    if (n.includes('leitura') || n.includes('ler') || n.includes('estudar') || n.includes('estudo')) return '📚';
-    if (n.includes('caminhada') || n.includes('caminhar') || n.includes('exercicio')) return '🚶';
-    if (n.includes('meditar') || n.includes('meditacao') || n.includes('yoga')) return '🧘';
-    if (n.includes('sono') || n.includes('dormir')) return '🌙';
-    if (n.includes('comida') || n.includes('alimentacao') || n.includes('almocar')) return '🥗';
-    return '⭐';
-  }
 
-  function habitStreak(habit) {
-    if (!habit || !habit.logs) return 0;
-    const cursor = new Date();
-    const today = dayKey(cursor);
-    if (!habit.logs[today]) cursor.setDate(cursor.getDate() - 1);
-    let streak = 0;
-    while (habit.logs[dayKey(cursor)]) {
-      streak++;
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    return streak;
-  }
 
   function renderTodayHabits() {
     if (!todayHabitsList) return;
@@ -3253,12 +3205,6 @@ import {
     return Math.max(0, endsAt - Date.now());
   }
 
-  function formatTimer(ms) {
-    const total = Math.max(0, Math.ceil(ms / 1000));
-    const minutes = Math.floor(total / 60);
-    const seconds = total % 60;
-    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-  }
 
   function updateTimerUI() {
     const remaining = timerRemaining();
@@ -3358,16 +3304,6 @@ import {
     renderMoodChart();
   }
 
-  function moodScore(mood) {
-    return ({ otimo:5, bem:4, ok:3, cansado:2, ansioso:2, triste:1 }[mood] || 3);
-  }
-  function moodLabelByScore(score) {
-    if (score >= 4.2) return 'ótimo';
-    if (score >= 3.4) return 'bom';
-    if (score >= 2.6) return 'misto';
-    if (score >= 1.8) return 'difícil';
-    return 'bem difícil';
-  }
 
   function renderMoodChart() {
     if (!moodChart) return;
@@ -4020,29 +3956,7 @@ import {
     return { value, partial: false, invalid: false };
   }
 
-  function zodiacFromBirthday(value) {
-    const m = String(value || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return '';
-    const month = parseInt(m[2], 10);
-    const day = parseInt(m[3], 10);
-    if (month < 1 || month > 12 || day < 1 || day > 31) return '';
-    const starts = [
-      [1, 20, 'aquario'], [2, 19, 'peixes'], [3, 21, 'aries'], [4, 20, 'touro'],
-      [5, 21, 'gemeos'], [6, 21, 'cancer'], [7, 23, 'leao'], [8, 23, 'virgem'],
-      [9, 23, 'libra'], [10, 23, 'escorpiao'], [11, 22, 'sagitario'], [12, 22, 'capricornio']
-    ];
-    let sign = 'capricornio';
-    starts.forEach(([mm, dd, key]) => {
-      if (month > mm || (month === mm && day >= dd)) sign = key;
-    });
-    return sign;
-  }
 
-  function formatBirthday(value) {
-    if (!isValidDateStr(value)) return '';
-    const d = new Date(value + 'T00:00:00');
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' });
-  }
 
   function profileDaysWithLuna() {
     const times = [];
@@ -4914,60 +4828,8 @@ import {
     }
   }
 
-  function sanitizeImportedNotes(list) {
-    return (Array.isArray(list) ? list : [])
-      .filter(n => n && typeof n === 'object')
-      .map(n => ({
-        ...n,
-        id: String(n.id || uid()),
-        text: String(n.text || '').slice(0, 10000),
-        time: n.time || nowISO(),
-        pinned: !!n.pinned,
-        color: n.color || 'default',
-        tags: (Array.isArray(n.tags) ? n.tags : extractTags(String(n.text || '')))
-          .map(t => String(t).trim().toLowerCase())
-          .filter(Boolean)
-          .slice(0, 8)
-      }));
-  }
 
-  function sanitizeImportedTasks(list) {
-    return (Array.isArray(list) ? list : [])
-      .filter(t => t && typeof t === 'object')
-      .map(t => ({
-        ...t,
-        id: String(t.id || uid()),
-        text: String(t.text || '').slice(0, 10000),
-        done: !!t.done,
-        time: t.time || nowISO(),
-        completedAt: t.completedAt || '',
-        priority: ['alta', 'media', 'baixa'].includes(t.priority) ? t.priority : 'media',
-        due: isValidDateStr(t.due) ? t.due : '',
-        tags: (Array.isArray(t.tags) ? t.tags : [])
-          .map(tag => String(tag).trim().toLowerCase())
-          .filter(Boolean)
-          .slice(0, 8),
-        repeatType: ['daily', 'weekdays', 'weekly', 'monthly'].includes(t.repeatType) ? t.repeatType : 'none',
-        repeatDays: Array.isArray(t.repeatDays) ? t.repeatDays.map(d => parseInt(d, 10)).filter(d => d >= 0 && d <= 6) : [],
-        recurrenceFrom: isValidDateStr(t.recurrenceFrom) ? t.recurrenceFrom : '',
-        nextTaskId: String(t.nextTaskId || '')
-      }));
-  }
 
-  function sanitizeImportedReminders(list) {
-    return (Array.isArray(list) ? list : [])
-      .filter(r => r && typeof r === 'object')
-      .map(r => ({
-        ...r,
-        id: String(r.id || uid()),
-        enabled: r.enabled !== false,
-        time: normalizeTimeStr(r.time) || '09:00',
-        text: String(r.text || 'Lembrete da Luna').slice(0, 140),
-        date: isValidDateStr(r.date) ? r.date : '',
-        createdAt: r.createdAt || nowISO(),
-        lastFired: r.lastFired || ''
-      }));
-  }
 
   function importData(file) {
     if (!file) {
@@ -5064,23 +4926,7 @@ import {
     dailyAdviceText.textContent = `"${d.text}"`;
   }
 
-  // ---------- Update checker ----------
-  function normalizeVersion(v) {
-    return String(v || '').trim().replace(/^v/i, '');
-  }
 
-  function compareVersions(a, b) {
-    const pa = normalizeVersion(a).split('.').map(n => parseInt(n, 10) || 0);
-    const pb = normalizeVersion(b).split('.').map(n => parseInt(n, 10) || 0);
-    const len = Math.max(pa.length, pb.length);
-    for (let i = 0; i < len; i++) {
-      const na = pa[i] || 0;
-      const nb = pb[i] || 0;
-      if (na > nb) return 1;
-      if (na < nb) return -1;
-    }
-    return 0;
-  }
 
   function setUpdateStatus(text, type) {
     if (!updateStatus) return;
@@ -5088,19 +4934,6 @@ import {
     updateStatus.className = `update-status ${type || ''}`.trim();
   }
 
-  function releaseItems(value) {
-    if (Array.isArray(value)) {
-      return value.map(item => String(item || '').trim()).filter(Boolean);
-    }
-    const text = String(value || '').trim();
-    if (!text) return [];
-    return text.split(/\r?\n/).map(item => item
-      .replace(/^\s*[-*]\s+/, '')
-      .replace(/^\s*#+\s*/, '')
-      .replace(/\*\*/g, '')
-      .trim()
-    ).filter(Boolean);
-  }
 
   function renderUpdateModalChanges(info) {
     if (!updateModalChanges) return;
