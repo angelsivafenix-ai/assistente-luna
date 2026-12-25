@@ -1,14 +1,16 @@
 {
-  "version": "2.6.21",
+  "version": "2.6.22",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.21: refatoracao interna — codigo-fonte modularizado em src/ (app.js gerado por build). O app continua igual; sem mudancas visiveis.",
+  "releaseNotes": "Luna 2.6.22: correcao — APKs antigos ja nao veem o aviso errado \"atualizacao so da interface\" e recebem corretamente a oferta de download do APK. Modularizacao interna continuada (sem mudancas visiveis).",
   "requiresApk": true,
   "releaseChanges": {
     "added": [],
     "improved": [
-      "Codigo-fonte modularizado em src/; app.js agora e gerado por build (esbuild)"
+      "Modularizacao continuada: mais logica extraida para src/ (utils, classify, storage, horoscopo, i18n)"
     ],
-    "fixed": []
+    "fixed": [
+      "APK antigo ja nao ve o aviso errado de \"atualizacao so da interface\"; recebe corretamente a oferta de download do APK (corrige corrida entre as verificacoes de atualizacao)"
+    ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }

@@ -2711,7 +2711,7 @@ Se for sobre você, comece confirmando se você está em segurança e procure ap
   }
 
   // src/main.js
-  var APP_VERSION = "2.6.21";
+  var APP_VERSION = "2.6.22";
   var REPO_RELEASES_URL = "https://github.com/angelsivafenix-ai/assistente-luna/releases";
   var LATEST_RELEASE_API = "https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest";
   var $ = (sel, ctx = document) => ctx.querySelector(sel);
