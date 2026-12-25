@@ -5512,6 +5512,10 @@ import {
       const data = await res.json();
       const latest = normalizeVersion(data.version || '');
       if (!latest || compareVersions(latest, APP_VERSION) <= 0) return;
+      // Um APK desatualizado já recebeu a oferta de download na verificação
+      // principal (checkForUpdates); não sobrescrever com o aviso de
+      // "atualização só da interface" (corrige corrida entre as duas checagens).
+      if (pendingUpdate) return;
       await showWebUpdateDialog(latest, data, false);
     } catch (e) { /* offline: nada a fazer */ }
   }

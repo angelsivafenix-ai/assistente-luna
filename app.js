@@ -7635,6 +7635,7 @@ _Para entretenimento e reflexão leve._`;
       const data = await res.json();
       const latest = normalizeVersion(data.version || "");
       if (!latest || compareVersions(latest, APP_VERSION) <= 0) return;
+      if (pendingUpdate) return;
       await showWebUpdateDialog(latest, data, false);
     } catch (e) {
     }
