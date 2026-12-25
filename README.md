@@ -234,17 +234,26 @@ O teste do Worker decifra a notificação gerada com a biblioteca de referência
 ## Estrutura
 - `index.html` — interface
 - `style.css` — estilos
-- `app.js` — lógica da assistente
+- `app.js` — **bundle gerado** por `npm run build` (a partir de `src/`; não edite diretamente)
+- `src/` — código-fonte da assistente
+  - `main.js` — núcleo do app (estado, chat, lembretes, UI)
+  - `utils.js` — utilitários puros (datas, texto, sanitização, formatação)
+  - `classify.js` — classificação de texto (crise, desespero, categorias, intenções)
+  - `storage.js` — carga/migração do `localStorage`
+  - `horoscope.js` — lógica do horóscopo (funções puras)
+  - `data/` — dados puros (piadas, músicas, horóscopo, traduções, conquistas, etc.)
 - `manifest.json` — manifesto PWA
 - `sw.js` — service worker (offline + push)
 - `version.json` — versão publicada e notas de release
 - `push-config.json` — endereço do servidor de push + chave VAPID pública
 - `avatar-luna.svg` — avatar da Luna
 - `icon-192.png` / `icon-512.png` — ícones do app (gerados por `tools/gerar-icone.py`)
-- `tests/luna.test.js` — testes automatizados da PWA (rodam no CI)
+- `tests/luna.test.js` — testes automatizados da PWA (`npm test` na raiz; rodam no CI)
 - `luna-shell/` — casca WebView do APK oficial + script de build
 - `worker/` — servidor de push na Cloudflare Workers (produção)
 - `server/` — servidor de push em Node (alternativa local / referência)
+
+> Para modificar a lógica da assistente, edite os arquivos em `src/` e rode `npm run build` para regenerar o `app.js`. Os testes (`npm test`) validam o bundle gerado.
 
 ## Privacidade
 Todos os dados (conversas, anotações, tarefas, humor, check-ins, hábitos, favoritos, lembretes, tags e backups) ficam no `localStorage` do navegador. Sem push, a única requisição externa é a verificação de atualizações no GitHub (e as fontes do Google, se a internet estiver disponível).
