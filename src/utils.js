@@ -334,3 +334,42 @@ import { REPEAT_TYPES, WEEKDAY_NAMES } from './data/constants.js';
     }
     return '';
   }
+
+
+  export function formatMessageText(text) {
+    // escape then apply simple markdown: **bold**, *italic*, newlines, lists
+    let s = escapeHtml(text);
+    // convert URLs to clickable links
+    s = s.replace(
+      /(https?:\/\/[^\s<]+)/g,
+      '<a href="$1" target="_blank" rel="noopener noreferrer nofollow" class="msg-link">$1</a>'
+    );
+    // bold
+    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // italic
+    s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    // lists
+    const lines = s.split('\n');
+    let out = '';
+    let inList = false;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const m = line.match(/^- (.*)$/);
+      if (m) {
+        if (!inList) { out += '<ul>'; inList = true; }
+        out += `<li>${m[1]}</li>`;
+      } else {
+        if (inList) { out += '</ul>'; inList = false; }
+        if (line.trim() === '') {
+          // paragraph break
+          if (out && !out.endsWith('</p>') && !out.endsWith('</ul>')) out += '<br>';
+        } else {
+          out += `<p>${line}</p>`;
+        }
+      }
+    }
+    if (inList) out += '</ul>';
+    // clean up extra breaks
+    out = out.replace(/(<br>\s*){2,}/g, '<br>');
+    return out;
+  }
