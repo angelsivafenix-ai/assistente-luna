@@ -694,6 +694,56 @@ test('importação de backup preserva check-ins, hábitos e recorrência com dad
   assert.equal(state.habits[0].reminderTime, '08:00');
 });
 
+test('importar backup com conquistas corrompidas nao quebra o app', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  const input = doc.querySelector('#importFileInput');
+  const backup = {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: [],
+    conquistas: 'isto-nao-e-um-array'
+  };
+  const file = new w.File([JSON.stringify(backup)], 'luna-backup.json', { type: 'application/json' });
+  Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+  input.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await sleep(400);
+  const state = getState(w);
+  assert.equal(state.settings.userName, 'Ana', 'import deve ser aplicado');
+  assert.ok(Array.isArray(state.conquistas), 'conquistas vira array mesmo apos import corrompido');
+  assert.ok(state.conquistas.every((c) => c && typeof c === 'object' && typeof c.id === 'string'),
+    'a string corrompida e descartada; ficam so conquistas validas');
+});
+
+test('importar ficheiro gigante e rejeitado sem o ler', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  const input = doc.querySelector('#importFileInput');
+  const big = new w.File([JSON.stringify({ settings: { userName: 'X' } })], 'gigante.json', { type: 'application/json' });
+  Object.defineProperty(big, 'size', { configurable: true, value: 9 * 1024 * 1024 }); // > 8MB
+  Object.defineProperty(input, 'files', { configurable: true, value: [big] });
+  input.dispatchEvent(new w.Event('change', { bubbles: true }));
+  await sleep(300);
+  const toast = doc.querySelector('#toast');
+  assert.match(toast.textContent, /grande demais/);
+  const state = getState(w);
+  assert.notEqual(state.settings.userName, 'X', 'ficheiro gigante nao e importado');
+});
+
+test('carga saniza conquistas corrompidas do localStorage', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: [],
+    conquistas: { not: 'an array' }
+  });
+  // dispara um save (mudar o tom nao cria dados nem desbloqueia conquistas)
+  await ask(w, 'tom direto');
+  const state = getState(w);
+  assert.ok(Array.isArray(state.conquistas), 'loadState saniza conquistas para array');
+  assert.ok(state.conquistas.every((c) => c && typeof c === 'object'), 'itens de conquistas sao objetos validos');
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

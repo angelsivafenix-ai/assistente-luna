@@ -157,6 +157,11 @@ import { uid, nowISO, extractTags, normalizeTagsInput, sanitizeInterests, saniti
       merged.settings.goals = sanitizeGoals(merged.settings.goals);
       merged.checkins = sanitizeCheckins(merged.checkins);
       merged.habits = sanitizeHabits(merged.habits);
+      // conquistas: garante array de objetos (um backup/localStorage corrompido
+      // com tipo errado nao pode rebentar .some()/.push() em desbloquearConquista)
+      merged.conquistas = Array.isArray(merged.conquistas)
+        ? merged.conquistas.filter(c => c && typeof c === 'object')
+        : [];
       if (!merged.timer || typeof merged.timer !== 'object' || Array.isArray(merged.timer)) merged.timer = { endsAt: 0, label: '' };
       merged.timer.endsAt = Number(merged.timer.endsAt) || 0;
       merged.timer.label = String(merged.timer.label || '').slice(0, 40);

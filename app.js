@@ -2103,6 +2103,7 @@
       merged.settings.goals = sanitizeGoals(merged.settings.goals);
       merged.checkins = sanitizeCheckins(merged.checkins);
       merged.habits = sanitizeHabits(merged.habits);
+      merged.conquistas = Array.isArray(merged.conquistas) ? merged.conquistas.filter((c) => c && typeof c === "object") : [];
       if (!merged.timer || typeof merged.timer !== "object" || Array.isArray(merged.timer)) merged.timer = { endsAt: 0, label: "" };
       merged.timer.endsAt = Number(merged.timer.endsAt) || 0;
       merged.timer.label = String(merged.timer.label || "").slice(0, 40);
@@ -7291,9 +7292,14 @@ _Para entretenimento e reflexão leve._`;
       showToast("Não foi possível exportar o backup.");
     }
   }
+  var MAX_IMPORT_BYTES = 8 * 1024 * 1024;
   function importData(file) {
     if (!file) {
       showToast("Nenhum arquivo escolhido.");
+      return;
+    }
+    if (file.size > MAX_IMPORT_BYTES) {
+      showToast("Arquivo grande demais para ser um backup da Luna.");
       return;
     }
     const reader = new FileReader();
@@ -7336,8 +7342,10 @@ _Para entretenimento e reflexão leve._`;
           autoBackups: Array.isArray(parsed.autoBackups) ? parsed.autoBackups.slice(0, 10) : base.autoBackups,
           checkins: Array.isArray(parsed.checkins) ? parsed.checkins : base.checkins,
           habits: Array.isArray(parsed.habits) ? parsed.habits : base.habits,
+          // conquistas: so aceita array de objetos (tipo errado rebentaria .some()/.push())
+          conquistas: Array.isArray(parsed.conquistas) ? parsed.conquistas.filter((c) => c && typeof c === "object") : base.conquistas,
           timer: parsed.timer && typeof parsed.timer === "object" && !Array.isArray(parsed.timer) ? parsed.timer : base.timer,
-          dailyAdvice: parsed.dailyAdvice && typeof parsed.dailyAdvice === "object" ? parsed.dailyAdvice : base.dailyAdvice
+          dailyAdvice: parsed.dailyAdvice && typeof parsed.dailyAdvice === "object" && !Array.isArray(parsed.dailyAdvice) ? parsed.dailyAdvice : base.dailyAdvice
         };
         state.settings.interests = sanitizeInterests(state.settings.interests);
         state.settings.goals = sanitizeGoals(state.settings.goals);
