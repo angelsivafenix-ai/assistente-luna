@@ -51,6 +51,7 @@ import { uid, nowISO, extractTags, normalizeTagsInput, sanitizeInterests, saniti
     autoBackups: [],
     checkins: [],
     habits: [],
+    gratitude: [],
     timer: { endsAt: 0, label: '', notified: false },
     pomodoro: { date: '', count: 0 },
     conquistas: []
@@ -158,6 +159,10 @@ import { uid, nowISO, extractTags, normalizeTagsInput, sanitizeInterests, saniti
       merged.settings.goals = sanitizeGoals(merged.settings.goals);
       merged.checkins = sanitizeCheckins(merged.checkins);
       merged.habits = sanitizeHabits(merged.habits);
+      merged.gratitude = Array.isArray(merged.gratitude)
+        ? merged.gratitude.filter(g => g && typeof g === 'object')
+          .map(g => ({ id: String(g.id || uid()), text: String(g.text || '').slice(0, 280), time: g.time || nowISO() }))
+        : [];
       // conquistas: garante array de objetos (um backup/localStorage corrompido
       // com tipo errado nao pode rebentar .some()/.push() em desbloquearConquista)
       merged.conquistas = Array.isArray(merged.conquistas)

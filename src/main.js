@@ -1330,6 +1330,10 @@ import {
   const moodHistory = $('#moodHistory');
   const moodChart = $('#moodChart');
   const moodChartSummary = $('#moodChartSummary');
+  const gratitudeInput = $('#gratitudeInput');
+  const gratitudeSaveBtn = $('#gratitudeSaveBtn');
+  const gratitudeTimeline = $('#gratitudeTimeline');
+  const gratitudePrompt = $('#gratitudePrompt');
 
   const horoscopeDisplay = $('#horoscopeDisplay');
   const horoscopeMeta = $('#horoscopeMeta');
@@ -1707,7 +1711,7 @@ import {
       if (viewName === 'today') renderToday();
       if (viewName === 'notes') renderNotes();
       if (viewName === 'tasks') renderTasks();
-      if (viewName === 'mood') { renderMoodHistory(); renderMoodChart(); }
+      if (viewName === 'mood') { renderMoodHistory(); renderMoodChart(); renderGratitude(); }
       if (viewName === 'advice') renderFavorites();
       if (viewName === 'horoscope') renderHoroscope(state.settings.zodiac);
       if (viewName === 'profile') renderProfile();
@@ -3397,6 +3401,44 @@ import {
     renderMoodChart();
   }
 
+  // ---------- Diário de gratidão ----------
+  const GRATITUDE_PROMPTS = [
+    'Pela que você é grato(a) hoje?',
+    'Que pequeno momento tornou seu dia mais leve?',
+    'Por quem você se sente grato(a) agora?',
+    'O que deu certo hoje, por menor que pareça?',
+    'Que qualidade sua — ou de alguém — te faz bem?'
+  ];
+
+  function renderGratitude() {
+    if (gratitudePrompt) {
+      const idx = Math.floor(Date.now() / 86400000) % GRATITUDE_PROMPTS.length;
+      gratitudePrompt.textContent = GRATITUDE_PROMPTS[idx];
+    }
+    if (!gratitudeTimeline) return;
+    const entries = state.gratitude || [];
+    if (!entries.length) {
+      gratitudeTimeline.innerHTML = '<p class="empty-state">Nenhuma gratidão registrada ainda. Escreva a primeira acima. 🌱</p>';
+      return;
+    }
+    const sorted = entries.slice().sort((a, b) => new Date(b.time) - new Date(a.time));
+    gratitudeTimeline.innerHTML = sorted.slice(0, 60).map(g => {
+      return `<div class="gratitude-item"><div class="gratitude-text">${escapeHtml(g.text || '')}</div><div class="gratitude-when">${escapeHtml(formatDateTime(g.time))}</div></div>`;
+    }).join('');
+  }
+
+  function addGratitude() {
+    if (!gratitudeInput) return;
+    const text = gratitudeInput.value.trim().slice(0, 280);
+    if (!text) { showToast('Escreva sua gratidão primeiro.'); return; }
+    state.gratitude = state.gratitude || [];
+    state.gratitude.push({ id: uid(), text, time: nowISO() });
+    if (state.gratitude.length > 500) state.gratitude = state.gratitude.slice(-500);
+    saveState();
+    gratitudeInput.value = '';
+    renderGratitude();
+    showToast('Gratidão registrada. 🙏');
+  }
 
   function renderMoodChart() {
     if (!moodChart) return;
@@ -5693,6 +5735,7 @@ import {
       btn.addEventListener('click', () => startTimer(btn.dataset.minutes, 'Foco'));
     });
     if (todayPomodoroBtn) todayPomodoroBtn.addEventListener('click', () => startTimer(25, 'Pomodoro'));
+    if (gratitudeSaveBtn) gratitudeSaveBtn.addEventListener('click', addGratitude);
     if (todayTimerCancelBtn) todayTimerCancelBtn.addEventListener('click', stopTimer);
     if (timerChip) timerChip.addEventListener('click', () => showView('today'));
 

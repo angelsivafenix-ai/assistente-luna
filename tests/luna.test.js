@@ -867,6 +867,44 @@ test('Pomodoro: foco expirado conta a sessão do dia e sugere pausa', async (t) 
   assert.match(w.document.querySelector('#todayPomodoroInfo').textContent, /1 sessão/);
 });
 
+test('diário de gratidão: registra entrada e mostra na timeline', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: []
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="mood"]').click();
+  await sleep(50);
+  doc.querySelector('#gratitudeInput').value = 'saúde e amigos';
+  doc.querySelector('#gratitudeSaveBtn').click();
+  await sleep(50);
+  const st = getState(w);
+  assert.ok(Array.isArray(st.gratitude), 'gratitude é array');
+  assert.equal(st.gratitude.length, 1, 'entrada salva');
+  assert.equal(st.gratitude[0].text, 'saúde e amigos');
+  assert.match(doc.querySelector('#gratitudeTimeline').textContent, /saúde e amigos/, 'aparece na timeline');
+});
+
+test('diário de gratidão: mostra entradas existentes da mais recente para a mais antiga', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: [],
+    gratitude: [
+      { id: 'g1', text: 'primeira gratidão', time: new Date(Date.now() - 86400000).toISOString() },
+      { id: 'g2', text: 'segunda gratidão', time: new Date().toISOString() }
+    ]
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="mood"]').click();
+  await sleep(50);
+  const tl = doc.querySelector('#gratitudeTimeline').textContent;
+  assert.match(tl, /primeira gratidão/);
+  assert.match(tl, /segunda gratidão/);
+  assert.ok(tl.indexOf('segunda gratidão') < tl.indexOf('primeira gratidão'), 'mais recente primeiro');
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {
