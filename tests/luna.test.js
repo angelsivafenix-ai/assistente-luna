@@ -905,6 +905,31 @@ test('diário de gratidão: mostra entradas existentes da mais recente para a ma
   assert.ok(tl.indexOf('segunda gratidão') < tl.indexOf('primeira gratidão'), 'mais recente primeiro');
 });
 
+test('insights de humor: comando correlaciona hábitos e sono com o humor', async (t) => {
+  const key = (off) => { const d = new Date(); d.setDate(d.getDate() - off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const iso = (off) => { const d = new Date(); d.setDate(d.getDate() - off); return d.toISOString(); };
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    checkins: [
+      { id: 'c0', date: key(0), mood: 'otimo', energy: 5, sleep: 8, gratitude: '', time: iso(0) },
+      { id: 'c1', date: key(1), mood: 'bem', energy: 4, sleep: 7, gratitude: '', time: iso(1) },
+      { id: 'c2', date: key(2), mood: 'triste', energy: 2, sleep: 5, gratitude: '', time: iso(2) },
+      { id: 'c3', date: key(3), mood: 'cansado', energy: 2, sleep: 6, gratitude: '', time: iso(3) }
+    ],
+    habits: [{ id: 'h1', title: 'ler', icon: '📚', reminderTime: '', createdAt: iso(3), logs: { [key(0)]: true, [key(1)]: true } }]
+  });
+  const r = await ask(w, 'insights de humor');
+  assert.match(r, /padrões de humor/i, 'cabeçalho dos padrões');
+  assert.match(r, /hábito/i, 'insight de hábito presente');
+});
+
+test('insights de humor: sem dados suficientes responde com cuidado', async (t) => {
+  const w = await ready(t);
+  const r = await ask(w, 'insights de humor');
+  assert.match(r, /Ainda não encontrei padrões/);
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

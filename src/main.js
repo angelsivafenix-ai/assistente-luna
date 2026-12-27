@@ -993,6 +993,11 @@ import {
     if (n.includes('resumo da semana') || n.includes('resumo semanal') || n.includes('como foi minha semana') || n.includes('como foi a semana') || n === 'minha semana' || n.includes('relatorio semanal') || n.includes('relatório semanal')) {
       return buildWeeklySummaryResponse();
     }
+    if (n.includes('insights de humor') || n.includes('analise do meu humor') || n.includes('análise do meu humor') || n.includes('analise de humor') || n.includes('análise de humor') || n.includes('meus padroes de humor') || n.includes('meus padrões de humor') || n.includes('padroes do meu humor') || n.includes('padrões do meu humor')) {
+      const insights = buildMoodInsights();
+      if (!insights) return 'Ainda não encontrei padrões claros no seu humor. Registre seu humor (e o sono nos check-ins) por alguns dias — eu continuo observando e trago correlações carinhosas. 🌙';
+      return `**Seus padrões de humor** 💡\n\n${insights.map(i => `• ${i}`).join('\n')}\n\nSão observações para você se conhecer melhor, não diagnósticos. 💛`;
+    }
     if (n.includes('meus interesses') || n === 'interesses' || n.includes('meus gostos')) {
       const list = profileInterests();
       if (!list.length) return 'Você ainda não escolheu interesses. Adicione na aba **Perfil → Interesses** — a Luna usa eles nas músicas e nos conselhos.';
@@ -3438,6 +3443,69 @@ import {
     gratitudeInput.value = '';
     renderGratitude();
     showToast('Gratidão registrada. 🙏');
+  }
+
+  // Análise de padrões de humor: correlações carinhosas (não diagnósticas) entre
+  // humor, hábitos e sono, a partir dos check-ins/registros existentes.
+  // Devolve uma lista de frases, ou null quando não há dados/padrões suficientes.
+  function buildMoodInsights() {
+    const moodMap = { otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 };
+    const dayMood = {};
+    const daySleep = {};
+    (state.checkins || []).forEach(c => {
+      if (!c || !c.date) return;
+      const s = moodMap[c.mood];
+      if (s != null) dayMood[c.date] = s;
+      if (c.sleep != null && c.sleep !== '') daySleep[c.date] = Number(c.sleep) || 0;
+    });
+    (state.moods || []).forEach(m => {
+      if (!m || !m.time) return;
+      const k = dayKey(new Date(m.time));
+      if (dayMood[k] == null) { const s = moodMap[m.mood]; if (s != null) dayMood[k] = s; }
+    });
+    const days = Object.keys(dayMood);
+    if (days.length < 4) return null;
+
+    const avg = (arr) => arr.reduce((s, x) => s + x, 0) / arr.length;
+    const insights = [];
+
+    // Hábito × humor
+    const habitDays = new Set();
+    (state.habits || []).forEach(h => {
+      const logs = h.logs || {};
+      Object.keys(logs).forEach(k => { if (logs[k]) habitDays.add(k); });
+    });
+    const withHabit = days.filter(d => habitDays.has(d)).map(d => dayMood[d]);
+    const withoutHabit = days.filter(d => !habitDays.has(d)).map(d => dayMood[d]);
+    if (withHabit.length >= 2 && withoutHabit.length >= 2) {
+      const diff = avg(withHabit) - avg(withoutHabit);
+      if (diff >= 0.4) insights.push(`Nos dias em que você marca um hábito, seu humor médio fica ${diff.toFixed(1)} ponto(s) mais alto. 🌱`);
+      else if (diff <= -0.4) insights.push(`Seu humor médio está ${(-diff).toFixed(1)} ponto(s) mais baixo nos dias de hábito — talvez valha ajustar o peso dessas rotinas.`);
+    }
+
+    // Sono × humor
+    const sleptDays = days.filter(d => daySleep[d] != null);
+    const rested = sleptDays.filter(d => daySleep[d] >= 7).map(d => dayMood[d]);
+    const lessRested = sleptDays.filter(d => daySleep[d] < 7).map(d => dayMood[d]);
+    if (rested.length >= 2 && lessRested.length >= 2) {
+      const diff = avg(rested) - avg(lessRested);
+      if (diff >= 0.4) insights.push(`Dormir 7h ou mais parece fazer bem: nesses dias seu humor médio é ${diff.toFixed(1)} ponto(s) mais alto. 😴`);
+    }
+
+    // Melhor dia da semana
+    const dowNames = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+    const byDow = {};
+    days.forEach(d => {
+      const dow = new Date(d + 'T12:00:00').getDay();
+      (byDow[dow] = byDow[dow] || []).push(dayMood[d]);
+    });
+    let bestDow = null, bestAvg = -1;
+    Object.keys(byDow).forEach(k => {
+      if (byDow[k].length >= 2) { const a = avg(byDow[k]); if (a > bestAvg) { bestAvg = a; bestDow = k; } }
+    });
+    if (bestDow != null && bestAvg >= 4) insights.push(`Seu melhor dia da semana costuma ser ${dowNames[bestDow]} (humor médio ${bestAvg.toFixed(1)}/5).`);
+
+    return insights.length ? insights : null;
   }
 
   function renderMoodChart() {
