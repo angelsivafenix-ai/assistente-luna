@@ -832,6 +832,41 @@ test('exportação CSV gera tabela longa com notas, tarefas, humor e hábitos', 
   assert.ok(csv.includes('energia 5 · sono 7 · dia bom'), 'detalhe do check-in');
 });
 
+test('Pomodoro: botão inicia um foco de 25 minutos', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: []
+  });
+  w.document.querySelector('#todayPomodoroBtn').click();
+  await sleep(50);
+  const st = getState(w);
+  assert.equal(st.timer.label, 'Pomodoro', 'timer rotulado como Pomodoro');
+  const remaining = st.timer.endsAt - Date.now();
+  assert.ok(remaining > 24 * 60000 && remaining < 26 * 60000, '~25 min de foco');
+});
+
+test('Pomodoro: foco expirado conta a sessão do dia e sugere pausa', async (t) => {
+  const now = new Date();
+  const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  // createApp direto (sem ready): o clique em "pular onboarding" mostraria um
+  // toast que sobrescreveria o de conclusão do Pomodoro disparado no init.
+  const w = createApp({
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: [],
+    timer: { endsAt: Date.now() - 60000, label: 'Pomodoro', notified: false },
+    pomodoro: { date: todayKey, count: 0 }
+  });
+  if (t && typeof t.after === 'function') t.after(() => w.close());
+  await sleep(400);
+  const st = getState(w);
+  assert.equal(st.pomodoro.count, 1, 'sessão de foco contabilizada');
+  assert.equal(st.pomodoro.date, todayKey, 'contagem é de hoje');
+  assert.match(w.document.querySelector('#toast').textContent, /Pomodoro concluído/);
+  assert.match(w.document.querySelector('#todayPomodoroInfo').textContent, /1 sessão/);
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

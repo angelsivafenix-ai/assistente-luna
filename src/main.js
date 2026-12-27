@@ -1449,6 +1449,8 @@ import {
   const habitHeatmap = $('#habitHeatmap');
   const todayGoal = $('#todayGoal');
   const todayTimerButtons = $('#todayTimerButtons');
+  const todayPomodoroBtn = $('#todayPomodoroBtn');
+  const todayPomodoroInfo = $('#todayPomodoroInfo');
   const todayTimerInfo = $('#todayTimerInfo');
   const todayTimerActions = $('#todayTimerActions');
   const todayTimerCancelBtn = $('#todayTimerCancelBtn');
@@ -3295,6 +3297,12 @@ import {
       }
     }
     if (todayTimerActions) todayTimerActions.style.display = running ? '' : 'none';
+    if (todayPomodoroInfo) {
+      const today = dayKey(new Date());
+      const p = state.pomodoro;
+      const count = (p && p.date === today) ? (parseInt(p.count, 10) || 0) : 0;
+      todayPomodoroInfo.textContent = count > 0 ? `🍅 ${count} sessão(ões) de foco hoje (~${count * 25} min).` : '';
+    }
   }
 
   function scheduleTimerCompletion() {
@@ -3327,11 +3335,23 @@ import {
   function finishTimer() {
     if (!state.timer || !state.timer.endsAt || state.timer.notified) return;
     state.timer.notified = true;
-    state.timer.endsAt = 0;
     const label = state.timer.label || 'Foco';
+    const wasPomodoro = label === 'Pomodoro';
+    state.timer.endsAt = 0;
+    if (wasPomodoro) {
+      // Regista a sessão de foco de hoje (a contagem reinicia quando muda o dia)
+      const today = dayKey(new Date());
+      const p = (state.pomodoro && state.pomodoro.date === today) ? state.pomodoro : { date: today, count: 0 };
+      p.count = (parseInt(p.count, 10) || 0) + 1;
+      state.pomodoro = p;
+    }
     saveState();
     updateTimerUI();
-    notifyReminder(`⏰ ${label} concluído! Você fez uma pausa para recuperar o foco.`);
+    if (wasPomodoro) {
+      showToast('🍅 Pomodoro concluído! Hora de uma pausa merecida.', { label: 'Pausa de 5 min', onClick: () => startTimer(5, 'Pausa') });
+    } else {
+      notifyReminder(`⏰ ${label} concluído! Você fez uma pausa para recuperar o foco.`);
+    }
   }
 
   function initTimer() {
@@ -5672,6 +5692,7 @@ import {
     if (todayTimerButtons) todayTimerButtons.querySelectorAll('[data-minutes]').forEach(btn => {
       btn.addEventListener('click', () => startTimer(btn.dataset.minutes, 'Foco'));
     });
+    if (todayPomodoroBtn) todayPomodoroBtn.addEventListener('click', () => startTimer(25, 'Pomodoro'));
     if (todayTimerCancelBtn) todayTimerCancelBtn.addEventListener('click', stopTimer);
     if (timerChip) timerChip.addEventListener('click', () => showView('today'));
 

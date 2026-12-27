@@ -52,6 +52,7 @@ import { uid, nowISO, extractTags, normalizeTagsInput, sanitizeInterests, saniti
     checkins: [],
     habits: [],
     timer: { endsAt: 0, label: '', notified: false },
+    pomodoro: { date: '', count: 0 },
     conquistas: []
   });
 
@@ -166,6 +167,9 @@ import { uid, nowISO, extractTags, normalizeTagsInput, sanitizeInterests, saniti
       merged.timer.endsAt = Number(merged.timer.endsAt) || 0;
       merged.timer.label = String(merged.timer.label || '').slice(0, 40);
       merged.timer.notified = !!merged.timer.notified;
+      if (!merged.pomodoro || typeof merged.pomodoro !== 'object' || Array.isArray(merged.pomodoro)) merged.pomodoro = { date: '', count: 0 };
+      merged.pomodoro.date = String(merged.pomodoro.date || '');
+      merged.pomodoro.count = Math.max(0, parseInt(merged.pomodoro.count, 10) || 0);
 
       // onboarding: if user already has data/name, don't force
       if (merged.settings.onboarded === false) {
