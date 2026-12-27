@@ -745,6 +745,41 @@ test('carga saniza conquistas corrompidas do localStorage', async (t) => {
   assert.ok(state.conquistas.every((c) => c && typeof c === 'object'), 'itens de conquistas sao objetos validos');
 });
 
+test('heatmap de consistência mostra 12 semanas e marca dias com hábitos', async (t) => {
+  const now = new Date();
+  const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [],
+    habits: [
+      { id: 'h1', title: 'beber água', icon: '💧', reminderTime: '', createdAt: todayKey, logs: { [todayKey]: true } },
+      { id: 'h2', title: 'ler', icon: '📚', reminderTime: '', createdAt: todayKey, logs: {} }
+    ]
+  });
+  const doc = w.document;
+  const card = doc.querySelector('#habitHeatmapCard');
+  assert.ok(card, 'card de consistência existe');
+  assert.notEqual(card.style.display, 'none', 'card visível com hábitos');
+  const cells = doc.querySelectorAll('#habitHeatmap .hm-grid .hm-cell');
+  assert.equal(cells.length, 84, '12 semanas x 7 dias = 84 células');
+  const marked = doc.querySelectorAll('#habitHeatmap .hm-grid .hm-cell:not(.hm-l0)');
+  assert.ok(marked.length >= 1, 'pelo menos um dia marcado (hoje tem hábito)');
+  const summary = doc.querySelector('#habitHeatmap .hm-summary');
+  assert.ok(summary && /dias com ao menos um hábito/.test(summary.textContent), 'resumo de dias ativos presente');
+});
+
+test('heatmap esconde o card quando não há hábitos', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: []
+  });
+  const card = w.document.querySelector('#habitHeatmapCard');
+  assert.equal(card.style.display, 'none', 'card escondido sem hábitos');
+  assert.equal(w.document.querySelectorAll('#habitHeatmap .hm-cell').length, 0, 'sem células renderizadas');
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

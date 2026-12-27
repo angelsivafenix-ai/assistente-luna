@@ -1441,6 +1441,8 @@ import {
   const todayHabitTime = $('#todayHabitTime');
   const todayHabitAddBtn = $('#todayHabitAddBtn');
   const todayHabitsList = $('#todayHabitsList');
+  const habitHeatmapCard = $('#habitHeatmapCard');
+  const habitHeatmap = $('#habitHeatmap');
   const todayGoal = $('#todayGoal');
   const todayTimerButtons = $('#todayTimerButtons');
   const todayTimerInfo = $('#todayTimerInfo');
@@ -3014,6 +3016,65 @@ import {
     });
   }
 
+  // Mapa de consistência estilo GitHub: últimas 12 semanas, um quadrado por dia.
+  // A intensidade de cada dia é a proporção de hábitos marcados naquele dia.
+  // Função pura do estado (state.habits); esconde o card quando não há hábitos.
+  function renderHabitHeatmap() {
+    if (!habitHeatmap || !habitHeatmapCard) return;
+    const habits = state.habits || [];
+    if (!habits.length) {
+      habitHeatmapCard.style.display = 'none';
+      habitHeatmap.innerHTML = '';
+      return;
+    }
+    habitHeatmapCard.style.display = '';
+    const total = habits.length;
+    const WEEKS = 12;
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    // Sábado da semana corrente = fim da última coluna
+    const end = new Date(today);
+    end.setDate(today.getDate() + (6 - today.getDay()));
+    // Domingo 11 semanas antes da semana corrente = início da primeira coluna
+    const start = new Date(end);
+    start.setDate(end.getDate() - (WEEKS * 7 - 1));
+
+    // Hábitos concluídos por dia (dayKey -> títulos)
+    const byDay = {};
+    habits.forEach(h => {
+      const logs = h.logs || {};
+      Object.keys(logs).forEach(key => {
+        if (logs[key]) (byDay[key] = byDay[key] || []).push(h.title);
+      });
+    });
+
+    let cells = '';
+    let activeDays = 0;
+    for (let i = 0; i < WEEKS * 7; i++) {
+      const date = new Date(start);
+      date.setDate(start.getDate() + i);
+      const key = dayKey(date);
+      const future = date.getTime() > today.getTime();
+      const done = future ? [] : (byDay[key] || []);
+      if (done.length) activeDays++;
+      let level = 0;
+      if (done.length) {
+        const ratio = done.length / total;
+        level = ratio >= 0.67 ? 3 : (ratio >= 0.34 ? 2 : 1);
+      }
+      const dd = String(date.getDate()).padStart(2, '0');
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const tip = future ? '' : `${dd}/${mm} — ${done.length ? done.map(escapeHtml).join(', ') : 'nenhum hábito'}`;
+      cells += `<span class="hm-cell hm-l${level}${future ? ' hm-future' : ''}"${tip ? ` title="${tip}"` : ''}></span>`;
+    }
+
+    habitHeatmap.innerHTML =
+      `<div class="hm-grid" role="img" aria-label="Mapa de consistência dos hábitos nas últimas 12 semanas">${cells}</div>` +
+      `<div class="hm-legend"><span>Menos</span>` +
+      [0, 1, 2, 3].map(l => `<span class="hm-cell hm-l${l}"></span>`).join('') +
+      `<span>Mais</span><span class="hm-summary">${activeDays} de ${WEEKS * 7} dias com ao menos um hábito</span></div>`;
+  }
+
   function addTodayHabit() {
     if (!todayHabitInput) return;
     const title = todayHabitInput.value.trim().slice(0, 40);
@@ -3199,6 +3260,7 @@ import {
 
     renderTodayCheckin();
     renderTodayHabits();
+    renderHabitHeatmap();
     renderTodayGoal();
     updateTimerUI();
   }
