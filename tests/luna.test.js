@@ -806,6 +806,32 @@ test('resumo da semana agrega tarefas concluídas, humor e hábitos', async (t) 
   assert.match(r, /marcação\(ões\) de hábito/);
 });
 
+test('exportação CSV gera tabela longa com notas, tarefas, humor e hábitos', async (t) => {
+  const now = new Date();
+  const iso = now.toISOString();
+  const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [],
+    notes: [{ id: 'n1', text: 'comprar, leite e "pão"', time: iso, pinned: false, color: 'default', tags: ['mercado', 'urgente'] }],
+    tasks: [{ id: 't1', text: 'tarefa X', done: true, time: iso, completedAt: iso, priority: 'alta', due: '2026-12-31', tags: [], repeatType: 'none', repeatDays: [], recurrenceFrom: '', nextTaskId: '' }],
+    moods: [{ id: 'm1', mood: 'bem', label: 'bem', emoji: '🙂', time: iso }],
+    favorites: [], reminders: [],
+    checkins: [{ id: 'c1', date: todayKey, mood: 'otimo', energy: 5, sleep: 7, gratitude: 'dia bom', time: iso }],
+    habits: [{ id: 'h1', title: 'ler', icon: '📚', reminderTime: '', createdAt: iso, logs: { [todayKey]: true } }]
+  });
+  const csv = w.__lunaTest.buildCsvExport();
+  const lines = csv.split('\r\n');
+  assert.equal(lines[0], 'tipo,data,titulo,detalhe,estado,etiquetas');
+  assert.ok(csv.includes('"comprar, leite e ""pão"""'), 'texto com vírgula e aspas é escapado');
+  assert.ok(csv.includes('nota,'), 'linha de nota');
+  assert.ok(csv.includes('tarefa,'), 'linha de tarefa');
+  assert.ok(csv.includes('concluída · prio alta'), 'estado + prioridade da tarefa');
+  assert.ok(csv.includes('habito,'), 'linha de hábito');
+  assert.ok(csv.includes('humor,'), 'linha de humor');
+  assert.ok(csv.includes('energia 5 · sono 7 · dia bom'), 'detalhe do check-in');
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

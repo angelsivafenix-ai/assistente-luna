@@ -1356,6 +1356,7 @@ import {
   const saveSettingsBtn = $('#saveSettingsBtn');
   const resetDataBtn = $('#resetDataBtn');
   const exportDataBtn = $('#exportDataBtn');
+  const exportCsvBtn = $('#exportCsvBtn');
   const importDataBtn = $('#importDataBtn');
   const importFileInput = $('#importFileInput');
   const checkUpdateBtn = $('#checkUpdateBtn');
@@ -4942,6 +4943,68 @@ import {
     }
   }
 
+  // ---------- Exportação CSV ----------
+  // Uma tabela única em formato longo (tipo,data,titulo,detalhe,estado,etiquetas),
+  // fácil de abrir em folhas de cálculo e filtrar por "tipo". Cobre notas, tarefas,
+  // humor (check-ins + registros) e hábitos (uma linha por dia marcado).
+  function csvField(v) {
+    const s = String(v == null ? '' : v);
+    return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function buildCsvExport() {
+    const rows = [['tipo', 'data', 'titulo', 'detalhe', 'estado', 'etiquetas']];
+    const datePart = (iso) => { const d = new Date(iso || ''); return Number.isNaN(d.getTime()) ? '' : dayKey(d); };
+    (state.notes || []).forEach(n => {
+      rows.push(['nota', datePart(n.time), n.text || '', '', '', (n.tags || []).join('; ')]);
+    });
+    (state.tasks || []).forEach(t => {
+      rows.push(['tarefa', datePart(t.time), t.text || '', t.due || '',
+        (t.done ? 'concluída' : 'pendente') + ' · prio ' + (t.priority || 'media'), (t.tags || []).join('; ')]);
+    });
+    (state.checkins || []).forEach(c => {
+      const det = ['energia ' + (c.energy || 0), 'sono ' + (c.sleep || 0), c.gratitude || ''].filter(Boolean).join(' · ');
+      rows.push(['humor', c.date || datePart(c.time), c.mood || '', det, '', '']);
+    });
+    (state.moods || []).forEach(m => {
+      rows.push(['humor', datePart(m.time), m.mood || m.label || '', '', '', '']);
+    });
+    (state.habits || []).forEach(h => {
+      const logs = h.logs || {};
+      Object.keys(logs).sort().forEach(k => {
+        if (logs[k]) rows.push(['habito', k, h.title || '', '', 'feito', '']);
+      });
+    });
+    return rows.map(r => r.map(csvField).join(',')).join('\r\n');
+  }
+
+  function exportCsv() {
+    try {
+      const csv = '\uFEFF' + buildCsvExport(); // BOM UTF-8 para o Excel abrir acentos bem
+      const fileName = `luna-dados-${dayKey()}.csv`;
+      const bridge = nativeBridge();
+      if (bridge && typeof bridge.saveTextFile === 'function') {
+        let ok = false;
+        try { ok = !!bridge.saveTextFile(fileName, csv); } catch (e) { ok = false; }
+        if (ok) { showToast('CSV salvo na pasta Downloads.'); return; }
+        showToast('Não foi possível salvar o arquivo. Tente pelo Chrome.');
+        return;
+      }
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showToast('CSV exportado.');
+    } catch (e) {
+      showToast('Não foi possível exportar o CSV.');
+    }
+  }
+
 
 
 
@@ -5235,7 +5298,7 @@ import {
   // Hook usado pelos testes automatizados (tests/luna.test.js). Exposto em
   // window para ficar estável mesmo depois de minificado no build (o nome da
   // variável interna muda, mas a propriedade classifyDistress permanece).
-  window.__lunaTest = { classifyDistress };
+  window.__lunaTest = { classifyDistress, buildCsvExport };
 
   // Abre a atualização da nova versão: no APK recente baixa e instala por
   // dentro do app; no APK antigo usa a ponte de links; na PWA abre o link.
@@ -5785,6 +5848,7 @@ import {
     if (profileShareBtn) profileShareBtn.addEventListener('click', shareProfile);
     if (profileShareCopyBtn) profileShareCopyBtn.addEventListener('click', () => copyProfileText(profileShareText.value || profileSummaryText()));
     if (exportDataBtn) exportDataBtn.addEventListener('click', exportData);
+    if (exportCsvBtn) exportCsvBtn.addEventListener('click', exportCsv);
     if (importDataBtn && importFileInput) {
       importDataBtn.addEventListener('click', () => importFileInput.click());
       importFileInput.addEventListener('change', (e) => {
