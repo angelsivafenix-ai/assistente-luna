@@ -780,6 +780,32 @@ test('heatmap esconde o card quando não há hábitos', async (t) => {
   assert.equal(w.document.querySelectorAll('#habitHeatmap .hm-cell').length, 0, 'sem células renderizadas');
 });
 
+test('resumo da semana: semana sem registros recebe mensagem acolhedora', async (t) => {
+  const w = await ready(t);
+  const r = await ask(w, 'resumo da semana');
+  assert.match(r, /Sua semana com a Luna/);
+  assert.match(r, /Ainda não há registros/);
+});
+
+test('resumo da semana agrega tarefas concluídas, humor e hábitos', async (t) => {
+  const now = new Date();
+  const iso = now.toISOString();
+  const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [],
+    tasks: [{ id: 't1', text: 'concluir relatório', done: true, time: iso, completedAt: iso, priority: 'media', due: '', tags: [], repeatType: 'none', repeatDays: [], recurrenceFrom: '', nextTaskId: '' }],
+    moods: [{ id: 'm1', mood: 'bem', label: 'bem', emoji: '🙂', time: iso }],
+    favorites: [], reminders: [], checkins: [],
+    habits: [{ id: 'h1', title: 'ler', icon: '📚', reminderTime: '', createdAt: iso, logs: { [todayKey]: true } }]
+  });
+  const r = await ask(w, 'resumo da semana');
+  assert.match(r, /Sua semana com a Luna/);
+  assert.match(r, /1 tarefa\(s\) concluída/);
+  assert.match(r, /registro\(s\) de humor/);
+  assert.match(r, /marcação\(ões\) de hábito/);
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

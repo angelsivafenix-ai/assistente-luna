@@ -990,6 +990,9 @@ import {
     if (n === 'perfil' || n === 'meu perfil' || n.includes('resumo do perfil') || n === 'meu perfil da luna') {
       return `**Seu perfil na Luna** 🌙\n\n${profileSummaryText()}`;
     }
+    if (n.includes('resumo da semana') || n.includes('resumo semanal') || n.includes('como foi minha semana') || n.includes('como foi a semana') || n === 'minha semana' || n.includes('relatorio semanal') || n.includes('relatório semanal')) {
+      return buildWeeklySummaryResponse();
+    }
     if (n.includes('meus interesses') || n === 'interesses' || n.includes('meus gostos')) {
       const list = profileInterests();
       if (!list.length) return 'Você ainda não escolheu interesses. Adicione na aba **Perfil → Interesses** — a Luna usa eles nas músicas e nos conselhos.';
@@ -4350,8 +4353,8 @@ import {
     const moodValues = moods7.map(m => ({ otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 }[m.mood] || 0));
     const avgMood = moodValues.length ? (moodValues.reduce((a, b) => a + b, 0) / moodValues.length).toFixed(1) : 0;
     const done7 = state.tasks.filter(t => {
-      if (!t.doneAt) return false;
-      const d = new Date(t.doneAt);
+      if (!t.completedAt) return false;
+      const d = new Date(t.completedAt);
       return !Number.isNaN(d.getTime()) && d.getTime() > Date.now() - 7 * 86400000;
     }).length;
 
@@ -4380,6 +4383,48 @@ import {
     }
 
     return { title, text };
+  }
+
+  // Resumo semanal narrativo para o chat: estatísticas dos últimos 7 dias +
+  // a narrativa do weeklyInsight(). Reaproveita dados já agregados e só mostra
+  // estatísticas não vazias (semana tranquila fica só com a narrativa).
+  function buildWeeklySummaryResponse() {
+    const weekAgo = Date.now() - 7 * 86400000;
+    const inWeek = (v) => { const d = new Date(v || ''); return !Number.isNaN(d.getTime()) && d.getTime() > weekAgo; };
+
+    const doneTasks = state.tasks.filter(t => t.completedAt && inWeek(t.completedAt)).length;
+    const moods7 = (state.moods || []).filter(m => inWeek(m.time));
+    const notes7 = (state.notes || []).filter(n => inWeek(n.time)).length;
+    const checkins7 = (state.checkins || []).filter(c => inWeek(c.time || c.date)).length;
+    const habits = state.habits || [];
+    const recentKeys = new Set();
+    for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); recentKeys.add(dayKey(d)); }
+    let habitMarks = 0;
+    habits.forEach(h => { const logs = h.logs || {}; Object.keys(logs).forEach(k => { if (logs[k] && recentKeys.has(k)) habitMarks++; }); });
+
+    const moodMap = { otimo: 5, bem: 4, ok: 3, cansado: 2, ansioso: 2, triste: 1 };
+    const avgMood = moods7.length ? (moods7.reduce((s, m) => s + (moodMap[m.mood] || 0), 0) / moods7.length) : 0;
+
+    // Semana vazia de registros substanciais: mensagem acolhedora (evita o
+    // "humor 0.0/5" misleading de quem só conversou com a Luna esta semana).
+    const hasSubstance = doneTasks || moods7.length || notes7 || checkins7 || habitMarks;
+    if (!hasSubstance) {
+      return '**Sua semana com a Luna** 📊\n\nAinda não há registros por aqui nesta semana — e tudo bem. Quando quiser, marque seus hábitos, registre o humor ou anote o que aconteceu. Estou aqui por você. 🌙';
+    }
+
+    const bits = [];
+    if (doneTasks) bits.push(`• ${doneTasks} tarefa(s) concluída(s)`);
+    if (moods7.length) bits.push(`• ${moods7.length} registro(s) de humor (média ${avgMood.toFixed(1)}/5)`);
+    if (notes7 || checkins7) bits.push(`• ${notes7} anotação(ões) e ${checkins7} check-in(s)`);
+    if (habitMarks) bits.push(`• ${habitMarks} marcação(ões) de hábito(s)`);
+
+    let narrative;
+    if (doneTasks >= 3) narrative = 'Você concluiu bastante nesta semana — reconheça seu esforço e descanse sem culpa.';
+    else if (habitMarks >= 3) narrative = 'Sua constância nos hábitos está criando um bom ritmo. Continue um dia de cada vez.';
+    else if (moods7.length) narrative = 'Obrigado por registrar seu humor — esses sinais ajudam a acompanhar o seu bem-estar.';
+    else narrative = 'Cada pequeno registro conta. Vamos seguindo um dia de cada vez.';
+
+    return `**Sua semana com a Luna** 📊\n\n${bits.join('\n')}\n\n${narrative}`;
   }
 
   function last7DaysActivity() {
