@@ -8,12 +8,14 @@ const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const appjs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
 
-const WEB_VERSION = (appjs.match(/(?:const|var|let) APP_VERSION = ['\"]([^'\"]+)['\"]/) || [])[1];
-assert.ok(WEB_VERSION, 'APP_VERSION deve existir no app.js');
+// Versão da app vem do version.json (fonte da verdade, mantida em sincronia
+// pelo bump). Ler do bundle deixaria de funcionar quando o app.js é minificado.
+const WEB_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).version;
+assert.ok(WEB_VERSION, 'version.json deve informar a versao da app');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function createApp(seed, exposeInternals = false) {
+function createApp(seed) {
   const virtualConsole = new VirtualConsole();
   virtualConsole.on('jsdomError', () => {});
   const dom = new JSDOM(html, {
@@ -29,10 +31,9 @@ function createApp(seed, exposeInternals = false) {
   window.prompt = () => null;
   window.addEventListener('error', () => {});
   if (seed) window.localStorage.setItem('luna_assistente_v1', JSON.stringify(seed));
-  const source = exposeInternals
-    ? appjs.replace(/\n\}\)\(\);\s*$/, '\nwindow.__lunaTest = { classifyDistress };\n})();')
-    : appjs;
-  window.eval(source);
+  // window.__lunaTest (classifyDistress) e exposto pelo proprio src/main.js,
+  // por isso funciona quer o app.js esteja minificado ou nao.
+  window.eval(appjs);
   return window;
 }
 
@@ -72,7 +73,7 @@ async function ready(t, seed) {
 }
 
 async function readyClassifier(t, seed) {
-  const w = createApp(seed, true);
+  const w = createApp(seed);
   if (t && typeof t.after === 'function') t.after(() => w.close());
   await sleep(50);
   return w.__lunaTest.classifyDistress;

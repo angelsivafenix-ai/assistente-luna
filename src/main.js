@@ -311,6 +311,10 @@ import {
   function checkBackupReminder() {
     try {
       if (!state.settings.backupReminderEnabled) return;
+      // Nao sobrescrever um aviso de atualizacao ativo (mais importante, com
+      // acao "Atualizar"). Se cedemos, nao consumimos o "1x por dia": pode
+      // aparecer mais tarde. Corrige corrida entre os toasts do init.
+      if (Date.now() - lastUpdateNoticeAt < 10000) return;
       const days = parseInt(state.settings.backupReminderIntervalDays, 10) || 7;
       const now = Date.now();
       const lastExport = Date.parse(state.settings.lastExportAt || '') || 0;
@@ -1464,6 +1468,9 @@ import {
   let toastTimer = null;
   let toastAction = null;
   let pendingUpdate = null;
+  // Timestamp do ultimo aviso de atualizacao mostrado (toast com acao). Os
+  // lembretes de baixa prioridade (ex.: backup) cedem-lhe para nao o sobrescrever.
+  let lastUpdateNoticeAt = 0;
   let pendingWebUpdate = null;
   function showToast(msg, action) {
     toastEl.textContent = msg;
@@ -5118,6 +5125,11 @@ import {
     else if (status === 'error') showToast('Não foi possível atualizar: ' + (detail || 'erro desconhecido'));
   };
 
+  // Hook usado pelos testes automatizados (tests/luna.test.js). Exposto em
+  // window para ficar estável mesmo depois de minificado no build (o nome da
+  // variável interna muda, mas a propriedade classifyDistress permanece).
+  window.__lunaTest = { classifyDistress };
+
   // Abre a atualização da nova versão: no APK recente baixa e instala por
   // dentro do app; no APK antigo usa a ponte de links; na PWA abre o link.
   function openUpdateDownload() {
@@ -5208,6 +5220,7 @@ import {
       if (localStorage.getItem(key)) return;
       localStorage.setItem(key, '1');
     } catch (e) { /* sem storage: mostra mesmo assim */ }
+    lastUpdateNoticeAt = Date.now();
     showToast(`Nova versão v${latest} disponível!`, {
       label: 'Atualizar',
       onClick: () => {
