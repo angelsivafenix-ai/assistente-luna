@@ -1,26 +1,14 @@
 {
-  "version": "2.6.23",
+  "version": "2.6.24",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.23: 6 novas funcionalidades — mapa de consistencia dos habitos, resumo da semana, exportacao CSV, foco Pomodoro, diario de gratidao e insights de humor. Mais robustez e bundle 33% menor.",
+  "releaseNotes": "Luna 2.6.24: no dia do seu aniversario, a Luna celebra — saudacao especial e um toast de parabens usando a data salva no seu perfil.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Mapa de consistencia dos habitos: grelha estilo GitHub (7 dias x 12 semanas) na tela Hoje",
-      "Resumo da semana no chat: tarefas, humor, habitos e uma narrativa acolhedora",
-      "Exportacao CSV dos dados (notas, tarefas, humor, habitos)",
-      "Foco Pomodoro: sessoes de 25 min, pausa sugerida e contador diario",
-      "Diario de gratidao: timeline de entradas na tela Meu humor",
-      "Insights de humor: correlacoes com habitos, sono e melhor dia da semana no chat"
+      "No dia do aniversario (data salva no perfil), a Luna da os parabens: saudacao especial na barra superior e na tela Hoje, e um toast de celebracao (1x por dia)"
     ],
-    "improved": [
-      "Bundle 33% menor (minificado)",
-      "Importacao de backup e carga de estado mais robustas (sanitiza dados corrompidos, rejeita ficheiros grandes)",
-      "Codigo-fonte modularizado em src/ (app.js gerado por build)"
-    ],
-    "fixed": [
-      "Insight semanal do perfil: campo inexistente corrigido, \"Boa execucao\" agora funciona",
-      "Lembrete de backup nao sobrescreve mais o aviso de atualizacao"
-    ]
+    "improved": [],
+    "fixed": []
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
