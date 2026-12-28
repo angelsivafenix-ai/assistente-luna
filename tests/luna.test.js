@@ -2248,3 +2248,41 @@ test('check-in convida a manter a sequência quando hoje ainda não foi feito', 
   assert.match(el.textContent, /2 dias seguidos/);
   assert.match(el.textContent, /manter a sequência/);
 });
+
+test('resumo de tarefas mostra progresso e conta as atrasadas', async (t) => {
+  const iso = new Date().toISOString();
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [],
+    tasks: [
+      { id: 't1', text: 'feita', done: true, time: iso, priority: 'media', due: '', tags: [] },
+      { id: 't2', text: 'pendente', done: false, time: iso, priority: 'media', due: '', tags: [] },
+      { id: 't3', text: 'atrasada', done: false, time: iso, priority: 'alta', due: localDayKey(-1), tags: [] }
+    ],
+    moods: [], favorites: [], reminders: [], checkins: [], habits: []
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="tasks"]').click();
+  await sleep(80);
+  const summary = doc.getElementById('tasksSummary');
+  assert.match(summary.textContent, /1 de 3 tarefa/, 'contagem de concluídas');
+  assert.match(summary.textContent, /1 atrasada/, 'contagem de atrasadas');
+  const bar = summary.querySelector('.tasks-progress');
+  assert.ok(bar, 'barra de progresso existe');
+  assert.equal(bar.getAttribute('aria-valuenow'), '33', 'progresso 1/3 ≈ 33%');
+});
+
+test('resumo de tarefas omite atrasadas quando não há nenhuma', async (t) => {
+  const iso = new Date().toISOString();
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [],
+    tasks: [
+      { id: 't1', text: 'sem prazo', done: false, time: iso, priority: 'media', due: '', tags: [] }
+    ],
+    moods: [], favorites: [], reminders: [], checkins: [], habits: []
+  });
+  const summary = w.document.getElementById('tasksSummary');
+  assert.match(summary.textContent, /0 de 1 tarefa/);
+  assert.ok(!/atrasada/.test(summary.textContent), 'sem menção a atrasadas');
+});

@@ -2793,7 +2793,18 @@ import {
     tasksList.innerHTML = '';
     const total = state.tasks.length;
     const doneCount = state.tasks.filter(t => t.done).length;
-    tasksSummary.textContent = total ? `${doneCount} de ${total} tarefa(s) concluída(s)` : '';
+    const overdueCount = state.tasks.filter(t => isOverdue(t.due, t.done)).length;
+    if (total) {
+      const pct = Math.round((doneCount / total) * 100);
+      tasksSummary.innerHTML =
+        `<div class="tasks-summary-head">` +
+        `<span class="tasks-summary-text">${doneCount} de ${total} tarefa(s) concluída(s)</span>` +
+        (overdueCount ? `<span class="tasks-summary-overdue">⚠️ ${overdueCount} atrasada(s)</span>` : '') +
+        `</div>` +
+        `<div class="tasks-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progresso das tarefas"><div class="tasks-progress-fill" style="width:${pct}%"></div></div>`;
+    } else {
+      tasksSummary.textContent = '';
+    }
 
     const q = normalize(taskSearchInput ? taskSearchInput.value : '');
     const status = taskStatusFilter ? taskStatusFilter.value : 'all';

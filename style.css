@@ -898,6 +898,11 @@ body.light .message.user .msg-avatar {
   color: var(--text-muted);
   min-height: 1.2em;
 }
+.tasks-summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.tasks-summary-text { color: var(--text-muted); }
+.tasks-summary-overdue { color: #ffb3ba; font-weight: 600; font-size: 0.8rem; }
+.tasks-progress { height: 6px; background: var(--bg-soft); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.tasks-progress-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.4s ease; }
 .tasks-list {
   display: flex;
   flex-direction: column;
