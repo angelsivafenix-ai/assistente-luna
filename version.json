@@ -1,15 +1,25 @@
 {
-  "version": "2.6.22",
+  "version": "2.6.23",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.22: correcao — APKs antigos ja nao veem o aviso errado \"atualizacao so da interface\" e recebem corretamente a oferta de download do APK. Modularizacao interna continuada (sem mudancas visiveis).",
+  "releaseNotes": "Luna 2.6.23: 6 novas funcionalidades — mapa de consistencia dos habitos, resumo da semana, exportacao CSV, foco Pomodoro, diario de gratidao e insights de humor. Mais robustez e bundle 33% menor.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [],
+    "added": [
+      "Mapa de consistencia dos habitos: grelha estilo GitHub (7 dias x 12 semanas) na tela Hoje",
+      "Resumo da semana no chat: tarefas, humor, habitos e uma narrativa acolhedora",
+      "Exportacao CSV dos dados (notas, tarefas, humor, habitos)",
+      "Foco Pomodoro: sessoes de 25 min, pausa sugerida e contador diario",
+      "Diario de gratidao: timeline de entradas na tela Meu humor",
+      "Insights de humor: correlacoes com habitos, sono e melhor dia da semana no chat"
+    ],
     "improved": [
-      "Modularizacao continuada: mais logica extraida para src/ (utils, classify, storage, horoscopo, i18n)"
+      "Bundle 33% menor (minificado)",
+      "Importacao de backup e carga de estado mais robustas (sanitiza dados corrompidos, rejeita ficheiros grandes)",
+      "Codigo-fonte modularizado em src/ (app.js gerado por build)"
     ],
     "fixed": [
-      "APK antigo ja nao ve o aviso errado de \"atualizacao so da interface\"; recebe corretamente a oferta de download do APK (corrige corrida entre as verificacoes de atualizacao)"
+      "Insight semanal do perfil: campo inexistente corrigido, \"Boa execucao\" agora funciona",
+      "Lembrete de backup nao sobrescreve mais o aviso de atualizacao"
     ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
