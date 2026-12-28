@@ -864,6 +864,15 @@ import {
     if (n.startsWith('/')) return handleSlashCommand(text);
 
     if (isGreeting(text)) {
+      // No dia do aniversário (data salva no perfil), a saudação celebra o dia.
+      if (isBirthdayToday()) {
+        const nm = getUserName();
+        return toneWrap({
+          amigavel: `Oi${nm ? ', ' + nm : ''}! 🎂 **Feliz aniversário!** Que o seu dia seja leve e cheio de momentos bons. Como posso te ajudar hoje?`,
+          direta: `Olá${nm ? ', ' + nm : ''}. 🎂 Feliz aniversário! Como posso ajudar?`,
+          motivacional: `Oi${nm ? ', ' + nm : ''}! 🎂 Feliz aniversário! Hoje é o seu dia — celebre você. Como posso te ajudar?`
+        });
+      }
       return toneWrap({
         amigavel: `Oi${getUserName() ? ', ' + getUserName() : ''}! Que bom te ver por aqui. Como posso te ajudar hoje?`,
         direta: `Olá${getUserName() ? ', ' + getUserName() : ''}. Como posso ajudar?`,

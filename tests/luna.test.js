@@ -961,6 +961,33 @@ test('aniversário: em outro dia, saudação normal (sem parabéns)', async (t) 
   assert.doesNotMatch(doc.querySelector('#todayGreeting').textContent, /Feliz aniversário/);
 });
 
+test('aniversário no chat: a Luna dá os parabéns quando saudada no dia', async (t) => {
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true, birthday: `1990-${mm}-${dd}` },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: []
+  });
+  const r = await ask(w, 'oi');
+  assert.match(r, /Feliz aniversário/);
+});
+
+test('aniversário no chat: saudação normal quando não é o dia', async (t) => {
+  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+  const mm = String(tmr.getMonth() + 1).padStart(2, '0');
+  const dd = String(tmr.getDate()).padStart(2, '0');
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true, birthday: `1990-${mm}-${dd}` },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: []
+  });
+  const r = await ask(w, 'oi');
+  assert.doesNotMatch(r, /Feliz aniversário/);
+  assert.match(r, /Como posso/);
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {
