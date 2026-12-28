@@ -1001,6 +1001,23 @@ test('aniversário: chapéu de festa no avatar da Luna', async (t) => {
   assert.match(avatar.innerHTML, /luna-birthday-hat/, 'chapéu de festa no avatar no dia do aniversário');
 });
 
+test('acessibilidade: onboardingModal é dialog, recebe foco e fecha com Escape', async (t) => {
+  const w = createApp(); // sem seed: onboarded:false → onboarding abre no init
+  if (t && typeof t.after === 'function') t.after(() => w.close());
+  await sleep(200);
+  const doc = w.document;
+  const modal = doc.querySelector('#onboardingModal');
+  assert.equal(modal.style.display, 'flex', 'onboarding visível no primeiro uso');
+  assert.equal(modal.getAttribute('role'), 'dialog', 'role=dialog');
+  assert.equal(modal.getAttribute('aria-modal'), 'true', 'aria-modal=true');
+  assert.ok(modal.getAttribute('aria-labelledby'), 'aria-labelledby presente');
+  await sleep(50);
+  assert.ok(modal.contains(doc.activeElement), 'foco moveu para dentro do modal');
+  doc.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(50);
+  assert.equal(modal.style.display, 'none', 'Escape fechou o onboarding');
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

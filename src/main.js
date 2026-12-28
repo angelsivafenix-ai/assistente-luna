@@ -4085,16 +4085,64 @@ import {
   }
 
   // Onboarding
+  // ---------- Acessibilidade de modais: gestão de foco ----------
+  // Ao abrir um modal, movemos o foco para dentro (guardando o anterior);
+  // ao fechar, restauramos. Tab fica preso no modal; Escape fecha.
+  let lastFocusedBeforeModal = null;
+
+  function getModalFocusable(modal) {
+    if (!modal) return [];
+    return Array.from(modal.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    ));
+  }
+
+  function anyModalOpen() {
+    const isOpen = (m) => !!m && m.style.display !== 'none' && m.style.display !== '';
+    if (isOpen(updateModal)) return updateModal;
+    if (isOpen(onboardingModal)) return onboardingModal;
+    return null;
+  }
+
+  function focusModal(modal, preferred) {
+    if (!modal) return;
+    lastFocusedBeforeModal = document.activeElement;
+    const focusables = getModalFocusable(modal);
+    const target = (preferred && focusables.indexOf(preferred) !== -1) ? preferred : focusables[0];
+    setTimeout(() => {
+      if (target && typeof target.focus === 'function') { try { target.focus(); } catch (e) { /* ignore */ } }
+    }, 0);
+  }
+
+  function restoreModalFocus() {
+    const el = lastFocusedBeforeModal;
+    lastFocusedBeforeModal = null;
+    if (el && typeof el.focus === 'function') { try { el.focus(); } catch (e) { /* ignore */ } }
+  }
+
+  function trapModalFocus(modal, e) {
+    const focusables = getModalFocusable(modal);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (!modal.contains(active)) { e.preventDefault(); first.focus(); return; }
+    if (e.shiftKey) { if (active === first) { e.preventDefault(); last.focus(); } }
+    else if (active === last) { e.preventDefault(); first.focus(); }
+  }
+
   function maybeShowOnboarding(force=false) {
     if (!onboardingModal) return;
     if (!force && state.settings.onboarded) return;
     if (onboardingName) onboardingName.value = state.settings.userName || '';
     if (onboardingSign) onboardingSign.value = state.settings.zodiac || '';
     onboardingModal.style.display = 'flex';
+    focusModal(onboardingModal, onboardingName);
   }
   function closeOnboarding(markDone=true) {
     if (!onboardingModal) return;
     onboardingModal.style.display = 'none';
+    restoreModalFocus();
     if (markDone) { state.settings.onboarded = true; saveState(); }
     setTimeout(() => { showCurrentReleaseDialog(); }, 300);
   }
@@ -5365,6 +5413,7 @@ import {
       }
     } catch (e) { /* ignore */ }
     if (updateModal) updateModal.style.display = 'flex';
+    focusModal(updateModal, updateNowBtn);
   }
 
   function closeUpdateModal(dismiss) {
@@ -5378,6 +5427,7 @@ import {
       } catch (e) { /* ignore */ }
     }
     if (updateModal) updateModal.style.display = 'none';
+    restoreModalFocus();
   }
 
   function webUpdateDismissed(version) {
@@ -6055,18 +6105,29 @@ import {
     if (clearCacheBtn) clearCacheBtn.addEventListener('click', clearAppCache);
     if (reloadAppBtn) reloadAppBtn.addEventListener('click', reloadApp);
 
-    // Close sidebar on ESC
+    // Teclado global: Ctrl/Cmd+K abre a busca. Com um modal aberto, Escape
+    // fecha-o e Tab fica preso dentro; sem modal, Escape fecha sidebar/busca/menu.
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
         e.preventDefault();
         openGlobalSearch();
         return;
       }
+      const openModal = anyModalOpen();
+      if (openModal) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          if (openModal === updateModal) closeUpdateModal(true);
+          else if (openModal === onboardingModal) closeOnboarding(true);
+        } else if (e.key === 'Tab') {
+          trapModalFocus(openModal, e);
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         closeSidebar();
         closeGlobalSearch();
         if (slashMenu) slashMenu.style.display = 'none';
-        if (updateModal && updateModal.style.display !== 'none') closeUpdateModal(true);
       }
     });
   }

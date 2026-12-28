@@ -666,6 +666,12 @@ body.light .message.user .msg-avatar {
   max-height: 160px;
   min-height: 44px;
 }
+/* Indicador de foco do composer (o textarea tem outline:none; realçamos o
+   contentor quando recebe foco, igual aos .input). */
+.composer-inner:focus-within {
+  border-color: rgba(124, 92, 255, 0.7);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.15);
+}
 .composer-inner textarea::placeholder {
   color: #8a82a3;
 }
@@ -1609,6 +1615,13 @@ html { scroll-behavior: smooth; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Indicador de foco visível na navegação por teclado (:focus-visible só
+   aparece no foco de teclado, não no clique do rato). Inputs têm foco próprio. */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 /* Light mode refinements */
