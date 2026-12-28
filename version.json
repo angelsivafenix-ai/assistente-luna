@@ -1,14 +1,18 @@
 {
-  "version": "2.6.25",
+  "version": "2.6.26",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.25: polimento do aniversário — a Luna celebra na conversa (quando você a saúda no dia) e estrea chapéu de festa no avatar.",
+  "releaseNotes": "Luna 2.6.26: motivação no dia a dia e acessibilidade — novo \"Progresso de hoje\" no herói, sequência de check-in (streak), resumo de tarefas com progresso e atrasadas, e foco/aria em modais e controlos.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "No dia do aniversário, a Luna celebra na conversa: quando você a saúda (\"oi\", \"olá\"...), ela dá os parabéns",
-      "Chapéu de festa no avatar da Luna no dia do aniversário"
+      "\"Progresso de hoje\" no herói da view Hoje: mensagem motivadora, estatísticas e barra de hábitos",
+      "Sequência de check-in (streak) no card Check-in de hoje: mostra há quantos dias seguidos você registra seu humor",
+      "Resumo de tarefas com barra de progresso e contagem de tarefas atrasadas",
+      "Gestão de foco em modais: abre no elemento, volta ao fechar, fecha com Escape e prende o Tab; foco visível global"
     ],
-    "improved": [],
+    "improved": [
+      "Nomes acessíveis (aria-label) em filtros, buscas e outros controlos do formulário"
+    ],
     "fixed": []
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
