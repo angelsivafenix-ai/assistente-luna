@@ -1018,6 +1018,15 @@ test('acessibilidade: onboardingModal é dialog, recebe foco e fecha com Escape'
   assert.equal(modal.style.display, 'none', 'Escape fechou o onboarding');
 });
 
+test('acessibilidade: controlos de filtro e busca têm nome acessível', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  ['taskStatusFilter', 'taskSearchInput', 'taskSortSelect', 'noteSearchInput', 'noteFilterSelect', 'globalSearchInput', 'compatSignA', 'compatSignB'].forEach(id => {
+    const el = doc.querySelector('#' + id);
+    assert.ok(el && el.getAttribute('aria-label'), `${id} tem aria-label`);
+  });
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

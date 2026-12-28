@@ -173,7 +173,7 @@
           <div class="card settings-card">
             <h3 class="card-title">Adicionar rápido</h3>
             <div class="input-row">
-              <input id="todayQuickInput" class="input" type="text" placeholder="Ex.: revisar anotações" />
+              <input id="todayQuickInput" aria-label="Tarefa rápida" class="input" type="text" placeholder="Ex.: revisar anotações" />
               <button class="btn primary" id="todayQuickAddBtn">Adicionar</button>
             </div>
             <div class="profile-chips" id="todayQuickChips"></div>
@@ -216,7 +216,7 @@
             <h3 class="card-title">Hábitos</h3>
             <p class="field-hint">Marque todo dia e acompanhe sua sequência.</p>
             <div class="form-actions" style="margin-top:10px;">
-              <input id="todayHabitInput" class="input" type="text" maxlength="40" placeholder="Ex.: beber água" />
+              <input id="todayHabitInput" aria-label="Novo hábito" class="input" type="text" maxlength="40" placeholder="Ex.: beber água" />
               <input id="todayHabitTime" class="input input-compact" type="time" aria-label="Horário do lembrete do hábito" title="Horário opcional do lembrete" />
               <button class="btn ghost" id="todayHabitAddBtn">Adicionar</button>
             </div>
@@ -373,16 +373,16 @@
           </div>
 
           <div class="tools-row tools-row-split">
-            <input id="noteSearchInput" class="input" type="text" placeholder="Buscar anotações..." />
+            <input id="noteSearchInput" aria-label="Buscar anotações" class="input" type="text" placeholder="Buscar anotações..." />
             <div class="row-actions">
-              <select id="noteFilterSelect" class="input input-compact">
+              <select id="noteFilterSelect" aria-label="Filtrar anotações" class="input input-compact">
                 <option value="all">Todas</option>
                 <option value="pinned">Fixadas</option>
               </select>
-              <select id="noteTagFilterSelect" class="input input-compact">
+              <select id="noteTagFilterSelect" aria-label="Filtrar por tag" class="input input-compact">
                 <option value="">Todas as tags</option>
               </select>
-              <input id="noteTagFilterInput" class="input input-compact" type="text" placeholder="Filtrar por tag" />
+              <input id="noteTagFilterInput" aria-label="Filtrar por tag" class="input input-compact" type="text" placeholder="Filtrar por tag" />
             </div>
           </div>
 
@@ -435,25 +435,25 @@
           </div>
 
           <div class="tools-row tools-row-split">
-            <input id="taskSearchInput" class="input" type="text" placeholder="Buscar tarefas..." />
+            <input id="taskSearchInput" aria-label="Buscar tarefas" class="input" type="text" placeholder="Buscar tarefas..." />
             <div class="row-actions">
-              <select id="taskStatusFilter" class="input input-compact">
+              <select id="taskStatusFilter" aria-label="Filtrar por status" class="input input-compact">
                 <option value="all">Todas</option>
                 <option value="pending">Pendentes</option>
                 <option value="done">Concluídas</option>
               </select>
-              <select id="taskPriorityFilter" class="input input-compact">
+              <select id="taskPriorityFilter" aria-label="Filtrar por prioridade" class="input input-compact">
                 <option value="all">Todas prioridades</option>
                 <option value="alta">Alta</option>
                 <option value="media">Média</option>
                 <option value="baixa">Baixa</option>
               </select>
-              <select id="taskSortSelect" class="input input-compact">
+              <select id="taskSortSelect" aria-label="Ordenar tarefas" class="input input-compact">
                 <option value="created">Mais recentes</option>
                 <option value="due">Prazo</option>
                 <option value="priority">Prioridade</option>
               </select>
-              <select id="taskTagFilterSelect" class="input input-compact">
+              <select id="taskTagFilterSelect" aria-label="Filtrar por tag" class="input input-compact">
                 <option value="">Todas as tags</option>
               </select>
               <button class="btn ghost" id="clearDoneTasksBtn">Limpar concluídas</button>
@@ -498,7 +498,7 @@
           <h3 class="section-title">Diário de gratidão</h3>
           <div class="card settings-card" id="gratitudeCard">
             <p class="field-hint" id="gratitudePrompt">Pela que você é grato(a) hoje?</p>
-            <textarea id="gratitudeInput" class="input" rows="2" maxlength="280" placeholder="Um momento, pessoa ou coisa pela qual você sente gratidão…"></textarea>
+            <textarea id="gratitudeInput" aria-label="Sua gratidão" class="input" rows="2" maxlength="280" placeholder="Um momento, pessoa ou coisa pela qual você sente gratidão…"></textarea>
             <div class="form-actions">
               <button class="btn primary" id="gratitudeSaveBtn" type="button">Salvar gratidão</button>
             </div>
@@ -552,7 +552,7 @@
             <h3 class="card-title">Compatibilidade</h3>
             <p class="field-hint" style="margin-bottom:12px;">Escolha dois signos para ver como a combinação do dia pode fluir.</p>
             <div class="compat-row">
-              <select id="compatSignA" class="input">
+              <select id="compatSignA" aria-label="Primeiro signo" class="input">
                 <option value="">Seu signo</option>
                 <option value="aries">Áries</option>
                 <option value="touro">Touro</option>
@@ -567,7 +567,7 @@
                 <option value="aquario">Aquário</option>
                 <option value="peixes">Peixes</option>
               </select>
-              <select id="compatSignB" class="input">
+              <select id="compatSignB" aria-label="Segundo signo" class="input">
                 <option value="">Outro signo</option>
                 <option value="aries">Áries</option>
                 <option value="touro">Touro</option>
@@ -617,7 +617,7 @@
                 <button class="btn ghost" id="profileRemoveAvatarBtn" type="button">Remover foto</button>
               </div>
               <div id="profileShareBox" style="display:none; margin-top:12px;">
-                <textarea id="profileShareText" class="input" rows="5" readonly></textarea>
+                <textarea id="profileShareText" aria-label="Texto para partilhar" class="input" rows="5" readonly></textarea>
                 <div class="form-actions" style="margin-top:8px;">
                   <button class="btn ghost" id="profileShareCopyBtn" type="button">Copiar texto</button>
                 </div>
@@ -721,7 +721,7 @@
             <h3 class="card-title">Interesses</h3>
             <p class="field-hint">O que você gosta. A Luna usa para indicar músicas, conselhos e perguntas personalizadas.</p>
             <div class="form-actions" style="margin-top:10px;">
-              <input id="profileInterestInput" class="input" type="text" maxlength="24" placeholder="Ex.: música, leitura, corrida..." />
+              <input id="profileInterestInput" aria-label="Novo interesse" class="input" type="text" maxlength="24" placeholder="Ex.: música, leitura, corrida..." />
               <button class="btn ghost" id="profileAddInterestBtn" type="button">Adicionar</button>
             </div>
             <div class="profile-chips" id="profileInterestsList"></div>
@@ -733,7 +733,7 @@
             <h3 class="card-title">Metas</h3>
             <p class="field-hint">Metas simples para acompanhar o progresso.</p>
             <div class="form-actions" style="margin-top:10px;">
-              <input id="profileGoalInput" class="input" type="text" maxlength="60" placeholder="Ex.: dormir antes da meia-noite" />
+              <input id="profileGoalInput" aria-label="Nova meta" class="input" type="text" maxlength="60" placeholder="Ex.: dormir antes da meia-noite" />
               <button class="btn ghost" id="profileAddGoalBtn" type="button">Adicionar meta</button>
             </div>
             <div class="profile-goals" id="profileGoalsList"></div>
@@ -917,7 +917,7 @@
             <h3 class="card-title">Tags personalizadas</h3>
             <p class="about-text">Crie tags para organizar notas e tarefas. Elas aparecem como sugestão ao preencher.</p>
             <div class="input-row" style="margin-top:10px;">
-              <input id="newTagInput" class="input" type="text" placeholder="Nova tag (ex.: trabalho)" />
+              <input id="newTagInput" aria-label="Nova tag" class="input" type="text" placeholder="Nova tag (ex.: trabalho)" />
               <button class="btn primary" id="addCustomTagBtn" type="button">Adicionar</button>
             </div>
             <div id="customTagsList" class="tags-manage-list"></div>
@@ -1032,7 +1032,7 @@
   <div class="modal-overlay" id="searchOverlay" style="display:none">
     <div class="modal-card search-card">
       <h2 style="margin-top:0;">Buscar em tudo</h2>
-      <input id="globalSearchInput" class="input" type="search" placeholder="Notas, tarefas, conversas, conselhos, metas..." />
+      <input id="globalSearchInput" aria-label="Buscar na Luna" class="input" type="search" placeholder="Notas, tarefas, conversas, conselhos, metas..." />
       <div id="globalSearchResults" class="search-results"></div>
       <div class="form-actions">
         <button class="btn ghost" id="searchCloseBtn" type="button">Fechar</button>
