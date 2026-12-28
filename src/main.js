@@ -1532,24 +1532,46 @@ import {
   }
 
   function setGreeting() {
-    const h = new Date().getHours();
-    let g = 'Olá';
-    if (h >= 5 && h < 12) g = 'Bom dia';
-    else if (h >= 12 && h < 18) g = 'Boa tarde';
-    else g = 'Boa noite';
     const name = getDisplayName();
-    const natal = isChristmasSeason();
-    const anoNovo = isNewYearSeason();
-    const hoje = new Date();
-    const reveillon = hoje.getMonth() + 1 === 12 && hoje.getDate() === 31;
-    const emoji = natal ? ' 🎄' : (reveillon ? ' 🥂' : (anoNovo ? ' 🎆' : ''));
-    greetingText.textContent = name
-      ? `${g}, ${name}!${emoji}`
-      : `${g}! Como posso ajudar?${emoji}`;
+    // Aniversário (data salva no perfil) tem prioridade sobre hora/estações.
+    if (isBirthdayToday()) {
+      greetingText.textContent = name
+        ? `🎂 Feliz aniversário, ${name}!`
+        : '🎂 Feliz aniversário!';
+    } else {
+      const h = new Date().getHours();
+      let g = 'Olá';
+      if (h >= 5 && h < 12) g = 'Bom dia';
+      else if (h >= 12 && h < 18) g = 'Boa tarde';
+      else g = 'Boa noite';
+      const natal = isChristmasSeason();
+      const anoNovo = isNewYearSeason();
+      const hoje = new Date();
+      const reveillon = hoje.getMonth() + 1 === 12 && hoje.getDate() === 31;
+      const emoji = natal ? ' 🎄' : (reveillon ? ' 🥂' : (anoNovo ? ' 🎆' : ''));
+      greetingText.textContent = name
+        ? `${g}, ${name}!${emoji}`
+        : `${g}! Como posso ajudar?${emoji}`;
+    }
     // Keep Luna avatar image in topbar
     if (topbarAvatar && !topbarAvatar.querySelector('img')) {
       topbarAvatar.innerHTML = lunaAvatarHtml();
     }
+  }
+
+  // Parabéns de aniversário: toast uma vez por dia (a saudação persistente já
+  // celebra no topbar e na view Hoje). Usa a data de aniversário salva no perfil.
+  function maybeCelebrateBirthday() {
+    if (!state.settings.birthday || !isBirthdayToday()) return;
+    const key = `luna_birthday_greeted_${dayKey(new Date())}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+    } catch (e) { /* sem storage: mostra mesmo assim */ }
+    const name = getDisplayName();
+    showToast(name
+      ? `🎉 Feliz aniversário, ${name}! 🎂 Que o seu dia seja repleto de momentos bons. 💛`
+      : '🎉 Feliz aniversário! 🎂 Que o seu dia seja repleto de momentos bons. 💛');
   }
 
   // Avatar da Luna com enfeite sazonal (chapéu de Natal / Ano Novo).
@@ -3213,10 +3235,16 @@ import {
     const dateText = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
     todayDateLine.textContent = dateText.charAt(0).toUpperCase() + dateText.slice(1);
     if (todayGreeting) {
-      const hour = new Date().getHours();
-      const hello = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
       const name = getDisplayName();
-      todayGreeting.textContent = name ? `${hello}, ${name}!` : `${hello}!`;
+      if (isBirthdayToday()) {
+        todayGreeting.textContent = name
+          ? `🎂 Feliz aniversário, ${name}! Que o seu dia seja especial! 🎉`
+          : '🎂 Feliz aniversário! Que o seu dia seja especial! 🎉';
+      } else {
+        const hour = new Date().getHours();
+        const hello = hour < 12 ? 'Bom dia' : (hour < 18 ? 'Boa tarde' : 'Boa noite');
+        todayGreeting.textContent = name ? `${hello}, ${name}!` : `${hello}!`;
+      }
     }
 
     const dueTasks = state.tasks.filter(t => !t.done && t.due && t.due <= today);
@@ -6338,6 +6366,7 @@ import {
       syncNativeReminders();
       watchNativeReminders();
       maybeShowOnboarding(false);
+      maybeCelebrateBirthday();
       applyTranslations();
       updateChristmasDecoration();
       initStars();

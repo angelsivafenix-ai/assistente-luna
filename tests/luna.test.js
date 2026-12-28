@@ -930,6 +930,37 @@ test('insights de humor: sem dados suficientes responde com cuidado', async (t) 
   assert.match(r, /Ainda não encontrei padrões/);
 });
 
+test('aniversário: Luna dá os parabéns no dia (saudação topbar + Hoje + toast)', async (t) => {
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  // createApp direto (sem ready): evita o toast do "pular onboarding" sobrescrever o de aniversário
+  const w = createApp({
+    settings: { userName: 'Ana', onboarded: true, birthday: `1990-${mm}-${dd}` },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: []
+  });
+  if (t && typeof t.after === 'function') t.after(() => w.close());
+  await sleep(400);
+  assert.match(w.document.querySelector('#greetingText').textContent, /Feliz aniversário/, 'saudação na topbar');
+  assert.match(w.document.querySelector('#todayGreeting').textContent, /Feliz aniversário/, 'saudação na view Hoje');
+  assert.match(w.document.querySelector('#toast').textContent, /Feliz aniversário/, 'toast de celebração');
+});
+
+test('aniversário: em outro dia, saudação normal (sem parabéns)', async (t) => {
+  const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+  const mm = String(tmr.getMonth() + 1).padStart(2, '0');
+  const dd = String(tmr.getDate()).padStart(2, '0');
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true, birthday: `1990-${mm}-${dd}` },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: []
+  });
+  const doc = w.document;
+  assert.doesNotMatch(doc.querySelector('#greetingText').textContent, /Feliz aniversário/);
+  assert.doesNotMatch(doc.querySelector('#todayGreeting').textContent, /Feliz aniversário/);
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {
