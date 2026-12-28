@@ -2508,7 +2508,8 @@ body.newyear-season .christmas-banner {
   height: 100%;
 }
 .luna-santa-hat,
-.luna-newyear-hat {
+.luna-newyear-hat,
+.luna-birthday-hat {
   position: absolute;
   top: -24%;
   left: 50%;
@@ -2520,11 +2521,14 @@ body.newyear-season .christmas-banner {
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
 }
 .brand-icon .luna-santa-hat,
-.brand-icon .luna-newyear-hat { top: -30%; font-size: 22px; }
+.brand-icon .luna-newyear-hat,
+.brand-icon .luna-birthday-hat { top: -30%; font-size: 22px; }
 .topbar-avatar .luna-santa-hat,
-.topbar-avatar .luna-newyear-hat { top: -34%; font-size: 20px; }
+.topbar-avatar .luna-newyear-hat,
+.topbar-avatar .luna-birthday-hat { top: -34%; font-size: 20px; }
 .msg-avatar .luna-santa-hat,
-.msg-avatar .luna-newyear-hat { top: -42%; font-size: 17px; }
+.msg-avatar .luna-newyear-hat,
+.msg-avatar .luna-birthday-hat { top: -42%; font-size: 17px; }
 
 /* Brilho natalino suave no fundo */
 body.christmas-season::after {

@@ -988,6 +988,19 @@ test('aniversário no chat: saudação normal quando não é o dia', async (t) =
   assert.match(r, /Como posso/);
 });
 
+test('aniversário: chapéu de festa no avatar da Luna', async (t) => {
+  const now = new Date();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true, birthday: `1990-${mm}-${dd}` },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [], habits: []
+  });
+  const avatar = w.document.querySelector('#topbarAvatar');
+  assert.match(avatar.innerHTML, /luna-birthday-hat/, 'chapéu de festa no avatar no dia do aniversário');
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

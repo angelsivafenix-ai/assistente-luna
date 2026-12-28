@@ -1586,7 +1586,9 @@ import {
   // Avatar da Luna com enfeite sazonal (chapéu de Natal / Ano Novo).
   function lunaAvatarHtml(extraClass = '') {
     let hat = '';
-    if (isChristmasSeason()) {
+    if (isBirthdayToday()) {
+      hat = '<span class="luna-season-hat luna-birthday-hat" aria-hidden="true">🥳</span>';
+    } else if (isChristmasSeason()) {
       hat = '<span class="luna-season-hat luna-santa-hat" aria-hidden="true">🎅</span>';
     } else if (isNewYearSeason()) {
       hat = '<span class="luna-season-hat luna-newyear-hat" aria-hidden="true">🎉</span>';
