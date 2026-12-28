@@ -2197,3 +2197,54 @@ test('comando de piada funciona por slash e linguagem natural', async (t) => {
   last = [...doc.querySelectorAll('.message.bot .msg-bubble')].at(-1).textContent;
   assert.match(last, /😄/);
 });
+
+// Datas locais no formato do dayKey do app (YYYY-MM-DD), com deslocamento em dias.
+function localDayKey(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+test('check-in mostra a sequência de dias seguidos', async (t) => {
+  const iso = new Date().toISOString();
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    checkins: [
+      { id: 'c0', date: localDayKey(0), mood: 'bem', energy: 4, sleep: 7, gratitude: '', time: iso },
+      { id: 'c1', date: localDayKey(-1), mood: 'bem', energy: 4, sleep: 7, gratitude: '', time: iso },
+      { id: 'c2', date: localDayKey(-2), mood: 'otimo', energy: 5, sleep: 8, gratitude: '', time: iso }
+    ],
+    habits: []
+  });
+  const el = w.document.getElementById('checkinStreak');
+  assert.ok(el, 'elemento de sequência existe');
+  assert.notEqual(el.style.display, 'none');
+  assert.match(el.textContent, /3 dias seguidos/);
+});
+
+test('check-in esconde a sequência quando não há registros', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    checkins: [], habits: []
+  });
+  const el = w.document.getElementById('checkinStreak');
+  assert.equal(el.style.display, 'none');
+});
+
+test('check-in convida a manter a sequência quando hoje ainda não foi feito', async (t) => {
+  const iso = new Date().toISOString();
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    checkins: [
+      { id: 'c1', date: localDayKey(-1), mood: 'bem', energy: 4, sleep: 7, gratitude: '', time: iso },
+      { id: 'c2', date: localDayKey(-2), mood: 'bem', energy: 4, sleep: 7, gratitude: '', time: iso }
+    ],
+    habits: []
+  });
+  const el = w.document.getElementById('checkinStreak');
+  assert.match(el.textContent, /2 dias seguidos/);
+  assert.match(el.textContent, /manter a sequência/);
+});

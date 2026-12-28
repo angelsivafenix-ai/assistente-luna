@@ -2932,6 +2932,20 @@ import {
     return (state.checkins || []).find(c => c.date === today) || null;
   }
 
+  // Sequência de check-in: quantos dias seguidos (terminando hoje, ou ontem
+  // se hoje ainda não foi registrado) têm um check-in. Motivador para o diário.
+  function checkinStreak() {
+    const set = new Set((state.checkins || []).map(c => c.date));
+    const cursor = new Date();
+    if (!set.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+    let streak = 0;
+    while (set.has(dayKey(cursor))) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
 
   function renderTodayCheckin() {
     if (!todayMoodRow) return;
@@ -2950,7 +2964,23 @@ import {
     if (todayEnergy) todayEnergy.value = checkin ? checkin.energy : '';
     if (todaySleep) todaySleep.value = checkin && checkin.sleep ? checkin.sleep : '';
     if (todayGratitude) todayGratitude.value = checkin ? checkin.gratitude : '';
+    renderCheckinStreak();
     renderCheckinInsights();
+  }
+
+  function renderCheckinStreak() {
+    const el = document.getElementById('checkinStreak');
+    if (!el) return;
+    const streak = checkinStreak();
+    if (streak >= 2) {
+      const doneToday = !!getTodayCheckin();
+      el.textContent = doneToday
+        ? `🔥 ${streak} dias seguidos cuidando de você. Continue assim!`
+        : `🔥 ${streak} dias seguidos — faça o check-in de hoje para manter a sequência.`;
+      el.style.display = '';
+    } else {
+      el.style.display = 'none';
+    }
   }
 
   function renderCheckinInsights() {
