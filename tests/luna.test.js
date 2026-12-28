@@ -1027,6 +1027,46 @@ test('acessibilidade: controlos de filtro e busca têm nome acessível', async (
   });
 });
 
+test('Hoje: progresso do dia guia com check-in e mostra barra de hábitos', async (t) => {
+  const now = new Date();
+  const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [],
+    reminders: [], checkins: [],
+    habits: [{ id: 'h1', title: 'ler', icon: '📚', reminderTime: '', createdAt: now.toISOString(), logs: { [todayKey]: true } }]
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="today"]').click();
+  await sleep(50);
+  const prog = doc.querySelector('#todayProgress');
+  assert.ok(prog && prog.textContent.trim(), 'progresso do dia renderizado');
+  assert.match(prog.textContent, /check-in/i, 'sem check-in → mensagem guia para o check-in');
+  const bar = prog.querySelector('.today-progress-bar');
+  assert.ok(bar, 'barra de hábitos presente');
+  assert.equal(bar.getAttribute('aria-valuenow'), '100', '1 de 1 hábito → 100%');
+});
+
+test('Hoje: progresso do dia celebra quando há conquistas', async (t) => {
+  const now = new Date();
+  const iso = now.toISOString();
+  const todayKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [],
+    tasks: [{ id: 't1', text: 'enviar relatório', done: true, time: iso, completedAt: iso, priority: 'media', due: '', tags: [], repeatType: 'none', repeatDays: [], recurrenceFrom: '', nextTaskId: '' }],
+    moods: [], favorites: [], reminders: [],
+    checkins: [{ id: 'c1', date: todayKey, mood: 'bem', energy: 4, sleep: 7, gratitude: '', time: iso }],
+    habits: [{ id: 'h1', title: 'ler', icon: '📚', reminderTime: '', createdAt: iso, logs: { [todayKey]: true } }]
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="today"]').click();
+  await sleep(50);
+  const prog = doc.querySelector('#todayProgress');
+  assert.match(prog.textContent, /Orgulho|concluiu/, 'check-in + hábitos + tarefa → celebração');
+  assert.equal(prog.querySelector('.today-progress-bar').getAttribute('aria-valuenow'), '100');
+});
+
 test('lembrete mantém a data ao reabrir o app', async (t) => {
   const day = new Date().toISOString().slice(0, 10);
   const w = await ready(t, {

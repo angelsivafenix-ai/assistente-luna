@@ -1445,6 +1445,7 @@ import {
   const todayDateLine = $('#todayDateLine');
   const todayGreeting = $('#todayGreeting');
   const todaySummaryLine = $('#todaySummaryLine');
+  const todayProgress = $('#todayProgress');
   const todayMusic = $('#todayMusic');
   const todaySign = $('#todaySign');
   const todayAdvice = $('#todayAdvice');
@@ -3267,6 +3268,38 @@ import {
       if (reminders.length) bits.push(`${reminders.length} lembrete(s)`);
       if (pendingHabits) bits.push(`${pendingHabits} hábito(s)`);
       todaySummaryLine.textContent = bits.length ? `Hoje: ${bits.join(' • ')}.` : 'Nada pendente por aqui. Aproveite o dia 🌙';
+    }
+    // Progresso do dia: motivador e guiado por bem-estar (check-in primeiro,
+    // depois hábitos; celebra o que já foi feito).
+    if (todayProgress) {
+      const tasksDoneToday = state.tasks.filter(t => t.done && t.completedAt && dayKey(new Date(t.completedAt)) === today).length;
+      const habits = state.habits || [];
+      const habitsTotal = habits.length;
+      const habitsDone = habits.filter(h => h.logs && h.logs[today]).length;
+      const checkinDone = (state.checkins || []).some(c => c.date === today);
+      let msg;
+      if (!checkinDone) {
+        msg = 'Comece com o check-in de humor — leva segundos e ajuda a Luna a acompanhar o seu dia. 😊';
+      } else if (habitsTotal > 0 && habitsDone < habitsTotal) {
+        msg = `Check-in feito! Faltam ${habitsTotal - habitsDone} hábito(s) para fechar o dia. Cada passo conta. 💪`;
+      } else if (tasksDoneToday > 0 || habitsDone > 0) {
+        const parts = [];
+        if (tasksDoneToday > 0) parts.push(`${tasksDoneToday} tarefa(s)`);
+        if (habitsDone > 0) parts.push(`${habitsDone} hábito(s)`);
+        msg = `Você já concluiu ${parts.join(' e ')} hoje. Orgulho! ✨`;
+      } else {
+        msg = 'Tudo em dia por agora. Descanse ou escolha um próximo passo pequeno. 🌙';
+      }
+      const stats = [`✅ ${tasksDoneToday} tarefa(s) hoje`];
+      if (habitsTotal > 0) stats.push(`🌱 ${habitsDone}/${habitsTotal} hábitos`);
+      stats.push(checkinDone ? '✓ check-in' : '○ check-in');
+      const pct = habitsTotal > 0 ? Math.round((habitsDone / habitsTotal) * 100) : 0;
+      const bar = habitsTotal > 0
+        ? `<div class="today-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progresso dos hábitos de hoje"><div class="today-progress-fill" style="width:${pct}%"></div></div>`
+        : '';
+      todayProgress.innerHTML =
+        `<p class="today-progress-msg">${msg}</p>` +
+        `<div class="today-progress-stats">${stats.map(s => `<span>${s}</span>`).join('')}</div>` + bar;
     }
     if (todayMusic) {
       const music = getMusicOfTheDay();
