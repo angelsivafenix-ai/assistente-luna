@@ -1,11 +1,12 @@
 {
-  "version": "2.6.24",
+  "version": "2.6.25",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.24: no dia do seu aniversario, a Luna celebra — saudacao especial e um toast de parabens usando a data salva no seu perfil.",
+  "releaseNotes": "Luna 2.6.25: polimento do aniversário — a Luna celebra na conversa (quando você a saúda no dia) e estrea chapéu de festa no avatar.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "No dia do aniversario (data salva no perfil), a Luna da os parabens: saudacao especial na barra superior e na tela Hoje, e um toast de celebracao (1x por dia)"
+      "No dia do aniversário, a Luna celebra na conversa: quando você a saúda (\"oi\", \"olá\"...), ela dá os parabéns",
+      "Chapéu de festa no avatar da Luna no dia do aniversário"
     ],
     "improved": [],
     "fixed": []
