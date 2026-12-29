@@ -1822,6 +1822,19 @@ body.light.accent-rosa { --primary:#d45f93; --primary-2:#e07aaa; --primary-soft:
   border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
   border-radius: 999px;
 }
+/* Sequência de gratidão — mesma linguagem visual do streak de check-in */
+.gratitude-streak {
+  display: inline-block;
+  margin: 8px 0 2px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  border-radius: 999px;
+}
 .today-mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .today-mini {
   min-width: 0;

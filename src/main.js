@@ -3528,11 +3528,42 @@ import {
     'Que qualidade sua — ou de alguém — te faz bem?'
   ];
 
+  // Sequência de gratidão: dias seguidos (terminando hoje, ou ontem se hoje
+  // ainda não foi registrado) com ao menos uma gratidão. Motivadora.
+  function gratitudeStreak() {
+    const set = new Set();
+    (state.gratitude || []).forEach(g => {
+      const d = new Date(g.time);
+      if (!Number.isNaN(d.getTime())) set.add(dayKey(d));
+    });
+    const cursor = new Date();
+    if (!set.has(dayKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+    let streak = 0;
+    while (set.has(dayKey(cursor))) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function renderGratitudeStreak() {
+    const el = document.getElementById('gratitudeStreak');
+    if (!el) return;
+    const streak = gratitudeStreak();
+    if (streak >= 2) {
+      el.textContent = `🙏 ${streak} dias seguidos praticando gratidão.`;
+      el.style.display = '';
+    } else {
+      el.style.display = 'none';
+    }
+  }
+
   function renderGratitude() {
     if (gratitudePrompt) {
       const idx = Math.floor(Date.now() / 86400000) % GRATITUDE_PROMPTS.length;
       gratitudePrompt.textContent = GRATITUDE_PROMPTS[idx];
     }
+    renderGratitudeStreak();
     if (!gratitudeTimeline) return;
     const entries = state.gratitude || [];
     if (!entries.length) {

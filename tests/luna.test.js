@@ -2286,3 +2286,41 @@ test('resumo de tarefas omite atrasadas quando não há nenhuma', async (t) => {
   assert.match(summary.textContent, /0 de 1 tarefa/);
   assert.ok(!/atrasada/.test(summary.textContent), 'sem menção a atrasadas');
 });
+
+function localNoonISO(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  d.setHours(12, 0, 0, 0);
+  return d.toISOString();
+}
+
+test('diário de gratidão mostra a sequência de dias seguidos', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: [],
+    gratitude: [
+      { id: 'g0', text: 'sol', time: localNoonISO(0) },
+      { id: 'g1', text: 'café', time: localNoonISO(-1) },
+      { id: 'g2', text: 'amigo', time: localNoonISO(-2) }
+    ]
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="mood"]').click();
+  await sleep(120);
+  const el = doc.getElementById('gratitudeStreak');
+  assert.notEqual(el.style.display, 'none');
+  assert.match(el.textContent, /3 dias seguidos/);
+});
+
+test('diário de gratidão esconde a sequência sem registros', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: [],
+    gratitude: []
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="mood"]').click();
+  await sleep(120);
+  const el = doc.getElementById('gratitudeStreak');
+  assert.equal(el.style.display, 'none');
+});
