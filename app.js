@@ -12,7 +12,7 @@ Se for sobre você, comece confirmando se você está em segurança e procure ap
 _"${t.msg}"_
 
 *${t.vibe}*
-🔗 Ouça aqui: ${t.url}`;let s=[{keys:["alto astral","al astral","astral"],filter:i=>/mpb|soul|samba|pagode|bossa|tropical|brasil|sertanejo|forro|pop/i.test(i.vibe+i.artist+i.title)},{keys:["animada","animado","alegre","divertida","festiva","festa"],filter:i=>/anim|divert|fest|pagode|funk|samba|forro|livel|pop/i.test(i.vibe+i.title)},{keys:["triste","melancolica","calma","tranquila","suave"],filter:i=>/calm|intros|soul|nostal|seren/i.test(i.vibe+i.title)}];for(let i of s)if(i.keys.some(n=>T(o,n))){let n=ka.filter(i.filter);n.length&&(t=Ee(n));break}return oe({amigavel:`🎵 Que tal esta música?
+🔗 Ouça aqui: ${t.url}`;let s=[{keys:["alto astral","al astral","astral"],filter:i=>/mpb|soul|samba|pagode|bossa|tropical|brasil|sertanejo|forro|pop/i.test(i.vibe+i.artist+i.title)},{keys:["animada","animado","alegre","divertida","festiva","festa"],filter:i=>/anim|divert|fest|pagode|funk|samba|forro|livel|pop/i.test(i.vibe+i.title)},{keys:["triste","melancolica","calma","tranquila","suave"],filter:i=>/calm|intros|soul|nostal|seren/i.test(i.vibe+i.title)},{keys:["romance","romantica","romantico","namoro","namorar","paixao","casal","amor"],filter:i=>/bossa|intim|doce|quente|romant|calorosa|saudade|paix/i.test(i.vibe+i.title+i.msg)},{keys:["foco","estudar","estudo","concentrar","concentracao","trabalhar","trabalho"],filter:i=>/calm|intros|seren|suave|tranquil|pac|intim|bossa/i.test(i.vibe+i.title)}];for(let i of s)if(i.keys.some(n=>T(o,n))){let n=ka.filter(i.filter);n.length&&(t=Ee(n));break}return oe({amigavel:`🎵 Que tal esta música?
 
 **${t.title}** — ${t.artist}
 

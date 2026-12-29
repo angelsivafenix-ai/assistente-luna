@@ -490,7 +490,9 @@ import {
     const vibeMap = [
       { keys: ['alto astral', 'al astral', 'astral'], filter: (m) => /mpb|soul|samba|pagode|bossa|tropical|brasil|sertanejo|forro|pop/i.test(m.vibe + m.artist + m.title) },
       { keys: ['animada', 'animado', 'alegre', 'divertida', 'festiva', 'festa'], filter: (m) => /anim|divert|fest|pagode|funk|samba|forro|livel|pop/i.test(m.vibe + m.title) },
-      { keys: ['triste', 'melancolica', 'calma', 'tranquila', 'suave'], filter: (m) => /calm|intros|soul|nostal|seren/i.test(m.vibe + m.title) }
+      { keys: ['triste', 'melancolica', 'calma', 'tranquila', 'suave'], filter: (m) => /calm|intros|soul|nostal|seren/i.test(m.vibe + m.title) },
+      { keys: ['romance', 'romantica', 'romantico', 'namoro', 'namorar', 'paixao', 'casal', 'amor'], filter: (m) => /bossa|intim|doce|quente|romant|calorosa|saudade|paix/i.test(m.vibe + m.title + m.msg) },
+      { keys: ['foco', 'estudar', 'estudo', 'concentrar', 'concentracao', 'trabalhar', 'trabalho'], filter: (m) => /calm|intros|seren|suave|tranquil|pac|intim|bossa/i.test(m.vibe + m.title) }
     ];
 
     for (const v of vibeMap) {

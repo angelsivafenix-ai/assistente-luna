@@ -2360,3 +2360,19 @@ test('novas cores de destaque (laranja e ciano) são aplicadas e alternáveis', 
   assert.ok(doc.body.classList.contains('accent-ciano'), 'accent-ciano aplicado ao salvar');
   assert.equal(doc.body.classList.contains('accent-laranja'), false, 'accent-laranja removido');
 });
+
+test('chat indica música romântica', async (t) => {
+  const w = await ready(t);
+  const r = await ask(w, 'indique uma música romântica');
+  assert.match(r, /🎵/);
+  assert.match(r, /—\s/);
+  assert.match(r, /bossa|intim|doce|quente|romant|calorosa|saudade|paix/i);
+});
+
+test('chat indica música para foco e estudo', async (t) => {
+  const w = await ready(t);
+  const r = await ask(w, 'indique uma música para estudar');
+  assert.match(r, /🎵/);
+  assert.match(r, /—\s/);
+  assert.match(r, /calm|intros|seren|suave|tranquil|pac|intim|bossa/i);
+});
