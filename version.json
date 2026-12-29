@@ -1,12 +1,11 @@
 {
-  "version": "2.6.27",
+  "version": "2.6.28",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.27: mais motivação — sequência de gratidão no diário e botão para favoritar o conselho atual com um toque.",
+  "releaseNotes": "Luna 2.6.28: personalize ainda mais — duas novas cores de destaque (laranja e ciano) para a Luna, com tradução em português, inglês e espanhol.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Sequência de gratidão no diário: mostra há quantos dias seguidos você pratica gratidão",
-      "Botão Favoritar no herói do Conselho: salva o conselho atual nos favoritos sem sair da tela"
+      "Novas cores de destaque: laranja e ciano, além de roxo, azul, verde e rosa"
     ],
     "improved": [],
     "fixed": []
