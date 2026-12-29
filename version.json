@@ -1,11 +1,11 @@
 {
-  "version": "2.6.28",
+  "version": "2.6.29",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.28: personalize ainda mais — duas novas cores de destaque (laranja e ciano) para a Luna, com tradução em português, inglês e espanhol.",
+  "releaseNotes": "Luna 2.6.29: música sob medida — a Luna agora indica música para romantizar o dia e para focar nos estudos ou no trabalho.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Novas cores de destaque: laranja e ciano, além de roxo, azul, verde e rosa"
+      "Novas vibes de música no chat: romance (música romântica/de amor) e foco/estudo/trabalho"
     ],
     "improved": [],
     "fixed": []
