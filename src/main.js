@@ -1312,6 +1312,7 @@ import {
   const randomAdviceBtn = $('#randomAdviceBtn');
   const copyAdviceBtn = $('#copyAdviceBtn');
   const shareAdviceBtn = $('#shareAdviceBtn');
+  const favAdviceBtn = $('#favAdviceBtn');
   const adviceCategoryBtns = $$('.category-card[data-category]');
   const favoritesList = $('#favoritesList');
 
@@ -6078,6 +6079,7 @@ import {
     randomAdviceBtn.addEventListener('click', () => showAdvice(null));
     copyAdviceBtn.addEventListener('click', copyCurrentAdvice);
     if (shareAdviceBtn) shareAdviceBtn.addEventListener('click', shareCurrentAdvice);
+    if (favAdviceBtn) favAdviceBtn.addEventListener('click', saveFavorite);
     adviceCategoryBtns.forEach(btn => {
       btn.addEventListener('click', () => showAdvice(btn.dataset.category));
     });

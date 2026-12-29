@@ -2324,3 +2324,21 @@ test('diário de gratidão esconde a sequência sem registros', async (t) => {
   const el = doc.getElementById('gratitudeStreak');
   assert.equal(el.style.display, 'none');
 });
+
+test('botão Favoritar no herói salva o conselho atual nos favoritos', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: []
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="advice"]').click();
+  await sleep(100);
+  const favBtn = doc.getElementById('favAdviceBtn');
+  assert.ok(favBtn, 'botão Favoritar existe no herói do conselho');
+  doc.getElementById('randomAdviceBtn').click();
+  await sleep(100);
+  favBtn.click();
+  await sleep(100);
+  const state = getState(w);
+  assert.ok(state.favorites.length >= 1, 'conselho atual salvo nos favoritos');
+});
