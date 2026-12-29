@@ -1675,7 +1675,7 @@ import {
   }
 
   function applyAccent() {
-    document.body.classList.remove('accent-azul', 'accent-verde', 'accent-rosa');
+    document.body.classList.remove('accent-azul', 'accent-verde', 'accent-rosa', 'accent-laranja', 'accent-ciano');
     const a = state.settings.accent || 'roxo';
     if (a !== 'roxo') document.body.classList.add(`accent-${a}`);
   }

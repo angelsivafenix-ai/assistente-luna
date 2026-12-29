@@ -1776,6 +1776,10 @@ body.accent-rosa { --primary:#e06c9f; --primary-2:#f08bb7; --primary-soft: rgba(
 body.light.accent-azul { --primary:#3f7ae6; --primary-2:#5e95f5; --primary-soft: rgba(63,122,230,0.10); }
 body.light.accent-verde { --primary:#2fa777; --primary-2:#49be90; --primary-soft: rgba(47,167,119,0.10); }
 body.light.accent-rosa { --primary:#d45f93; --primary-2:#e07aaa; --primary-soft: rgba(212,95,147,0.10); }
+body.accent-laranja { --primary:#f59e42; --primary-2:#fbbf77; --primary-soft: rgba(245,158,66,0.16); }
+body.accent-ciano { --primary:#22b8cf; --primary-2:#5fd4e2; --primary-soft: rgba(34,184,207,0.16); }
+body.light.accent-laranja { --primary:#e08a2e; --primary-2:#f0a054; --primary-soft: rgba(224,138,46,0.10); }
+body.light.accent-ciano { --primary:#189aab; --primary-2:#3cb4c4; --primary-soft: rgba(24,154,171,0.10); }
 
 @media (max-width: 700px) {
   .reminders-head { flex-direction: column; align-items: stretch; }

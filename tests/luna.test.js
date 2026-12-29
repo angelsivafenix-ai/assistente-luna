@@ -2342,3 +2342,21 @@ test('botão Favoritar no herói salva o conselho atual nos favoritos', async (t
   const state = getState(w);
   assert.ok(state.favorites.length >= 1, 'conselho atual salvo nos favoritos');
 });
+
+test('novas cores de destaque (laranja e ciano) são aplicadas e alternáveis', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', tone: 'amigavel', theme: 'dark', tts: false, zodiac: '', fontSize: 'normal', accent: 'laranja', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [],
+    dailyAdvice: { date: '', text: '', category: '' }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(60);
+  assert.ok(doc.body.classList.contains('accent-laranja'), 'accent-laranja aplicado do seed');
+  const sel = doc.querySelector('#accentSelect');
+  sel.value = 'ciano';
+  doc.querySelector('#saveSettingsBtn').click();
+  await sleep(80);
+  assert.ok(doc.body.classList.contains('accent-ciano'), 'accent-ciano aplicado ao salvar');
+  assert.equal(doc.body.classList.contains('accent-laranja'), false, 'accent-laranja removido');
+});
