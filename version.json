@@ -1,18 +1,14 @@
 {
-  "version": "2.6.26",
+  "version": "2.6.27",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.26: motivação no dia a dia e acessibilidade — novo \"Progresso de hoje\" no herói, sequência de check-in (streak), resumo de tarefas com progresso e atrasadas, e foco/aria em modais e controlos.",
+  "releaseNotes": "Luna 2.6.27: mais motivação — sequência de gratidão no diário e botão para favoritar o conselho atual com um toque.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "\"Progresso de hoje\" no herói da view Hoje: mensagem motivadora, estatísticas e barra de hábitos",
-      "Sequência de check-in (streak) no card Check-in de hoje: mostra há quantos dias seguidos você registra seu humor",
-      "Resumo de tarefas com barra de progresso e contagem de tarefas atrasadas",
-      "Gestão de foco em modais: abre no elemento, volta ao fechar, fecha com Escape e prende o Tab; foco visível global"
+      "Sequência de gratidão no diário: mostra há quantos dias seguidos você pratica gratidão",
+      "Botão Favoritar no herói do Conselho: salva o conselho atual nos favoritos sem sair da tela"
     ],
-    "improved": [
-      "Nomes acessíveis (aria-label) em filtros, buscas e outros controlos do formulário"
-    ],
+    "improved": [],
     "fixed": []
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
