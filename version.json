@@ -1,11 +1,11 @@
 {
-  "version": "2.6.29",
+  "version": "2.6.30",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.29: música sob medida — a Luna agora indica música para romantizar o dia e para focar nos estudos ou no trabalho.",
+  "releaseNotes": "Luna 2.6.30: celebre sua jornada — marcos de dias com a Luna no perfil (7, 30, 100 e 365 dias).",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Novas vibes de música no chat: romance (música romântica/de amor) e foco/estudo/trabalho"
+      "Marcos da jornada no perfil: mostra quantos dias faltam para o próximo marco (7, 30, 100 e 365 dias com a Luna)"
     ],
     "improved": [],
     "fixed": []
