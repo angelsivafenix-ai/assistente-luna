@@ -2376,3 +2376,31 @@ test('chat indica música para foco e estudo', async (t) => {
   assert.match(r, /—\s/);
   assert.match(r, /calm|intros|seren|suave|tranquil|pac|intim|bossa/i);
 });
+
+test('jornada mostra o marco seguinte de dias com a Luna', async (t) => {
+  const profileSince = new Date(Date.now() - 40 * 86400000).toISOString();
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true, profileSince },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: []
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(120);
+  const el = doc.getElementById('profileMilestone');
+  assert.ok(el, 'elemento de marco existe');
+  assert.notEqual(el.style.display, 'none');
+  assert.match(el.textContent, /100 dias/);
+});
+
+test('jornada esconde o marco quando todos os marcos foram alcançados', async (t) => {
+  const profileSince = new Date(Date.now() - 400 * 86400000).toISOString();
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true, profileSince },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: []
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(120);
+  const el = doc.getElementById('profileMilestone');
+  assert.equal(el.style.display, 'none');
+});

@@ -1439,6 +1439,7 @@ import {
   const profileGoalsList = $('#profileGoalsList');
   const profileActivityChart = $('#profileActivityChart');
   const profileWeekSummary = $('#profileWeekSummary');
+  const profileMilestone = $('#profileMilestone');
   const profileShareBtn = $('#profileShareBtn');
   const profileShareBox = $('#profileShareBox');
   const profileShareText = $('#profileShareText');
@@ -4877,7 +4878,20 @@ import {
     });
   }
 
+  const JOURNEY_MILESTONES = [7, 30, 100, 365];
+
+  function renderProfileMilestone() {
+    if (!profileMilestone) return;
+    const days = profileDaysWithLuna();
+    const next = JOURNEY_MILESTONES.find(m => m > days);
+    if (!next) { profileMilestone.style.display = 'none'; return; }
+    const remain = next - days;
+    profileMilestone.textContent = t('journeyMilestoneNext').replace('{n}', String(remain)).replace('{m}', String(next));
+    profileMilestone.style.display = '';
+  }
+
   function renderProfileActivity() {
+    renderProfileMilestone();
     if (!profileActivityChart) return;
     const days = last7DaysActivity();
     const max = Math.max(1, ...days.map(d => d.count));
