@@ -2418,3 +2418,22 @@ test('horóscopo tem botão de compartilhar e renderiza ao escolher signo', asyn
   doc.getElementById('shareHoroscopeBtn').click();
   await sleep(120);
 });
+
+test('perfil mostra as conquistas desbloqueadas e o progresso', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: [],
+    conquistas: [{ id: 'primeiro_checkin', titulo: 'Primeiro Check-in', desbloqueadoEm: new Date().toISOString() }]
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="profile"]').click();
+  await sleep(120);
+  const prog = doc.getElementById('conquistasProgress');
+  assert.ok(prog, 'progresso de conquistas existe');
+  assert.match(prog.textContent, /de 12/);
+  const grid = doc.getElementById('conquistasGrid');
+  assert.ok(grid, 'grade de conquistas existe');
+  assert.equal(grid.querySelectorAll('.conquista').length, 12, '12 conquistas listadas');
+  const doneTitulos = [...grid.querySelectorAll('.conquista.done .conquista-titulo')].map(e => e.textContent);
+  assert.ok(doneTitulos.includes('Primeiro Check-in'), 'conquista semeada aparece desbloqueada');
+});

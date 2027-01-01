@@ -4440,6 +4440,25 @@ import {
     `).join('');
   }
 
+  function renderConquistas() {
+    const grid = document.getElementById('conquistasGrid');
+    const prog = document.getElementById('conquistasProgress');
+    if (!grid) return;
+    const todas = getConquistas(state.settings.language);
+    const ids = Object.keys(todas);
+    const desbloqueadas = new Set((state.conquistas || []).map(c => c && c.id));
+    const unlocked = ids.filter(id => desbloqueadas.has(id)).length;
+    if (prog) prog.textContent = `🏆 ${unlocked} de ${ids.length} ${ids.length === 1 ? 'conquista desbloqueada' : 'conquistas desbloqueadas'}`;
+    grid.innerHTML = ids.map(id => {
+      const a = todas[id];
+      const done = desbloqueadas.has(id);
+      return `<div class="conquista${done ? ' done' : ''}" title="${escapeHtml(a.descricao || '')}">
+        <span class="conquista-icone">${a.icone}</span>
+        <span class="conquista-titulo">${escapeHtml(a.titulo)}</span>
+      </div>`;
+    }).join('');
+  }
+
   function renderProfile() {
     if (!profileNameInput) return;
     profileNameInput.value = state.settings.userName || '';
@@ -4474,6 +4493,7 @@ import {
     renderProfileInterests();
     renderProfileGoals();
     renderProfileActivity();
+    renderConquistas();
   }
 
   function saveProfile() {
