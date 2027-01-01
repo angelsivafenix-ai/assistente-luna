@@ -1,11 +1,11 @@
 {
-  "version": "2.6.31",
+  "version": "2.6.32",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.31: compartilhe sua sorte — botão para compartilhar o horóscopo do dia com um cartão especial.",
+  "releaseNotes": "Luna 2.6.32: veja sua coleção — tela de conquistas no perfil mostra o que você já desbloqueou e o que falta.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Botão Compartilhar no horóscopo: gera um cartão com o horóscopo do dia e seu signo"
+      "Tela de conquistas no perfil: grade com as 12 conquistas (desbloqueadas e bloqueadas) e progresso"
     ],
     "improved": [],
     "fixed": []
