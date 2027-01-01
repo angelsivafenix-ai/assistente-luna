@@ -1,11 +1,11 @@
 {
-  "version": "2.6.30",
+  "version": "2.6.31",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.30: celebre sua jornada — marcos de dias com a Luna no perfil (7, 30, 100 e 365 dias).",
+  "releaseNotes": "Luna 2.6.31: compartilhe sua sorte — botão para compartilhar o horóscopo do dia com um cartão especial.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Marcos da jornada no perfil: mostra quantos dias faltam para o próximo marco (7, 30, 100 e 365 dias com a Luna)"
+      "Botão Compartilhar no horóscopo: gera um cartão com o horóscopo do dia e seu signo"
     ],
     "improved": [],
     "fixed": []
