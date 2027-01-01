@@ -1357,6 +1357,7 @@ import {
   const horoscopeExtras = $('#horoscopeExtras');
   const horoscopeTodayBtn = $('#horoscopeTodayBtn');
   const copyHoroscopeBtn = $('#copyHoroscopeBtn');
+  const shareHoroscopeBtn = $('#shareHoroscopeBtn');
   const zodiacCards = $$('.zodiac-card[data-sign]');
   const compatSignA = $('#compatSignA');
   const compatSignB = $('#compatSignB');
@@ -2216,6 +2217,7 @@ import {
     const info = ZODIAC[chosen];
     const h = getDailyHoroscope(chosen, new Date());
     if (!h) return;
+    currentHoroscope = { text: h.text, signName: info.name };
     $('#horoscopeDisplay').textContent = `"${h.text}"`;
     $('#horoscopeMeta').textContent = `${h.emoji} ${h.name} • ${h.date}`;
     const extras = getHoroscopeExtras(chosen, new Date());
@@ -2278,6 +2280,7 @@ import {
 
   // ---------- Advice view ----------
   let currentAdvice = { text: '', category: '' };
+  let currentHoroscope = { text: '', signName: '' };
 
   function showAdvice(category) {
     const picked = category ? getAdviceForCategory(category) : getRandomAdvice(null);
@@ -2326,7 +2329,7 @@ import {
     return lines.length ? lines : [''];
   }
 
-  async function buildAdviceShareCard(adviceText, category) {
+  async function buildAdviceShareCard(adviceText, category, cardTitle = 'Conselho da Luna') {
     const width = 1080;
     const height = 1080;
     const canvas = document.createElement('canvas');
@@ -2413,7 +2416,7 @@ import {
     ctx.fillText('Luna', avatarX + avatarSize + 28, avatarY + 52);
     ctx.fillStyle = '#c4b5fd';
     ctx.font = '30px sans-serif';
-    ctx.fillText('Conselho da Luna', avatarX + avatarSize + 28, avatarY + 96);
+    ctx.fillText(cardTitle, avatarX + avatarSize + 28, avatarY + 96);
 
     ctx.fillStyle = 'rgba(168,85,247,0.25)';
     ctx.font = 'bold 140px Georgia, serif';
@@ -2501,14 +2504,18 @@ import {
     } catch (e) { return null; }
   }
 
-  async function shareAdviceCard(adviceText, category) {
+  async function shareAdviceCard(adviceText, category, opts = {}) {
     const text = String(adviceText || '').trim();
-    if (!text) { showToast('Nenhum conselho para compartilhar.'); return; }
+    const noun = opts.noun || 'conselho';
+    const Title = noun.charAt(0).toUpperCase() + noun.slice(1);
+    const cardTitle = opts.title || 'Conselho da Luna';
+    const filename = opts.filename || 'conselho-luna.png';
+    if (!text) { showToast(`Nenhum ${noun} para compartilhar.`); return; }
     const shareText = `"${text}" — Luna`;
 
     let blob = null;
     try {
-      blob = await buildAdviceShareCard(text, category);
+      blob = await buildAdviceShareCard(text, category, cardTitle);
     } catch (e) {
       blob = null;
     }
@@ -2524,13 +2531,13 @@ import {
     }
 
     if (blob && typeof navigator.share === 'function') {
-      const file = new File([blob], 'conselho-luna.png', { type: 'image/png' });
-      const shareData = { title: 'Conselho da Luna', text: shareText, files: [file] };
+      const file = new File([blob], filename, { type: 'image/png' });
+      const shareData = { title: cardTitle, text: shareText, files: [file] };
       const canShareFiles = typeof navigator.canShare === 'function' ? navigator.canShare(shareData) : true;
       if (canShareFiles) {
         try {
           await navigator.share(shareData);
-          showToast('Conselho compartilhado!');
+          showToast(`${Title} compartilhado!`);
           return;
         } catch (e) {
           if (e && e.name === 'AbortError') return;
@@ -2539,8 +2546,8 @@ import {
       }
       // sem suporte a arquivos: tenta compartilhar só texto
       try {
-        await navigator.share({ title: 'Conselho da Luna', text: shareText });
-        showToast('Conselho compartilhado!');
+        await navigator.share({ title: cardTitle, text: shareText });
+        showToast(`${Title} compartilhado!`);
         return;
       } catch (e) {
         if (e && e.name === 'AbortError') return;
@@ -2548,26 +2555,26 @@ import {
     }
 
     if (blob) {
-      downloadBlob(blob, 'conselho-luna.png');
+      downloadBlob(blob, filename);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareText).catch(() => {});
       }
-      showToast('Imagem do conselho salva. Agora você pode compartilhar!');
+      showToast(`Imagem do ${noun} salva. Agora você pode compartilhar!`);
       return;
     }
 
     // fallback final sem imagem
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: 'Conselho da Luna', text: shareText });
-        showToast('Conselho compartilhado!');
+        await navigator.share({ title: cardTitle, text: shareText });
+        showToast(`${Title} compartilhado!`);
         return;
       } catch (e) {
         if (e && e.name === 'AbortError') return;
       }
     }
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(shareText).then(() => showToast('Conselho copiado!')).catch(() => fallbackCopy(shareText));
+      navigator.clipboard.writeText(shareText).then(() => showToast(`${Title} copiado!`)).catch(() => fallbackCopy(shareText));
     } else {
       fallbackCopy(shareText);
     }
@@ -2577,6 +2584,10 @@ import {
     const text = currentAdvice.text ? String(currentAdvice.text) : '';
     if (!text) { showToast('Nenhum conselho para compartilhar.'); return; }
     await shareAdviceCard(text, currentAdvice.category);
+  }
+
+  async function shareHoroscope() {
+    await shareAdviceCard(currentHoroscope.text, currentHoroscope.signName, { title: 'Horóscopo da Luna', filename: 'horoscopo-luna.png', noun: 'horóscopo' });
   }
 
   function fallbackCopy(text) {
@@ -6148,6 +6159,7 @@ import {
       showToast('Horóscopo do dia atualizado.');
     });
     if (copyHoroscopeBtn) copyHoroscopeBtn.addEventListener('click', copyHoroscope);
+    if (shareHoroscopeBtn) shareHoroscopeBtn.addEventListener('click', shareHoroscope);
     if (compatBtn) compatBtn.addEventListener('click', showCompatibility);
 
     // Settings

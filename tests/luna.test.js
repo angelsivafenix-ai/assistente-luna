@@ -2404,3 +2404,17 @@ test('jornada esconde o marco quando todos os marcos foram alcançados', async (
   const el = doc.getElementById('profileMilestone');
   assert.equal(el.style.display, 'none');
 });
+
+test('horóscopo tem botão de compartilhar e renderiza ao escolher signo', async (t) => {
+  const w = await ready(t);
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="horoscope"]').click();
+  await sleep(100);
+  assert.ok(doc.getElementById('shareHoroscopeBtn'), 'botão de compartilhar existe');
+  doc.querySelector('.zodiac-card[data-sign="aries"]').click();
+  await sleep(120);
+  const display = doc.getElementById('horoscopeDisplay');
+  assert.ok(display.textContent && display.textContent.length > 5, 'horóscopo renderiza após escolher signo');
+  doc.getElementById('shareHoroscopeBtn').click();
+  await sleep(120);
+});
