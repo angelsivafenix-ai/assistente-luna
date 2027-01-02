@@ -1828,6 +1828,52 @@ body.hyperglass-claro .settings-card {
   box-shadow: 0 8px 30px rgba(96, 86, 160, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 
+/* ========== Cristal — vidro gelado translúcido ========== */
+body.cristal {
+  --bg-elev: rgba(255, 255, 255, 0.52);
+  --bg-elev-2: rgba(255, 255, 255, 0.68);
+  --bg-soft: rgba(236, 244, 252, 0.60);
+  --text: #1e2a3a;
+  --text-muted: #5a6b80;
+  --border: rgba(120, 160, 200, 0.22);
+  --shadow: 0 8px 30px rgba(90, 120, 160, 0.16);
+  background:
+    radial-gradient(1000px 600px at 15% 8%, rgba(147, 197, 253, 0.35), transparent 60%),
+    radial-gradient(900px 550px at 85% 20%, rgba(186, 230, 253, 0.40), transparent 60%),
+    radial-gradient(900px 650px at 50% 105%, rgba(196, 181, 253, 0.22), transparent 62%),
+    linear-gradient(180deg, #eaf2fa 0%, #dce9f5 100%);
+  background-attachment: fixed;
+}
+body.cristal .card,
+body.cristal .settings-card {
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 8px 28px rgba(90, 120, 160, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* ========== Aurora — luzes do norte ========== */
+body.aurora {
+  --bg-elev: rgba(16, 28, 48, 0.55);
+  --bg-elev-2: rgba(20, 34, 58, 0.65);
+  --bg-soft: rgba(18, 30, 52, 0.55);
+  --text: #e6f0f5;
+  --text-muted: #8fa3b8;
+  --border: rgba(140, 220, 190, 0.14);
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.40);
+  background:
+    radial-gradient(1200px 500px at 20% -5%, rgba(52, 211, 153, 0.28), transparent 60%),
+    radial-gradient(1000px 550px at 75% 0%, rgba(96, 165, 250, 0.24), transparent 60%),
+    radial-gradient(900px 600px at 50% 110%, rgba(167, 139, 250, 0.20), transparent 62%),
+    linear-gradient(180deg, #04101f 0%, #071527 55%, #04101f 100%);
+  background-attachment: fixed;
+}
+body.aurora .card,
+body.aurora .settings-card {
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
 @media (max-width: 700px) {
   .reminders-head { flex-direction: column; align-items: stretch; }
   .install-btn { padding: 6px 10px; }

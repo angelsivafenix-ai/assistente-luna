@@ -2454,3 +2454,20 @@ test('tema hyperglass aplica a classe no body e alterna pro claro', async (t) =>
   assert.ok(doc.body.classList.contains('hyperglass-claro'), 'classe hyperglass-claro aplicada ao salvar');
   assert.equal(doc.body.classList.contains('hyperglass'), false, 'hyperglass removido ao trocar');
 });
+
+test('temas cristal e aurora aplicam classes no body', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', theme: 'cristal', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: []
+  });
+  const doc = w.document;
+  assert.ok(doc.body.classList.contains('cristal'), 'classe cristal aplicada do seed');
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(80);
+  const sel = doc.querySelector('#themeSelect');
+  sel.value = 'aurora';
+  doc.querySelector('#saveSettingsBtn').click();
+  await sleep(80);
+  assert.ok(doc.body.classList.contains('aurora'), 'classe aurora aplicada ao salvar');
+  assert.equal(doc.body.classList.contains('cristal'), false, 'cristal removido ao trocar');
+});

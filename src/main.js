@@ -1670,11 +1670,11 @@ import {
     document.body.classList.toggle('light', theme === 'light');
     document.body.classList.toggle('hyperglass', theme === 'hyperglass');
     document.body.classList.toggle('hyperglass-claro', theme === 'hyperglass-claro');
+    document.body.classList.toggle('cristal', theme === 'cristal');
+    document.body.classList.toggle('aurora', theme === 'aurora');
+    const themeColors = { light: '#f6f4fb', dark: '#0b0d17', hyperglass: '#0a0618', 'hyperglass-claro': '#eef0fa', cristal: '#e3edf7', aurora: '#04101f' };
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      const mc = theme === 'hyperglass-claro' ? '#eef0fa' : (theme === 'hyperglass' ? '#0a0618' : (theme === 'light' ? '#f6f4fb' : '#0b0d17'));
-      meta.setAttribute('content', mc);
-    }
+    if (meta) meta.setAttribute('content', themeColors[theme] || '#0b0d17');
   }
 
   function applyFontSize() {
