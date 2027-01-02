@@ -54,7 +54,8 @@ import { uid, nowISO, extractTags, normalizeTagsInput, sanitizeInterests, saniti
     gratitude: [],
     timer: { endsAt: 0, label: '', notified: false },
     pomodoro: { date: '', count: 0 },
-    conquistas: []
+    conquistas: [],
+    challenge: { weekKey: '', challengeId: '', dias: {} }
   });
 
   export function loadState() {
@@ -168,6 +169,16 @@ import { uid, nowISO, extractTags, normalizeTagsInput, sanitizeInterests, saniti
       merged.conquistas = Array.isArray(merged.conquistas)
         ? merged.conquistas.filter(c => c && typeof c === 'object')
         : [];
+      // desafio da semana: forma sempre valida (backup corrompido nao pode
+      // rebentar a renderizacao do card no Hoje)
+      const ch = merged.challenge;
+      merged.challenge = {
+        weekKey: ch && typeof ch.weekKey === 'string' ? ch.weekKey.slice(0, 12) : '',
+        challengeId: ch && typeof ch.challengeId === 'string' ? ch.challengeId.slice(0, 30) : '',
+        dias: ch && ch.dias && typeof ch.dias === 'object' && !Array.isArray(ch.dias)
+          ? Object.fromEntries(Object.entries(ch.dias).filter(([k, v]) => typeof k === 'string' && !!v).slice(0, 40))
+          : {}
+      };
       if (!merged.timer || typeof merged.timer !== 'object' || Array.isArray(merged.timer)) merged.timer = { endsAt: 0, label: '' };
       merged.timer.endsAt = Number(merged.timer.endsAt) || 0;
       merged.timer.label = String(merged.timer.label || '').slice(0, 40);

@@ -1956,6 +1956,18 @@ body.hyperglass-claro .bottom-tabs {
 .conquista.done { opacity: 1; filter: none; border-color: color-mix(in srgb, var(--primary) 35%, transparent); background: var(--primary-soft); }
 .conquista-icone { font-size: 1.6rem; line-height: 1; }
 .conquista-titulo { font-size: 0.74rem; font-weight: 600; line-height: 1.3; }
+/* Desafio da semana — card no Hoje com os 7 dias da semana ISO */
+.challenge-head { display: flex; align-items: flex-start; gap: 12px; }
+.challenge-icone { font-size: 1.8rem; line-height: 1.2; flex-shrink: 0; }
+.challenge-head-text { flex: 1; min-width: 0; }
+.challenge-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.challenge-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev-2); font-size: 0.66rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+.challenge-day b { font-size: 0.92rem; color: var(--text); }
+.challenge-day.done { border-color: color-mix(in srgb, var(--primary) 40%, transparent); background: var(--primary-soft); }
+.challenge-day.done b { color: var(--primary-2); }
+.challenge-day.today { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 35%, transparent); }
+.challenge-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.challenge-progress { font-weight: 700; font-size: 0.9rem; color: var(--primary-2); }
 .today-mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .today-mini {
   min-width: 0;

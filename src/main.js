@@ -67,6 +67,7 @@ import {
   releaseItems,
 } from './utils.js';
 import { I18N } from './data/i18n.js';
+import { CHALLENGES, CHALLENGE_TARGET } from './data/challenges.js';
 import { STORAGE_KEY, defaultState, loadState } from './storage.js';
 import {
   distressClauses,
@@ -401,6 +402,10 @@ import {
     // Primeiro hábito
     if (h > 0) desbloquearConquista('primeiro_habito');
     // Primeiro timer (verificado separadamente)
+    // Desafio da semana: meta de dias concluídos
+    try {
+      if (challengeProgress().count >= CHALLENGE_TARGET) desbloquearConquista('desafio_semana');
+    } catch (e) { /* desafio indisponível não pode quebrar as conquistas */ }
   }
 
 
@@ -3303,6 +3308,151 @@ import {
     showToast('Tarefa adicionada para hoje.');
   }
 
+  // ---------- Desafio da semana ----------
+  // Um desafio gira por semana ISO (seg-dom). Metade é automática (a Luna
+  // conta pelos registros: gratidão, check-in, hábito, tarefa) e metade é
+  // manual (a pessoa marca o dia). Meta: CHALLENGE_TARGET dias de 7.
+  function isoWeekInfo(d = new Date()) {
+    const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const dayNum = (date.getDay() + 6) % 7; // seg=0 ... dom=6
+    date.setDate(date.getDate() - dayNum + 3); // quinta-feira da semana ISO
+    const year = date.getFullYear();
+    const firstThursday = new Date(year, 0, 4);
+    const fDayNum = (firstThursday.getDay() + 6) % 7;
+    firstThursday.setDate(firstThursday.getDate() - fDayNum + 3);
+    const week = 1 + Math.round((date.getTime() - firstThursday.getTime()) / (7 * 24 * 3600 * 1000));
+    return { year, week, key: `${year}-W${String(week).padStart(2, '0')}` };
+  }
+
+  function challengeList(lang) {
+    return CHALLENGES[lang] || CHALLENGES.pt;
+  }
+
+  function localeFor(lang) {
+    return lang === 'en' ? 'en-US' : (lang === 'es' ? 'es-ES' : 'pt-BR');
+  }
+
+  // Garante que state.challenge aponta para o desafio da semana atual.
+  // Semana nova (ou id inválido) → rotaciona e zera os dias.
+  function ensureChallengeWeek() {
+    const { key, week } = isoWeekInfo();
+    const list = challengeList(state.settings.language);
+    const cur = state.challenge || {};
+    const valid = cur.weekKey === key && cur.challengeId && list.some(c => c.id === cur.challengeId);
+    if (!valid) {
+      const idx = ((week % list.length) + list.length) % list.length;
+      state.challenge = { weekKey: key, challengeId: list[idx].id, dias: {} };
+      saveState({ skipAutoBackup: true });
+    }
+  }
+
+  // O desafio automático considera o dia cumprido se houver registro dele.
+  function dayKeyHasActivity(tipo, key) {
+    if (tipo === 'gratidao') {
+      return (state.gratitude || []).some(g => {
+        const d = new Date(g.time);
+        return !Number.isNaN(d.getTime()) && dayKey(d) === key;
+      });
+    }
+    if (tipo === 'checkin') {
+      if ((state.checkins || []).some(c => c.date === key)) return true;
+      return (state.moods || []).some(m => {
+        if (m.date && m.date === key) return true;
+        const d = new Date(m.time);
+        return !Number.isNaN(d.getTime()) && dayKey(d) === key;
+      });
+    }
+    if (tipo === 'habito') {
+      return (state.habits || []).some(h => h.logs && h.logs[key]);
+    }
+    if (tipo === 'tarefa') {
+      return state.tasks.some(tk => tk.done && tk.completedAt && !Number.isNaN(new Date(tk.completedAt).getTime()) && dayKey(new Date(tk.completedAt)) === key);
+    }
+    return false;
+  }
+
+  // Os 7 dias da semana ISO atual (seg-dom), como Date.
+  function challengeWeekDays() {
+    const now = new Date();
+    const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+    return Array.from({ length: 7 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+  }
+
+  function challengeProgress() {
+    ensureChallengeWeek();
+    const list = challengeList(state.settings.language);
+    const cur = state.challenge || {};
+    const challenge = list.find(c => c.id === cur.challengeId) || list[0];
+    const dias = cur.dias || {};
+    const todayK = dayKey(new Date());
+    const nowMs = Date.now();
+    let count = 0;
+    const marks = challengeWeekDays().map(d => {
+      const k = dayKey(d);
+      const done = challenge.tipo === 'manual' ? !!dias[k] : dayKeyHasActivity(challenge.tipo, k);
+      if (done) count++;
+      return { key: k, date: d, done, isToday: k === todayK, isFuture: d.getTime() > nowMs };
+    });
+    return { challenge, weekKey: cur.weekKey, marks, count };
+  }
+
+  function renderChallengeCard() {
+    const card = document.getElementById('challengeCard');
+    if (!card) return;
+    const { challenge, marks, count } = challengeProgress();
+    const lang = state.settings.language;
+    const iconEl = document.getElementById('challengeIcon');
+    const descEl = document.getElementById('challengeDesc');
+    const daysEl = document.getElementById('challengeDays');
+    const progEl = document.getElementById('challengeProgress');
+    const btn = document.getElementById('challengeMarkBtn');
+    const hint = document.getElementById('challengeAutoHint');
+    if (iconEl) iconEl.textContent = challenge.icone;
+    if (descEl) descEl.textContent = challenge.descricao;
+    if (daysEl) {
+      const fmt = new Intl.DateTimeFormat(localeFor(lang), { weekday: 'short' });
+      daysEl.innerHTML = marks.map(m => {
+        const label = fmt.format(m.date).replace('.', '');
+        const inner = m.done ? '✓' : String(m.date.getDate());
+        return `<span class="challenge-day${m.done ? ' done' : ''}${m.isToday ? ' today' : ''}" title="${label} ${m.date.getDate()}"><span>${label}</span><b>${inner}</b></span>`;
+      }).join('');
+    }
+    if (progEl) {
+      progEl.textContent = count >= CHALLENGE_TARGET
+        ? t('challengeDoneLabel')
+        : `${count} / ${CHALLENGE_TARGET} ${t('challengeDaysLabel')}`;
+    }
+    const todayMark = marks.find(m => m.isToday);
+    if (challenge.tipo === 'manual') {
+      if (hint) hint.style.display = 'none';
+      if (btn) {
+        btn.style.display = '';
+        const marked = !!(todayMark && todayMark.done);
+        btn.textContent = marked ? t('challengeMarkedToday') : t('challengeMarkBtn');
+        btn.disabled = marked;
+      }
+    } else {
+      if (btn) btn.style.display = 'none';
+      if (hint) { hint.style.display = ''; hint.textContent = t('challengeAutoHint'); }
+    }
+  }
+
+  function markChallengeToday() {
+    ensureChallengeWeek();
+    const { challenge } = challengeProgress();
+    if (challenge.tipo !== 'manual') return;
+    const key = dayKey(new Date());
+    if (!state.challenge || typeof state.challenge !== 'object') {
+      state.challenge = { weekKey: isoWeekInfo().key, challengeId: challenge.id, dias: {} };
+    }
+    if (!state.challenge.dias || typeof state.challenge.dias !== 'object') state.challenge.dias = {};
+    if (state.challenge.dias[key]) return;
+    state.challenge.dias[key] = true;
+    saveState(); // saveState → verificarConquistas: celebra se bateu a meta
+    renderChallengeCard();
+  }
+
   function renderToday() {
     if (!todayDateLine) return;
     const today = dayKey(new Date());
@@ -3375,6 +3525,7 @@ import {
       const advice = getDailyAdvice();
       todayAdvice.textContent = advice && advice.text ? advice.text : 'Peça um conselho para começar.';
     }
+    renderChallengeCard();
 
     if (todayQuickChips) {
       const chips = ['Revisar anotações', 'Beber água', 'Ler 10 minutos', 'Planejar amanhã'];
@@ -5676,7 +5827,7 @@ import {
   // Hook usado pelos testes automatizados (tests/luna.test.js). Exposto em
   // window para ficar estável mesmo depois de minificado no build (o nome da
   // variável interna muda, mas a propriedade classifyDistress permanece).
-  window.__lunaTest = { classifyDistress, buildCsvExport };
+  window.__lunaTest = { classifyDistress, buildCsvExport, isoWeekKey: () => isoWeekInfo().key, challengeProgress };
 
   // Abre a atualização da nova versão: no APK recente baixa e instala por
   // dentro do app; no APK antigo usa a ponte de links; na PWA abre o link.
@@ -6041,6 +6192,8 @@ import {
     });
     if (todayCheckinSaveBtn) todayCheckinSaveBtn.addEventListener('click', saveTodayCheckin);
     if (todayHabitAddBtn) todayHabitAddBtn.addEventListener('click', addTodayHabit);
+    const challengeMarkBtnEl = document.getElementById('challengeMarkBtn');
+    if (challengeMarkBtnEl) challengeMarkBtnEl.addEventListener('click', markChallengeToday);
     if (todayHabitInput) todayHabitInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -6573,6 +6726,7 @@ import {
       renderSidebarUser();
       renderDailyAdvice();
       renderToday();
+      verificarConquistas();
       renderMessages();
       renderNotes();
       renderTasks();

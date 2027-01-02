@@ -2430,10 +2430,10 @@ test('perfil mostra as conquistas desbloqueadas e o progresso', async (t) => {
   await sleep(120);
   const prog = doc.getElementById('conquistasProgress');
   assert.ok(prog, 'progresso de conquistas existe');
-  assert.match(prog.textContent, /de 12/);
+  assert.match(prog.textContent, /de 13/);
   const grid = doc.getElementById('conquistasGrid');
   assert.ok(grid, 'grade de conquistas existe');
-  assert.equal(grid.querySelectorAll('.conquista').length, 12, '12 conquistas listadas');
+  assert.equal(grid.querySelectorAll('.conquista').length, 13, '13 conquistas listadas');
   const doneTitulos = [...grid.querySelectorAll('.conquista.done .conquista-titulo')].map(e => e.textContent);
   assert.ok(doneTitulos.includes('Primeiro Check-in'), 'conquista semeada aparece desbloqueada');
 });
@@ -2474,4 +2474,106 @@ test('temas cristal e aurora aplicam classes no body', async (t) => {
   assert.ok(doc.body.classList.contains('aurora'), 'classe aurora aplicada ao salvar');
   assert.equal(doc.body.classList.contains('cristal'), false, 'cristal removido ao trocar');
   assert.equal(doc.body.classList.contains('light'), false, 'aurora escura sem classe light');
+});
+
+// ---------- Desafio da semana ----------
+// Espelho do cálculo de semana ISO do app (src/main.js isoWeekInfo) — os
+// testes semeiam o desafio da semana atual com ele. Se divergir do app,
+// o teste 1 falha (o hook isoWeekKey do app é comparado abaixo).
+function testIsoWeek(d = new Date()) {
+  const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const dayNum = (date.getDay() + 6) % 7;
+  date.setDate(date.getDate() - dayNum + 3);
+  const year = date.getFullYear();
+  const firstThursday = new Date(year, 0, 4);
+  const fDayNum = (firstThursday.getDay() + 6) % 7;
+  firstThursday.setDate(firstThursday.getDate() - fDayNum + 3);
+  const week = 1 + Math.round((date.getTime() - firstThursday.getTime()) / (7 * 24 * 3600 * 1000));
+  return { week, key: `${year}-W${String(week).padStart(2, '0')}` };
+}
+
+function testDayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Os 7 dias (seg-dom) da semana ISO atual como dayKey.
+function testWeekDayKeys() {
+  const now = new Date();
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  mon.setDate(mon.getDate() - ((now.getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => testDayKey(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i)));
+}
+
+test('desafio da semana: semana ISO do app confere com a cópia dos testes', async (t) => {
+  const w = await ready(t, { settings: { userName: 'Ana', onboarded: true } });
+  assert.equal(w.__lunaTest.isoWeekKey(), testIsoWeek().key, 'cálculo de semana ISO igual ao do app');
+});
+
+test('desafio da semana: desafio manual marca o dia e avança o progresso', async (t) => {
+  const weekKey = testIsoWeek().key;
+  const todayK = testDayKey();
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: [],
+    challenge: { weekKey, challengeId: 'caminhada', dias: {} }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="today"]').click();
+  await sleep(120);
+  assert.match(doc.getElementById('challengeDesc').textContent, /Caminhe 10 minutos/, 'desafio manual atual renderiza');
+  const prog = doc.getElementById('challengeProgress');
+  assert.match(prog.textContent, /0 \/ 5/, 'começa em 0 de 5');
+  const btn = doc.getElementById('challengeMarkBtn');
+  assert.ok(btn && btn.style.display !== 'none', 'botão de marcar visível para desafio manual');
+  btn.click();
+  await sleep(80);
+  assert.match(prog.textContent, /1 \/ 5/, 'marcar hoje avança o progresso');
+  assert.equal(btn.disabled, true, 'botão desabilita depois de marcar');
+  assert.ok(getState(w).challenge.dias[todayK], 'dia marcado fica no estado');
+  assert.equal(doc.querySelectorAll('.challenge-day').length, 7, '7 dias da semana exibidos');
+  assert.ok(doc.querySelector('.challenge-day.done'), 'dia marcado aparece como concluído');
+});
+
+test('desafio da semana: desafio automático conta gratidões registradas', async (t) => {
+  const weekKey = testIsoWeek().key;
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: [],
+    gratitude: [{ id: 'g1', text: 'Saúde', time: new Date().toISOString() }],
+    challenge: { weekKey, challengeId: 'gratidao', dias: {} }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="today"]').click();
+  await sleep(120);
+  assert.match(doc.getElementById('challengeDesc').textContent, /gratidão/, 'desafio de gratidão renderiza');
+  assert.match(doc.getElementById('challengeProgress').textContent, /1 \/ 5/, 'gratidão de hoje conta automaticamente');
+  const btn = doc.getElementById('challengeMarkBtn');
+  assert.ok(btn && btn.style.display === 'none', 'botão de marcar oculto para desafio automático');
+  assert.ok(doc.getElementById('challengeAutoHint').style.display !== 'none', 'dica de contagem automática visível');
+});
+
+test('desafio da semana: concluir a meta desbloqueia a conquista', async (t) => {
+  const weekKey = testIsoWeek().key;
+  const todayK = testDayKey();
+  const dias = {};
+  for (const k of testWeekDayKeys()) {
+    if (k !== todayK) {
+      dias[k] = true;
+      if (Object.keys(dias).length === 4) break;
+    }
+  }
+  const w = await ready(t, {
+    settings: { userName: 'Ana', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: [],
+    challenge: { weekKey, challengeId: 'agua', dias }
+  });
+  const doc = w.document;
+  doc.querySelector('.nav-item[data-view="today"]').click();
+  await sleep(120);
+  assert.match(doc.getElementById('challengeProgress').textContent, /4 \/ 5/, '4 dias antes de marcar hoje');
+  doc.getElementById('challengeMarkBtn').click();
+  await sleep(120);
+  assert.match(doc.getElementById('challengeProgress').textContent, /Desafio concluído/, 'meta celebrada no card');
+  const st = getState(w);
+  assert.ok(st.conquistas.some(c => c.id === 'desafio_semana'), 'conquista desafio_semana desbloqueada');
 });
