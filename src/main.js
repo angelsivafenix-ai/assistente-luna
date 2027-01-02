@@ -1668,8 +1668,13 @@ import {
       theme = h >= 7 && h < 19 ? 'light' : 'dark';
     }
     document.body.classList.toggle('light', theme === 'light');
+    document.body.classList.toggle('hyperglass', theme === 'hyperglass');
+    document.body.classList.toggle('hyperglass-claro', theme === 'hyperglass-claro');
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'light' ? '#f6f4fb' : '#0b0d17');
+    if (meta) {
+      const mc = theme === 'hyperglass-claro' ? '#eef0fa' : (theme === 'hyperglass' ? '#0a0618' : (theme === 'light' ? '#f6f4fb' : '#0b0d17'));
+      meta.setAttribute('content', mc);
+    }
   }
 
   function applyFontSize() {

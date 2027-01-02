@@ -2437,3 +2437,20 @@ test('perfil mostra as conquistas desbloqueadas e o progresso', async (t) => {
   const doneTitulos = [...grid.querySelectorAll('.conquista.done .conquista-titulo')].map(e => e.textContent);
   assert.ok(doneTitulos.includes('Primeiro Check-in'), 'conquista semeada aparece desbloqueada');
 });
+
+test('tema hyperglass aplica a classe no body e alterna pro claro', async (t) => {
+  const w = await ready(t, {
+    settings: { userName: 'Ana', theme: 'hyperglass', onboarded: true },
+    messages: [], notes: [], tasks: [], moods: [], favorites: [], reminders: [], checkins: [], habits: []
+  });
+  const doc = w.document;
+  assert.ok(doc.body.classList.contains('hyperglass'), 'classe hyperglass aplicada do seed');
+  doc.querySelector('.nav-item[data-view="settings"]').click();
+  await sleep(80);
+  const sel = doc.querySelector('#themeSelect');
+  sel.value = 'hyperglass-claro';
+  doc.querySelector('#saveSettingsBtn').click();
+  await sleep(80);
+  assert.ok(doc.body.classList.contains('hyperglass-claro'), 'classe hyperglass-claro aplicada ao salvar');
+  assert.equal(doc.body.classList.contains('hyperglass'), false, 'hyperglass removido ao trocar');
+});

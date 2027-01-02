@@ -1781,6 +1781,53 @@ body.accent-ciano { --primary:#22b8cf; --primary-2:#5fd4e2; --primary-soft: rgba
 body.light.accent-laranja { --primary:#e08a2e; --primary-2:#f0a054; --primary-soft: rgba(224,138,46,0.10); }
 body.light.accent-ciano { --primary:#189aab; --primary-2:#3cb4c4; --primary-soft: rgba(24,154,171,0.10); }
 
+/* ========== Hyperglass — temas glassmorphism ========== */
+body.hyperglass,
+body.hyperglass-claro {
+  background-attachment: fixed;
+}
+body.hyperglass {
+  --bg-elev: rgba(255, 255, 255, 0.055);
+  --bg-elev-2: rgba(255, 255, 255, 0.09);
+  --bg-soft: rgba(255, 255, 255, 0.07);
+  --border: rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(1100px 650px at 12% 6%, rgba(168, 85, 247, 0.32), transparent 60%),
+    radial-gradient(950px 600px at 88% 16%, rgba(34, 211, 238, 0.22), transparent 60%),
+    radial-gradient(950px 700px at 50% 104%, rgba(224, 108, 159, 0.20), transparent 62%),
+    #0a0618;
+}
+body.hyperglass-claro {
+  --bg: #eef0fa;
+  --bg-elev: rgba(255, 255, 255, 0.60);
+  --bg-elev-2: rgba(255, 255, 255, 0.78);
+  --bg-soft: rgba(255, 255, 255, 0.55);
+  --text: #20243a;
+  --text-muted: #565b78;
+  --border: rgba(32, 36, 58, 0.10);
+  --shadow: 0 8px 30px rgba(96, 86, 160, 0.14);
+  background:
+    radial-gradient(1100px 650px at 12% 6%, rgba(168, 85, 247, 0.20), transparent 60%),
+    radial-gradient(950px 600px at 88% 16%, rgba(34, 211, 238, 0.16), transparent 60%),
+    radial-gradient(950px 700px at 50% 104%, rgba(224, 108, 159, 0.14), transparent 62%),
+    #eef0fa;
+}
+body.hyperglass .card,
+body.hyperglass .settings-card,
+body.hyperglass-claro .card,
+body.hyperglass-claro .settings-card {
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+body.hyperglass .card,
+body.hyperglass .settings-card {
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+body.hyperglass-claro .card,
+body.hyperglass-claro .settings-card {
+  box-shadow: 0 8px 30px rgba(96, 86, 160, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
 @media (max-width: 700px) {
   .reminders-head { flex-direction: column; align-items: stretch; }
   .install-btn { padding: 6px 10px; }
