@@ -1,11 +1,14 @@
 {
-  "version": "2.6.32",
+  "version": "2.6.33",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.32: veja sua coleção — tela de conquistas no perfil mostra o que você já desbloqueou e o que falta.",
+  "releaseNotes": "Luna 2.6.33: quatro temas novos de vidro — Hyperglass, Hyperglass claro, Cristal e Aurora.",
   "requiresApk": true,
   "releaseChanges": {
     "added": [
-      "Tela de conquistas no perfil: grade com as 12 conquistas (desbloqueadas e bloqueadas) e progresso"
+      "Tema Hyperglass: vidro escuro com aurora roxo, ciano e rosa",
+      "Tema Hyperglass claro: vidro claro e suave",
+      "Tema Cristal: vidro gelado translúcido em tons de azul-gelo",
+      "Tema Aurora: céu noturno com luzes do norte em verde, azul e roxo"
     ],
     "improved": [],
     "fixed": []
