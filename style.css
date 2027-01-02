@@ -1830,6 +1830,7 @@ body.hyperglass-claro .settings-card {
 
 /* ========== Cristal — vidro gelado translúcido ========== */
 body.cristal {
+  --bg: #e3edf7;
   --bg-elev: rgba(255, 255, 255, 0.52);
   --bg-elev-2: rgba(255, 255, 255, 0.68);
   --bg-soft: rgba(236, 244, 252, 0.60);
@@ -1872,6 +1873,23 @@ body.aurora .settings-card {
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Chrome claro para os temas de vidro claros (senao ficam escuros com texto escuro) */
+body.cristal .sidebar,
+body.hyperglass-claro .sidebar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(238, 243, 251, 0.42) 100%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+body.cristal .topbar,
+body.hyperglass-claro .topbar {
+  background: rgba(255, 255, 255, 0.55);
+}
+body.cristal .bottom-tabs,
+body.hyperglass-claro .bottom-tabs {
+  background: rgba(255, 255, 255, 0.62);
+  border-top: 1px solid rgba(120, 160, 200, 0.20);
 }
 
 @media (max-width: 700px) {

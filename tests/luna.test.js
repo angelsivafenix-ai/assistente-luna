@@ -2445,6 +2445,7 @@ test('tema hyperglass aplica a classe no body e alterna pro claro', async (t) =>
   });
   const doc = w.document;
   assert.ok(doc.body.classList.contains('hyperglass'), 'classe hyperglass aplicada do seed');
+  assert.equal(doc.body.classList.contains('light'), false, 'hyperglass escuro sem classe light');
   doc.querySelector('.nav-item[data-view="settings"]').click();
   await sleep(80);
   const sel = doc.querySelector('#themeSelect');
@@ -2453,6 +2454,7 @@ test('tema hyperglass aplica a classe no body e alterna pro claro', async (t) =>
   await sleep(80);
   assert.ok(doc.body.classList.contains('hyperglass-claro'), 'classe hyperglass-claro aplicada ao salvar');
   assert.equal(doc.body.classList.contains('hyperglass'), false, 'hyperglass removido ao trocar');
+  assert.ok(doc.body.classList.contains('light'), 'hyperglass-claro herda a classe light');
 });
 
 test('temas cristal e aurora aplicam classes no body', async (t) => {
@@ -2462,6 +2464,7 @@ test('temas cristal e aurora aplicam classes no body', async (t) => {
   });
   const doc = w.document;
   assert.ok(doc.body.classList.contains('cristal'), 'classe cristal aplicada do seed');
+  assert.ok(doc.body.classList.contains('light'), 'cristal herda a classe light');
   doc.querySelector('.nav-item[data-view="settings"]').click();
   await sleep(80);
   const sel = doc.querySelector('#themeSelect');
@@ -2470,4 +2473,5 @@ test('temas cristal e aurora aplicam classes no body', async (t) => {
   await sleep(80);
   assert.ok(doc.body.classList.contains('aurora'), 'classe aurora aplicada ao salvar');
   assert.equal(doc.body.classList.contains('cristal'), false, 'cristal removido ao trocar');
+  assert.equal(doc.body.classList.contains('light'), false, 'aurora escura sem classe light');
 });

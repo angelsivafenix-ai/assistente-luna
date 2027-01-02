@@ -1667,7 +1667,8 @@ import {
       const h = new Date().getHours();
       theme = h >= 7 && h < 19 ? 'light' : 'dark';
     }
-    document.body.classList.toggle('light', theme === 'light');
+    const lightGlass = theme === 'hyperglass-claro' || theme === 'cristal';
+    document.body.classList.toggle('light', theme === 'light' || lightGlass);
     document.body.classList.toggle('hyperglass', theme === 'hyperglass');
     document.body.classList.toggle('hyperglass-claro', theme === 'hyperglass-claro');
     document.body.classList.toggle('cristal', theme === 'cristal');
