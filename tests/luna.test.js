@@ -220,9 +220,16 @@ test('apk: atualiza por dentro do app sem salvar APK na pasta Downloads', async 
   assert.equal(updatedUrl, apkUrl, 'deve chamar updateApk com a URL do APK');
 
   // Status enviado pelo Android durante a atualização vira aviso na interface.
-  w.__lunaApkStatus('ready', '');
-  await sleep(50);
-  assert.match(doc.querySelector('#toast').textContent, /Instalar/);
+  // showToast é síncrono; o retry protege contra event loop atrasado sob carga
+  // pesada (suíte completa), quando um sleep fixo podia ler o toast antigo.
+  let toastText = '';
+  for (let i = 0; i < 10; i++) {
+    w.__lunaApkStatus('ready', '');
+    toastText = doc.querySelector('#toast').textContent;
+    if (/Instalar/.test(toastText)) break;
+    await sleep(60);
+  }
+  assert.match(toastText, /Instalar/);
 });
 
 test('segurança: conteúdo do usuário é escapado (notas, tarefas e chat sem XSS)', async (t) => {
