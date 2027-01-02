@@ -1,16 +1,16 @@
 {
-  "version": "2.6.35",
+  "version": "2.6.36",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.35: música do dia corrigida — Ragatanga agora é do Rouge (a versão brasileira do Aserejé do Las Ketchup), com links oficiais no YouTube.",
+  "releaseNotes": "Luna 2.6.36: Desafio da Semana! Um desafio novo toda semana no Hoje — some 5 de 7 dias e ganhe a conquista.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [],
+    "added": [
+      "Desafio da Semana: 8 desafios rotativos (gratidão, check-in, hábito, tarefa, caminhada, hidratação, leitura, pôr do sol digital)",
+      "Desafios automáticos contam pelos seus registros; os manuais têm botão Marcar dia",
+      "Nova conquista Desafio Cumprido ao concluir 5 dias"
+    ],
     "improved": [],
-    "fixed": [
-      "Ragatanga: artista correto (Rouge, não Ritchie), estilo pop anos 2000 e link oficial do clipe",
-      "Ai Se Eu Te Pego: artista correto (Michel Teló) e link oficial",
-      "Tocando em Frente: artista correto (Almir Sater e Renato Teixeira) e link oficial"
-    ]
+    "fixed": []
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }

@@ -116,7 +116,7 @@ import {
 } from './horoscope.js';
   'use strict';
 
-  const APP_VERSION = '2.6.35';
+  const APP_VERSION = '2.6.36';
   const REPO_RELEASES_URL = 'https://github.com/angelsivafenix-ai/assistente-luna/releases';
   const LATEST_RELEASE_API = 'https://api.github.com/repos/angelsivafenix-ai/assistente-luna/releases/latest';
 
