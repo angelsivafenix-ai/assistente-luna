@@ -1,11 +1,11 @@
 /* Musicas — dados puros extraidos do src/main.js */
   export const MUSIC = [
     { title: 'Boa Sorte', artist: 'Djôhalah', vibe: 'clássico do bom dia', msg: 'A trilha clássica que combina com café na varanda e um dia leve.', url: 'https://www.youtube.com/watch?v=kff7xR4wV3U' },
-    { title: 'Ai Se Eu Te Pego', artist: 'Zeca Pagodinho', vibe: 'pagode animador', msg: 'Pagode de levantar a poeira — impossível não sair daqui mais leve.', url: 'https://www.youtube.com/watch?v=OVQmS84irKc' },
+    { title: 'Ai Se Eu Te Pego', artist: 'Michel Teló', vibe: 'pop dançante', msg: 'O hino que fez o mundo todo dançar — impossível não sair daqui mais leve.', url: 'https://www.youtube.com/watch?v=hcm55lU9knw' },
     { title: 'Tá Vendo Aquela Lua', artist: 'Paulinho da Viola', vibe: 'MPB calorosa', msg: 'Aquela saudade boa que acalma e faz a gente lembrar de gente querida.', url: 'https://www.youtube.com/watch?v=h6Jz3z3z3z3' },
     { title: 'Olhos Coloridos', artist: 'Sandra de Sá', vibe: 'MPB dançante', msg: 'Solar, carnavalesco e cheio de energia para começar bem o dia.', url: 'https://www.youtube.com/watch?v=Z0R2F3F3F3F' },
     { title: 'Quatro e Vinte', artist: 'Alceu Valença', vibe: 'brasil de raiz', msg: 'Poesia e folk para quem quer um pouco de profundidade com leveza.', url: 'https://www.youtube.com/watch?v=4V4V4V4V4V4' },
-    { title: 'Tocando em Frente', artist: 'Banda Masks', vibe: 'rock leve', msg: 'Rock pra dar aquela sacudida de quem precisa de energia nova.', url: 'https://www.youtube.com/watch?v=T0C4N0C4N0C' },
+    { title: 'Tocando em Frente', artist: 'Almir Sater e Renato Teixeira', vibe: 'clássico sertanejo', msg: 'A poesia do Brasil em forma de viola — pra seguir em frente com o coração leve.', url: 'https://www.youtube.com/watch?v=SWtjTkixv5M' },
     { title: 'Olhar 43', artist: 'RPM', vibe: 'pop nostálgico', msg: 'Aquele pop que a gente cantava de carro na praia, sem se preocupar com nada.', url: 'https://www.youtube.com/watch?v=0L4R3434343' },
     { title: 'Zombie', artist: 'The Cranberries', vibe: 'clássico animado', msg: 'O hino de todo mundo que ama um som alto sem problema nenhum.', url: 'https://www.youtube.com/watch?v=Z0mb1eCr4nbrr33s' },
     { title: 'Fase Feiticeira', artist: 'Arlindo Cruz', vibe: 'pagode de praia', msg: 'Arrepio garantido. Essa é a música que transforma um dia comum em evento.', url: 'https://www.youtube.com/watch?v=F4s3F31t1c34r' },
@@ -18,7 +18,7 @@
     { title: 'Dias Melhores', artist: 'Jota Quest', vibe: 'rap consciente', msg: 'Para lembrar que dias melhores são construídos nos dias comuns.', url: 'https://www.youtube.com/watch?v=D14sM3l0r35' },
     { title: 'Só Pro Meu Prazer', artist: 'Leandro & Leonel', vibe: 'modão', msg: 'Aquele sofrência modernize que cabe em qualquer fim de tarde.', url: 'https://www.youtube.com/watch?v=S0Pr0M3Pr4z3r' },
     { title: 'Olhos Vermelhos', artist: 'Ferro & Fogo', vibe: 'forró pé de serra', msg: 'Forró para mexer o corpo e guardar as worries.', url: 'https://www.youtube.com/watch?v=Olh0sV3rm0lh05' },
-    { title: 'Ragatanga', artist: 'Ritchie', vibe: 'pagode e funk', msg: 'O clássico que ninguém resiste em cantarolar.', url: 'https://www.youtube.com/watch?v=R4g4t4ng4' },
+    { title: 'Ragatanga', artist: 'Rouge', vibe: 'pop anos 2000', msg: 'O aserejé brasileiro: a versão do Rouge do hit do Las Ketchup — hino que ninguém resiste em cantarolar.', url: 'https://www.youtube.com/watch?v=QsG8gMARRyw' },
     { title: 'Roda de Funk', artist: 'MC Livinho', vibe: 'funk debochado', msg: 'Para levantar do sofá com humor e uma boa dose de deboche.', url: 'https://www.youtube.com/watch?v=R0d4d3Funk' },
     { title: 'Aquarela do Brasil', artist: 'Azymuth', vibe: 'MPB psicodélica', msg: 'Som brasilício, solar e livre — como o país que a gente carrega dentro.', url: 'https://www.youtube.com/watch?v=Aqu4r3l4D3Br451l' },
     { title: 'Tropicalia', artist: 'Gal Costa', vibe: 'MPB tropicalista', msg: 'A tropicalia é a cara do Brasil: cor, movimento e nenhuma ingratidão.', url: 'https://www.youtube.com/watch?v=Trop1c4l14' },
