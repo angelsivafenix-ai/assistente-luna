@@ -1,17 +1,16 @@
 {
-  "version": "2.6.33",
+  "version": "2.6.34",
   "name": "Luna",
-  "releaseNotes": "Luna 2.6.33: quatro temas novos de vidro — Hyperglass, Hyperglass claro, Cristal e Aurora.",
+  "releaseNotes": "Luna 2.6.34: correção de legibilidade nos temas de vidro claros — sidebar, barra superior e abas agora ficam claras e legíveis.",
   "requiresApk": true,
   "releaseChanges": {
-    "added": [
-      "Tema Hyperglass: vidro escuro com aurora roxo, ciano e rosa",
-      "Tema Hyperglass claro: vidro claro e suave",
-      "Tema Cristal: vidro gelado translúcido em tons de azul-gelo",
-      "Tema Aurora: céu noturno com luzes do norte em verde, azul e roxo"
+    "added": [],
+    "improved": [
+      "Temas Cristal e Hyperglass claro: sidebar, topbar e abas de navegação agora usam vidro claro, corrigindo a legibilidade"
     ],
-    "improved": [],
-    "fixed": []
+    "fixed": [
+      "Textos escuros sobre fundos escuros na sidebar, barra superior e abas nos temas de vidro claros"
+    ]
   },
   "releaseUrl": "https://github.com/angelsivafenix-ai/assistente-luna/releases/latest"
 }
